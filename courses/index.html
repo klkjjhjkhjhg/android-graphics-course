@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android 图形渲染架构 · 总纲</title>
+<style>
+/* ============================================================
+   Course Deck · 统一视觉规范
+   register: instrument（浅色、可读性优先）
+   ------------------------------------------------------------
+   这套 token 是「课程阅读」场景的定制：
+   - 浅色系，长时间阅读不刺眼
+   - 正文 18px（比常规大 2 号），行高 1.75
+   - 一个强调色，只用在必须看的地方
+   - 所有间距来自同一套 scale
+   ============================================================ */
+
+:root {
+  /* ── 表面 ── */
+  --bg:        #f7f8fa;
+  --bg-1:      #ffffff;
+  --bg-2:      #f0f2f5;
+  --bg-3:      #e4e8ed;
+  --surface:   #ffffff;
+  --surface-2: #f4f6f8;
+
+  /* ── 文字 ── */
+  --text:      #14181f;
+  --text-dim:  #4d5765;
+  --text-mute: #7b8694;
+
+  /* ── 强调（单一）── */
+  --accent:      #0b62d0;
+  --accent-dim:  #084a9e;
+  --accent-soft: #e4effc;
+  --accent-ink:  #ffffff;
+
+  /* ── 语义色（只用于状态）── */
+  --ok:   #16713b;   --ok-soft:   #e3f5e9;
+  --warn: #8a5b00;   --warn-soft: #fff4d6;
+  --risk: #b42318;   --risk-soft: #fde8e6;
+  --info: #0d6a8a;   --info-soft: #e0f2f7;
+
+  /* ── 边框 ── */
+  --border:       #dde2e8;
+  --border-bright:#a8b2bf;
+
+  /* ── 字体 ── */
+  --font-body: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC",
+               "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", Consolas, "SF Mono", "JetBrains Mono", monospace;
+  --font-head: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+
+  /* ── 字号（比常规大 2 号）── */
+  --t-hero:   40px;
+  --t-h1:     30px;
+  --t-h2:     24px;
+  --t-h3:     20px;
+  --t-body:   18px;      /* 正文 */
+  --t-lead:   20px;
+  --t-small:  15px;
+  --t-label:  13px;
+  --t-tiny:   12px;
+
+  /* ── 行高 ── */
+  --lh-body:  1.75;
+  --lh-tight: 1.35;
+
+  /* ── 间距 scale ── */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+
+  /* ── 圆角（只用两级）── */
+  --r-1: 6px;    /* chip / button / inline */
+  --r-2: 10px;   /* frame / panel / card */
+
+  /* ── 阴影 ── */
+  --lift: 0 1px 2px rgba(16,24,40,.05), 0 4px 14px rgba(16,24,40,.06);
+  --lift-strong: 0 8px 30px rgba(16,24,40,.14);
+
+  /* ── 动效 ── */
+  --fast: 120ms;
+  --med:  240ms;
+  --slow: 520ms;
+  --ease: cubic-bezier(.2,.7,.3,1);
+}
+
+/* ── 架构图专用：按语义分类的节点配色 ── */
+:root {
+  --n-proc:    { --n-bg: #eef2f7; --n-st: #8a97a8; };  /* 进程 / 容器 */
+  --n-call:    { --n-bg: #e4effc; --n-st: #0b62d0; };  /* 调用 / 函数 */
+  --n-thread:  { --n-bg: #fbeaf3; --n-st: #a8386e; };  /* 线程 */
+  --n-buffer:  { --n-bg: #e3f5e9; --n-st: #16713b; };  /* 缓冲 / 数据 */
+  --n-gpu:     { --n-bg: #fff4d6; --n-st: #8a5b00; };  /* GPU / 硬件 */
+  --n-remote:  { --n-bg: #e0f2f7; --n-st: #0d6a8a; };  /* 跨进程 */
+}
+
+/* ============================================================
+   基础排版
+   ============================================================ */
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-head);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  margin: 0;
+  letter-spacing: -.01em;
+}
+h1 { font-size: var(--t-h1); }
+h2 { font-size: var(--t-h2); }
+h3 { font-size: var(--t-h3); }
+
+p { margin: 0 0 var(--s-4); }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+
+code, pre, .mono { font-family: var(--font-mono); }
+
+code {
+  font-size: 0.92em;
+  background: var(--bg-2);
+  padding: 2px 6px;
+  border-radius: var(--r-1);
+  overflow-wrap: anywhere;
+}
+
+pre {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-4);
+  overflow-x: auto;
+  font-size: var(--t-small);
+  line-height: 1.6;
+  margin: 0 0 var(--s-4);
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+
+ul, ol { margin: 0 0 var(--s-4); padding-left: 1.4em; }
+li { margin-bottom: var(--s-2); }
+
+strong { font-weight: 700; }
+
+/* ============================================================
+   页面骨架
+   ============================================================ */
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-8) var(--s-6) var(--s-9);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 var(--s-2);
+}
+
+.lead {
+  font-size: var(--t-lead);
+  line-height: 1.6;
+  color: var(--text-dim);
+  max-width: 68ch;
+  margin: var(--s-3) 0 0;
+}
+
+section { margin-top: var(--s-8); }
+
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+  padding-bottom: var(--s-2);
+  border-bottom: 1px solid var(--border);
+}
+.sec-head h2 { margin: 0; }
+.sec-head .ve-label,
+.sec-label {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  color: var(--text-mute);
+  white-space: nowrap;
+}
+
+/* 字距只对拉丁字母有意义。
+   中文标签加了 letter-spacing 会出现人为的缝隙（「全 局」），
+   uppercase 对中文也是空操作 —— 所以只在纯 ASCII 时才启用。 */
+.sec-head .ve-label:only-child,
+.sec-label:only-child {
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.sec-label[data-ascii],
+.sec-head .ve-label[data-ascii] {
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   卡片 / 面板
+   ============================================================ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-5);
+}
+.card + .card { margin-top: var(--s-4); }
+
+.card-title {
+  font-size: var(--t-h3);
+  font-weight: 700;
+  margin-bottom: var(--s-2);
+}
+
+.grid {
+  display: grid;
+  gap: var(--s-4);
+}
+.grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+/* ============================================================
+   架构图
+   ============================================================ */
+.arch-figure {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-5);
+  margin: 0 0 var(--s-5);
+}
+
+.arch-figure svg { width: 100%; height: auto; display: block; }
+
+.arch-caption {
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px dashed var(--border);
+  color: var(--text-dim);
+  font-size: var(--t-small);
+}
+
+/* 节点 */
+.arch-node { cursor: pointer; }
+.arch-node .arch-box { transition: stroke-width var(--fast) var(--ease); }
+.arch-node:hover .arch-box,
+.arch-node:focus-visible .arch-box,
+.arch-node.hot .arch-box {
+  stroke-width: 2.6;
+}
+.arch-node:focus { outline: none; }
+.arch-node:focus-visible .arch-box { stroke-dasharray: 5 3; }
+.arch-node.dim { opacity: .3; }
+
+/* 连线 */
+.arch-edge { transition: opacity var(--fast) var(--ease); }
+.arch-edge.dim { opacity: .14; }
+.arch-edge.hot { stroke-width: 3; }
+
+/* 标签 */
+.arch-elabel text { user-select: none; }
+
+/* 图例 */
+.arch-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px dashed var(--border);
+  font-size: var(--t-small);
+  color: var(--text-dim);
+}
+.arch-legend .item { display: inline-flex; align-items: center; gap: var(--s-2); }
+.arch-legend .swatch {
+  width: 26px; height: 0; border-top-width: 2.5px; border-top-style: solid;
+  display: inline-block;
+}
+.arch-legend .swatch.box {
+  width: 18px; height: 14px; border: 1.6px solid; border-radius: 4px;
+  border-top-width: 1.6px;
+}
+.arch-legend .swatch.dash { border-top-style: dashed; }
+
+/* ============================================================
+   交互详情侧栏
+   ============================================================ */
+.detail-panel {
+  position: fixed;
+  top: 0; right: 0;
+  width: min(460px, 92vw);
+  height: 100vh;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--lift-strong);
+  transform: translateX(102%);
+  transition: transform var(--med) var(--ease);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+}
+.detail-panel.open { transform: translateX(0); }
+
+.detail-panel header {
+  padding: var(--s-5) var(--s-5) var(--s-3);
+  border-bottom: 1px solid var(--border);
+}
+.detail-panel .dp-title { font-size: var(--t-h3); font-weight: 700; }
+.detail-panel .dp-sub {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--text-mute);
+  margin-top: var(--s-1);
+}
+.detail-panel .dp-body { padding: var(--s-5); overflow-y: auto; flex: 1; }
+.detail-panel .dp-close {
+  position: absolute; top: var(--s-4); right: var(--s-4);
+  width: 32px; height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  font-size: 18px; line-height: 1;
+  cursor: pointer; color: var(--text-dim);
+}
+.detail-panel .dp-close:hover { background: var(--bg-2); }
+
+.dp-field { margin-bottom: var(--s-4); }
+.dp-field dt {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: var(--s-1);
+}
+.dp-field dd { margin: 0; color: var(--text); }
+
+/* 遮罩 */
+.scrim {
+  position: fixed; inset: 0;
+  background: rgba(16,24,40,.32);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--med) var(--ease);
+  z-index: 80;
+}
+.scrim.open { opacity: 1; pointer-events: auto; }
+
+/* ============================================================
+   工具条
+   ============================================================ */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-5);
+  background: rgba(247,248,250,.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.toolbar .brand {
+  font-weight: 700;
+  font-size: var(--t-h3);
+  margin-right: auto;
+  display: flex; align-items: center; gap: var(--s-2);
+}
+.toolbar .brand .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent);
+}
+
+.btn {
+  font-family: var(--font-body);
+  font-size: var(--t-small);
+  font-weight: 600;
+  padding: 6px 14px;
+  border: 1px solid var(--border-bright);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease);
+}
+.btn:hover { background: var(--bg-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-dim); }
+
+/* ============================================================
+   源码引用块
+   ============================================================ */
+.src-ref {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--text-dim);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r-1);
+  padding: var(--s-2) var(--s-3);
+  display: inline-block;
+  margin: var(--s-1) 0;
+  overflow-wrap: anywhere;
+}
+.src-ref a { text-decoration: underline; text-underline-offset: 2px; }
+.src-ref a:hover { color: var(--accent-2, var(--accent)); }
+
+/* 伪代码 */
+.pseudo {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  overflow: hidden;
+  margin-bottom: var(--s-4);
+}
+.pseudo header {
+  padding: var(--s-2) var(--s-4);
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  color: var(--text-dim);
+  display: flex; justify-content: space-between; gap: var(--s-3);
+}
+.pseudo pre { border: 0; border-radius: 0; margin: 0; background: var(--surface-2); }
+
+/* ============================================================
+   提示条 / 强调框
+   ============================================================ */
+.callout {
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-4) var(--s-5);
+  background: var(--surface);
+  margin-bottom: var(--s-4);
+}
+.callout .callout-title {
+  font-weight: 700;
+  font-size: var(--t-h3);
+  margin-bottom: var(--s-2);
+  display: flex; align-items: center; gap: var(--s-2);
+}
+.callout.key     { background: var(--accent-soft); border-color: #bcd9f7; }
+.callout.warn    { background: var(--warn-soft);   border-color: #f0d999; }
+.callout.risk    { background: var(--risk-soft);   border-color: #f4c2bd; }
+.callout.ok      { background: var(--ok-soft);     border-color: #b6dfc5; }
+
+.chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  padding: 2px 8px;
+  border-radius: var(--r-1);
+  background: var(--bg-2);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+}
+.chip.call   { background: var(--accent-soft); color: var(--accent-dim); border-color: #bcd9f7; }
+.chip.thread { background: #fbeaf3; color: #8e2f5c; border-color: #f0c4da; }
+.chip.buffer { background: var(--ok-soft); color: #125c31; border-color: #b6dfc5; }
+.chip.gpu    { background: var(--warn-soft); color: #6b4700; border-color: #f0d999; }
+.chip.remote { background: var(--info-soft); color: #0a546e; border-color: #b8dde9; }
+
+/* ============================================================
+   表格
+   ============================================================ */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+  margin-bottom: var(--s-4);
+}
+th, td {
+  text-align: left;
+  padding: var(--s-3);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th { font-weight: 700; color: var(--text-dim); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   打印 / PDF 导出
+   ============================================================ */
+/* ============================================================
+   打印 / PDF 导出
+   ------------------------------------------------------------
+   目标：导出后仍是一份可读的讲义，而不是一张缩小的网页截图。
+   - 横向 A4，让宽图有足够宽度
+   - 图和它的标题、图注锁在同一页
+   - 去掉装饰性的抬升阴影与粘性工具条
+   ============================================================ */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm 10mm;
+  }
+
+  html, body {
+    background: #fff !important;
+    font-size: 11pt;
+  }
+
+  .toolbar, .detail-panel, .scrim, .no-print { display: none !important; }
+
+  .page { max-width: none; padding: 0; margin: 0; }
+
+  header { margin-bottom: 6mm; }
+  h1 { font-size: 22pt; }
+  h2 { font-size: 15pt; }
+  .lead { font-size: 12pt; }
+  p, li { font-size: 11pt; line-height: 1.55; }
+
+  section { margin-top: 6mm; break-inside: avoid; page-break-inside: avoid; }
+
+  .arch-figure, .card, .callout, .pseudo, .table-wrap {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* 图不被压扁 */
+  .course-svg { max-height: 150mm; }
+  .arch-figure { padding: 4mm; box-shadow: none; }
+  .card { box-shadow: none; padding: 4mm; }
+
+  /* 打印时把辅助文字和浅色线加粗加深 ——
+     屏幕上 13px/浅灰够用，印在 A4 上会吃力 */
+  .arch-node .arch-sub { font-size: 13.5px; fill: #3b4654; }
+  .arch-node .arch-title { font-size: 15.5px; }
+  .arch-edge-label { font-size: 13px; fill: #2c3542; }
+  .arch-legend { font-size: 12px; }
+  .arch-legend .lg-title { font-size: 12.5px; fill: #3b4654; }
+  .arch-lane-title { font-size: 13.5px; fill: #46505e; }
+  .arch-stepno text { font-size: 13px; }
+
+  /* 浅色连线在纸上容易丢 */
+  .arch-edge[data-kind="fence"],
+  .arch-edge[data-kind="hal"] { stroke-width: 2.6; }
+  .arch-edge { opacity: 1; }
+  .arch-edge.side-path { opacity: .62; }
+
+  /* 悬停态在打印时不该残留 */
+  .arch-node.dim, .arch-edge.dim { opacity: 1 !important; }
+  .arch-node.hot .arch-box, .arch-edge.hot { stroke-width: inherit; }
+
+  a { color: var(--text); text-decoration: none; }
+  code, pre { font-size: 9.5pt; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ============================================================
+   逐步展开播放器
+   ============================================================ */
+.stepper {
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px dashed var(--border);
+  display: grid;
+  grid-template-columns: auto auto auto auto auto;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.st-btn {
+  width: 36px; height: 36px;
+  border: 1px solid var(--border-bright);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background var(--fast) var(--ease);
+}
+.st-btn:hover { background: var(--bg-2); }
+.st-btn.play { background: var(--accent); border-color: var(--accent); color: #fff; }
+.st-btn.play:hover { background: var(--accent-dim); }
+
+.stepper input[type=range] {
+  flex: 1;
+  min-width: 140px;
+  accent-color: var(--accent);
+  height: 24px;
+}
+
+.st-count {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.st-count b { color: var(--accent); font-size: var(--t-body); }
+
+.st-cap {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  min-height: 3.2em;
+}
+.st-cap li {
+  margin: 0;
+  padding: var(--s-2) 0 var(--s-2) var(--s-4);
+  border-left: 3px solid var(--border);
+  color: var(--text-mute);
+  font-size: var(--t-small);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--med) var(--ease), transform var(--med) var(--ease);
+}
+.st-cap li.on {
+  opacity: 1;
+  transform: none;
+  border-left-color: var(--accent);
+  color: var(--text);
+}
+.st-cap li::before {
+  content: attr(data-n);
+  font-family: var(--font-mono);
+  color: var(--accent);
+  margin-right: var(--s-2);
+}
+
+/* 步骤态：未到步骤的元素隐藏（不是淡化——淡化会看起来像坏了） */
+.course-svg.stepping [data-step] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--med) var(--ease);
+}
+.course-svg.stepping [data-step].step-on { opacity: 1; pointer-events: auto; }
+.course-svg.stepping [data-step].step-cur .arch-box {
+  stroke-width: 3;
+  filter: drop-shadow(0 3px 10px rgba(11,98,208,.28));
+}
+.course-svg.stepping [data-step].step-cur { pointer-events: auto; }
+
+.arch-legend .lg-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  padding-right: 4px;
+  border-right: 1px solid var(--border);
+  margin-right: 4px;
+}
+.arch-legend .lg-note {
+  font-style: italic;
+  color: var(--text-mute);
+  margin-left: var(--s-2);
+}
+
+/* ============================================================
+   主路径强调：声明了 stepNo 的图，辅助路径降权
+   ============================================================ */
+.arch-edge.side-path { opacity: .40; }
+.arch-edge.main-path { opacity: 1; }
+
+.arch-node.side-node .arch-box { opacity: .58; }
+.arch-node.main-node .arch-box { stroke-width: 2.2; }
+
+.arch-stepno circle {
+  filter: drop-shadow(0 1px 3px rgba(16,24,40,.20));
+}
+
+/* 步骤编号徽章：让「这一步是第几步」在图上直接看得见 */
+.arch-node-step circle { filter: drop-shadow(0 1px 2px rgba(16,24,40,.22)); }
+.arch-node-step text { pointer-events: none; }
+
+/* 侧栏自由文本正文（details.body） */
+.detail-panel .dp-text { margin-top: 10px; }
+.detail-panel .dp-text p { margin: 0 0 10px; line-height: 1.62; }
+.detail-panel .dp-text p:last-child { margin-bottom: 0; }
+.detail-panel .dp-text code {
+  font-family: var(--font-mono); font-size: 12.5px;
+  background: #eef2f7; padding: 1px 4px; border-radius: 3px;
+}
+
+/* ── 课程目录 ─────────────────────────────────────
+   17 节的课程没有导航就没法用 —— 读者只能滚。
+   目录跟着内容一起排版，打印时隐藏（纸质版不需要目录页，
+   因为纸上的页码是连续的）。 */
+.toc {
+  margin: 0 0 34px;
+  padding: 18px 22px 16px;
+  background: #f6f8fa;
+  border: 1px solid #dde3ea;
+  border-radius: 12px;
+}
+.toc-head {
+  font-family: var(--font-mono);
+  font-size: 12.5px; font-weight: 800;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: #6b7684;
+  margin-bottom: 12px;
+}
+.toc ol {
+  list-style: none; margin: 0; padding: 0;
+  columns: 2; column-gap: 40px;
+  /* 栏间一条淡分隔线 —— 17 条连续流下来，
+     没有分隔时读者容易跨栏误读成两栏配对。 */
+  column-rule: 1px solid #dde3ea;
+}
+.toc li { break-inside: avoid; margin: 0 0 7px; }
+.toc a {
+  display: flex; gap: 12px; align-items: baseline;
+  color: #1d2733; text-decoration: none;
+  padding: 3px 6px; margin-left: -6px;
+  border-radius: 5px;
+}
+.toc a:hover { background: #e9eef4; }
+.toc a:hover .toc-title { color: #0b62d0; }
+.toc-label {
+  /* 固定宽度 —— 标签底色随文字长短变化的话，
+     纵向边界参差，读起来像没对齐。 */
+  flex: 0 0 68px;
+  text-align: center;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  color: #5c6773;
+  background: #e4eaf0;
+  padding: 1px 0; border-radius: 4px;
+}
+.toc-title { font-size: 14.5px; line-height: 1.45; }
+
+@media (max-width: 760px) {
+  .toc ol { columns: 1; column-rule: none; }
+  .toc-label { flex: 0 0 62px; }
+}
+
+@media print {
+  .toc { display: none; }
+}
+
+/* 没有单独说明的节点：看起来仍然是图的一部分，但不假装是按钮。
+   光标不变成 pointer —— 让「能不能点」和外观一致。 */
+.arch-node.no-detail { cursor: default; }
+.arch-node.no-detail .arch-box { stroke-dasharray: none; }
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   多章模块的新内容块（tools/render_chapters.py）
+
+   设计原则：每种块有固定的视觉标识，读者扫一眼就知道这一段是什么。
+   标签色与语义对应 —— 结论=强调、数据=中性、误解=警示、动手=工具。
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* 模块级导航 */
+.modnav {
+  display: flex;
+  gap: var(--s-3);
+  align-items: center;
+  margin: 0 0 var(--s-4);
+  padding: var(--s-2) var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  font-size: var(--t-small);
+}
+.modnav a { color: var(--accent); text-decoration: none; }
+.modnav a:hover { text-decoration: underline; }
+.modnav .mn-hub { font-weight: 600; }
+.modnav .mn-prev { margin-left: auto; color: var(--text-dim); }
+.modnav .mn-next { color: var(--accent); }
+
+/* 内容块通用 */
+.blk {
+  margin: var(--s-4) 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-bright);
+  border-radius: var(--r-1);
+  background: var(--surface);
+}
+.blk > p { margin: var(--s-2) 0 0; }
+.blk-k {
+  display: inline-block;
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--text-mute);
+  text-transform: none;
+}
+
+.blk-conclusion { background: var(--accent-soft); border-left-color: var(--accent); }
+.blk-conclusion .blk-k { color: var(--accent-dim); }
+.blk-conclusion p { font-size: var(--t-lead); line-height: var(--lh-tight); font-weight: 600; color: var(--text); }
+
+.blk-why { background: var(--surface-2); }
+.blk-data { background: var(--surface); }
+
+.blk-chain { background: var(--surface); }
+.blk-intro { color: var(--text-dim); font-size: var(--t-small); }
+
+.chain { margin: var(--s-3) 0 0; padding-left: var(--s-5); }
+.chain li { margin-bottom: var(--s-3); }
+.chain-ref {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--accent);
+  font-weight: 600;
+}
+.chain-sym {
+  display: block;
+  margin-top: var(--s-1);
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--bg-3);
+  font-family: var(--font-mono);
+  font-size: var(--t-tiny);
+  color: var(--text-dim);
+  overflow-x: auto;
+  white-space: pre;
+}
+.chain-note { margin: var(--s-1) 0 0; font-size: var(--t-small); color: var(--text-dim); }
+
+.blk-table {
+  margin-top: var(--s-3);
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+}
+.blk-table th, .blk-table td {
+  border: 1px solid var(--border);
+  padding: var(--s-2) var(--s-3);
+  text-align: left;
+  vertical-align: top;
+}
+.blk-table th { background: var(--bg-2); font-weight: 600; }
+
+.mistakes, .hands { margin: var(--s-3) 0 0; padding-left: var(--s-5); }
+.mistakes li, .hands li { margin-bottom: var(--s-3); }
+.m-claim, .m-truth { margin: 0 0 var(--s-1); font-size: var(--t-small); }
+.m-tag {
+  display: inline-block;
+  min-width: 2.4em;
+  margin-right: var(--s-2);
+  padding: 0 var(--s-2);
+  border-radius: var(--r-1);
+  font-size: var(--t-tiny);
+  font-weight: 700;
+  text-align: center;
+}
+.m-claim .m-tag { background: var(--risk-soft); color: var(--risk); }
+.m-truth .m-tag { background: var(--ok-soft); color: var(--ok); }
+.m-why { margin: 0; font-size: var(--t-small); color: var(--text-mute); }
+
+.hands-cmd {
+  margin: 0 0 var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  font-family: var(--font-mono);
+  font-size: var(--t-tiny);
+  overflow-x: auto;
+}
+.hands-exp { margin: 0; font-size: var(--t-small); color: var(--text-dim); }
+.h-tag {
+  display: inline-block;
+  margin-right: var(--s-2);
+  padding: 0 var(--s-2);
+  border-radius: var(--r-1);
+  background: var(--info-soft);
+  color: var(--info);
+  font-size: var(--t-tiny);
+  font-weight: 700;
+}
+.hands-note { margin: var(--s-1) 0 0; font-size: var(--t-tiny); color: var(--text-mute); }
+
+/* 章尾：概念词条与延伸 */
+.chap-foot {
+  margin-top: var(--s-5);
+  padding-top: var(--s-3);
+  border-top: 1px dashed var(--border);
+  font-size: var(--t-small);
+}
+.cf-k {
+  display: inline-block;
+  margin-right: var(--s-2);
+  font-size: var(--t-label);
+  font-weight: 700;
+  color: var(--text-mute);
+}
+.chap-terms, .chap-refs { margin-bottom: var(--s-2); }
+.term, .ref {
+  display: inline-block;
+  margin-right: var(--s-2);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: var(--t-tiny);
+  text-decoration: none;
+}
+.term:hover, .ref:hover { background: var(--accent-soft); }
+
+</style>
+</head>
+<body>
+<main class="course">
+<h1>Android 图形渲染架构</h1>
+<p class="sub">从一次 invalidate 到屏幕上的像素，16 个模块逐层展开</p>
+<p class="meta">版本 2.0 · 基线 android-16.0.0_r1 · 本页生成自 spec/index.json 与 spec/glossary.json（勿手工改）</p>
+
+<h2>进度清单</h2>
+<p>已发布模块 9 个 / 共 105 章（设计目标 165 章）。每模块页内章为页内锚点，如
+<code>m01-system-basics/index.html#m01-c01</code>。</p>
+<ul class="modlist">
+<li><a href="m01-system-basics/index.html">m01-system-basics</a> — Android 系统架构基础（13 章）</li>
+<li><a href="m02-process-thread/index.html">m02-process-thread</a> — 进程与线程（10 章）</li>
+<li><a href="m03-java-objects/index.html">m03-java-objects</a> — Java 侧对象模型：View 树到 RenderNode（12 章）</li>
+<li><a href="m04-render-proxy/index.html">m04-render-proxy</a> — Java→Native 交接（10 章）</li>
+<li><a href="m05-hwui/index.html">m05-hwui</a> — HWUI（13 章）</li>
+<li><a href="m06-skia/index.html">m06-skia</a> — Skia（整个架构与能力 + GPU 后端 + 性能机制）（18 章）</li>
+<li><a href="m07-color-hdr/index.html">m07-color-hdr</a> — 色彩管理与 HDR（8 章）</li>
+<li><a href="m08-buffer/index.html">m08-buffer</a> — 内存与 Buffer（10 章）</li>
+<li><a href="m09-surfaceflinger/index.html">m09-surfaceflinger</a> — SurfaceFlinger（11 章）</li>
+</ul>
+
+<h2>模块树</h2>
+<table class="modtable">
+<thead><tr><th>模块</th><th>标题</th><th>入口</th><th>目标</th><th>状态</th></tr></thead>
+<tbody>
+<tr><td>m00-overview</td><td>总览：一次绘制到上屏</td><td><a href="../index.html">m00-overview（已发布，legacy 17 节）</a></td><td>角色与边界在哪</td><td>已发布（legacy 17 节，不计入 165 章）</td></tr>
+<tr><td>m01-system-basics</td><td>Android 系统架构基础</td><td><a href="m01-system-basics/index.html">m01-system-basics</a></td><td>读图形栈前必须先懂的层</td><td>已发布 13 章</td></tr>
+<tr><td>m02-process-thread</td><td>进程与线程</td><td><a href="m02-process-thread/index.html">m02-process-thread</a></td><td>每个角色在哪个进程/哪条线程；跨进程/跨线程的代价</td><td>已发布 10 章</td></tr>
+<tr><td>m03-java-objects</td><td>Java 侧对象模型：View 树到 RenderNode</td><td><a href="m03-java-objects/index.html">m03-java-objects</a></td><td>一次 UI 更新从 invalidate 到 onDraw 产出了什么数据结构</td><td>已发布 12 章</td></tr>
+<tr><td>m04-render-proxy</td><td>Java→Native 交接</td><td><a href="m04-render-proxy/index.html">m04-render-proxy</a></td><td>UI 线程怎么把活交给 RenderThread、怎么等</td><td>已发布 10 章</td></tr>
+<tr><td>m05-hwui</td><td>HWUI</td><td><a href="m05-hwui/index.html">m05-hwui</a></td><td>RenderNode 怎么变成 GPU 上的像素；GPU API 抽象在哪</td><td>已发布 13 章</td></tr>
+<tr><td>m06-skia</td><td>Skia（整个架构与能力 + GPU 后端 + 性能机制）</td><td><a href="m06-skia/index.html">m06-skia</a></td><td>Skia 是什么、怎么画、哪些是性能关键</td><td>已发布 18 章</td></tr>
+<tr><td>m07-color-hdr</td><td>色彩管理与 HDR</td><td><a href="m07-color-hdr/index.html">m07-color-hdr</a></td><td>像素从 sRGB/P3/BT2020 到屏幕经历了什么</td><td>已发布 8 章</td></tr>
+<tr><td>m08-buffer</td><td>内存与 Buffer</td><td><a href="m08-buffer/index.html">m08-buffer</a></td><td>像素住在哪、谁分配、怎么流转</td><td>已发布 10 章</td></tr>
+<tr><td>m09-surfaceflinger</td><td>SurfaceFlinger</td><td><a href="m09-surfaceflinger/index.html">m09-surfaceflinger</a></td><td>多个 App 的像素怎么合成一屏</td><td>已发布 11 章</td></tr>
+<tr><td>m10-hwc-fence</td><td>HWC 与 fence</td><td>m10-hwc-fence</td><td>为什么不撕裂、为什么会卡、接口契约与厂商边界</td><td>待写</td></tr>
+<tr><td>m11-window</td><td>窗口与 Surface</td><td>m11-window</td><td>窗口从哪来、可见性谁管、首帧握手</td><td>待写</td></tr>
+<tr><td>m12-frame-scheduling</td><td>帧调度与动画</td><td>m12-frame-scheduling</td><td>什么时候画、为什么卡</td><td>待写</td></tr>
+<tr><td>m13-input</td><td>输入</td><td>m13-input</td><td>触摸到重绘的完整回路与延迟</td><td>待写</td></tr>
+<tr><td>m14-performance-attribution</td><td>性能分析与归因</td><td>m14-performance-attribution</td><td>看到一次卡顿，怎样证明根因</td><td>待写</td></tr>
+<tr><td>m15-practice</td><td>实战</td><td>m15-practice</td><td>线上出问题怎么定位</td><td>待写</td></tr>
+</tbody>
+</table>
+
+<h2>概念索引（34 条）</h2>
+<p>词条定义只在这里写一次，各模块章引用而不重复定义。</p>
+<ul class="termlist">
+<li id="term-fence"><span class="tname">Fence</span><span class="towner">归属：m08-buffer</span><p>一个可被等待的同步原语，表示「某件 GPU 上的工作已完成」。它本身不传递数据，只传递完成信号。</p><p class="bound">「GPU 工作已完成」是 fence 的唯一语义。acquire/release/present 是它在链路中的三个位置，不是三种不同的 fence。</p></li>
+<li id="term-acquire-fence"><span class="tname">acquireFence</span><span class="towner">归属：m08-buffer</span><p>生产者完成渲染后交给消费者的一把 fence。消费者取 buffer 时必须等它。</p><p class="bound">由生产者产生，由消费者等待。</p></li>
+<li id="term-release-fence"><span class="tname">releaseFence</span><span class="towner">归属：m08-buffer</span><p>消费者用完 buffer 后交给生产者的一把 fence，表示「我读完了，你可以复用这块内存」。</p><p class="bound">由消费者产生，由生产者等待。与 acquireFence 方向相反。</p></li>
+<li id="term-present-fence"><span class="tname">presentFence</span><span class="towner">归属：m08-buffer</span><p>扫描输出完成后产生的 fence，表示「这一帧已经真正上屏」。</p><p class="bound">由 HWC 产生。名字相同但角色与另外两把完全不同 —— 讨论时必须说清是哪一把。</p></li>
+<li id="term-render-node"><span class="tname">RenderNode</span><span class="towner">归属：m03-java-objects</span><p>A16 中承载绘制记录的数据结构，取代了旧的 DisplayList。它是一棵树：节点可以有自己的绘制命令，也可以引用子节点。</p><p class="bound">在 `frameworks/base/graphics/java/android/graphics/RenderNode.java`，不在 `core/java/android/view/`。</p></li>
+<li id="term-display-list"><span class="tname">DisplayList</span><span class="towner">归属：m03-java-objects</span><p>旧版 Android 里承载绘制命令的数据结构，A16 已被 RenderNode 取代。</p><p class="bound">这是历史名字；A16 树里没有 `DisplayList.java`。</p></li>
+<li id="term-recording-canvas"><span class="tname">RecordingCanvas</span><span class="towner">归属：m03-java-objects</span><p>硬件加速下传给 View.onDraw 的 Canvas 实现，它不画像素，只把绘制命令记进 RenderNode。</p><p class="bound">旧名 `DisplayListCanvas`，是重命名而非新增功能。</p></li>
+<li id="term-render-proxy"><span class="tname">RenderProxy</span><span class="towner">归属：m04-render-proxy</span><p>UI 线程侧的 native 代理对象，负责把渲染请求提交给 RenderThread 并同步等待。</p><p class="bound">它体现的是线程切换，不是进程间通信 —— 与 Binder 是两回事。</p></li>
+<li id="term-render-thread"><span class="tname">RenderThread</span><span class="towner">归属：m04-render-proxy</span><p>App 进程内专门做渲染的线程。它拥有 Skia GPU 上下文与 EGL/Vulkan 上下文。</p><p class="bound">与 UI 线程同进程、共享内存，靠 RenderProxy 交接。</p></li>
+<li id="term-buffer-queue"><span class="tname">BufferQueue</span><span class="towner">归属：m08-buffer</span><p>生产者与消费者之间交换图形缓冲区（GraphicBuffer）的队列。</p><p class="bound">A16 里 `BufferQueue.cpp` 只是壳，槽位池逻辑在 `BufferQueueCore`，四个操作在 Producer/Consumer 上。</p></li>
+<li id="term-graphic-buffer"><span class="tname">GraphicBuffer</span><span class="towner">归属：m08-buffer</span><p>一块带元数据（宽高格式 stride）的图形内存，Android 图形栈里传递像素的载体。</p><p class="bound">与 `HardwareBuffer`（NDK/AIDL 侧）是同一套内存的不同封装面。</p></li>
+<li id="term-gralloc"><span class="tname">Gralloc</span><span class="towner">归属：m08-buffer</span><p>Android 的图形内存分配器框架，负责把 GraphicBuffer 映射到进程地址空间。</p><p class="bound">A16 树里有五代（Gralloc ~ Gralloc5），但厂商实现不在树里。</p></li>
+<li id="term-surfaceflinger"><span class="tname">SurfaceFlinger</span><span class="towner">归属：m09-surfaceflinger</span><p>系统级合成服务，把各应用的图层合成为最终输出帧。</p><p class="bound">独立进程（init 启动），不是 system_server 的子进程。</p></li>
+<li id="term-surface-control"><span class="tname">SurfaceControl</span><span class="towner">归属：m11-window</span><p>system_server 侧用于创建与操作 SF 图层的对象；`SurfaceControl.Transaction` 把一批图层变更原子提交。</p><p class="bound">它管理的是「图层」，不是「像素」。像素走 BufferQueue。</p></li>
+<li id="term-choreographer"><span class="tname">Choreographer</span><span class="towner">归属：m12-frame-scheduling</span><p>把「下一帧」回调排进 vsync 节奏的调度器，是 Android 动画与绘制的节拍源。</p><p class="bound">它是帧节奏的发起方，不是帧内容的生产者。</p></li>
+<li id="term-vsync"><span class="tname">vsync</span><span class="towner">归属：m12-frame-scheduling</span><p>显示硬件的垂直同步信号，Android 用它作为帧的时间基准。</p><p class="bound">vsync 是时间基准，不是帧内容。</p></li>
+<li id="term-frame-timeline"><span class="tname">FrameTimeline</span><span class="towner">归属：m14-performance-attribution</span><p>记录每一帧在 App / Render / SF 三个阶段的时间戳，用来归因卡顿。</p><p class="bound">它是观测设施，不是调度机制。</p></li>
+<li id="term-hwc"><span class="tname">HWC</span><span class="towner">归属：m10-hwc-fence</span><p>硬件合成器 HAL，由显示硬件完成实际的图层合成与扫描输出。</p><p class="bound">厂商实现不在 AOSP 树里，本课只到 HAL 接口边界。</p></li>
+<li id="term-layer"><span class="tname">Layer</span><span class="towner">归属：m09-surfaceflinger</span><p>SurfaceFlinger 合成树上的一个节点，代表一个要参与合成的图层。</p><p class="bound">A16 的 `layer_state_t` 是 flag 集合，不是状态机 —— 别用「状态迁移」的心智模型去读。</p></li>
+<li id="term-transaction"><span class="tname">Transaction</span><span class="towner">归属：m09-surfaceflinger</span><p>一批图层变更的原子集合，要么全部生效要么全部不生效。</p><p class="bound">它管的是变更，不是内容。</p></li>
+<li id="term-blast"><span class="tname">BLAST</span><span class="towner">归属：m08-buffer</span><p>A13+ 的 buffer 提交模型：客户端一次性提交一组 transaction（commit-to-enqueue），取代旧的 dequeue/queueBuffer 对。</p><p class="bound">旧模型与新模型是两套，不要混着讲一次绘制。</p></li>
+<li id="term-zygote"><span class="tname">Zygote</span><span class="towner">归属：m01-system-basics</span><p>预加载了系统类的模板进程，App 进程由它 fork 出来，以共享只读页的方式省内存。</p><p class="bound">App 进程的第一个 Java 代码跑在 zygote 里。</p></li>
+<li id="term-system-server"><span class="tname">system_server</span><span class="towner">归属：m01-system-basics</span><p>承载 AMS / WMS / PowerManager 等系统服务的独立进程。</p><p class="bound">它与 SurfaceFlinger 是平级的两个系统进程，不是父子。</p></li>
+<li id="term-binder"><span class="tname">Binder</span><span class="towner">归属：m01-system-basics</span><p>Android 的进程间通信机制：驱动 + ServiceManager + 客户端/服务端模型。</p><p class="bound">Binder 传的是对象与数据，不传像素。</p></li>
+<li id="term-looper"><span class="tname">Looper</span><span class="towner">归属：m01-system-basics</span><p>线程内的事件循环：取消息 → 分发给 Handler → 回到循环。</p><p class="bound">A16 把 MessageQueue 拆成 Legacy / Concurrent / Combined 三个实现。</p></li>
+<li id="term-hal"><span class="tname">HAL</span><span class="towner">归属：m01-system-basics</span><p>硬件抽象层：框架层与厂商实现之间的接口约定。A16 图形侧以 AIDL 为主，HIDL 处于遗留状态。</p><p class="bound">HAL 是接口，不是实现；实现不在 AOSP 树里。</p></li>
+<li id="term-dma-buf"><span class="tname">DMA-BUF</span><span class="towner">归属：m08-buffer</span><p>内核里的可导出内存对象，能同时映射进多个进程，是图形缓冲区跨进程共享的底座。</p><p class="bound">内核侧实现不在本树，只能讲到框架接口边界。</p></li>
+<li id="term-skia"><span class="tname">Skia</span><span class="towner">归属：m06-skia</span><p>2D 图形库，负责把绘制命令变成像素。分为 core（CPU/记录）、gpu（GPU 光栅）、effects（滤镜）三层。</p><p class="bound">Skia 内部细节讲到什么程度由课程设计界定；至少要能读懂 HWUI 怎么调它。</p></li>
+<li id="term-ganesh"><span class="tname">Ganesh</span><span class="towner">归属：m06-skia</span><p>Skia 的 GPU 光栅后端，以 GrOp 列表描述绘制并交给 GPU 执行。HWUI 使用的是这一套。</p><p class="bound">Graphite 是 Skia 的另一套后端，HWUI 不用。</p></li>
+<li id="term-graphite"><span class="tname">Graphite</span><span class="towner">归属：m06-skia</span><p>Skia 新一代 GPU 后端，基于 Dawn，架构与 Ganesh 完全不同。</p><p class="bound">A16 的 HWUI 不使用 Graphite —— 讲它是为了理解 Skia 的演进方向，不是当前路径。</p></li>
+<li id="term-sk-sl"><span class="tname">SkSL</span><span class="towner">归属：m06-skia</span><p>Skia 的着色器语言，可运行时编译，用来实现运行时效果（模糊、色彩矩阵等）。</p><p class="bound">SkSL 着色器跑在 GPU 后端，不是 CPU 代码。</p></li>
+<li id="term-damage"><span class="tname">Damage</span><span class="towner">归属：m06-skia</span><p>一帧里实际发生变化的区域，用来减少重绘与合成量。</p><p class="bound">damage 是「哪里变了」，不是「画了什么」。</p></li>
+<li id="term-invalidate"><span class="tname">invalidate</span><span class="towner">归属：m03-java-objects</span><p>标记某个 View 需要重绘，请求下一帧安排一次绘制。</p><p class="bound">invalidate 只是打标记，真正的绘制发生在 RenderThread 上。</p></li>
+<li id="term-hardware-layer"><span class="tname">Hardware Layer</span><span class="towner">归属：m05-hwui</span><p>把 View 离屏渲染成一张纹理，再作为整体参与合成。用于需要离屏效果或复杂变换的场景。</p><p class="bound">离屏渲染有显存与带宽代价，不是免费的优化。</p></li>
+</ul>
+
+<h2>关于已发布的 M0</h2>
+<p>本页之外的<a href="../index.html">根目录 index.html</a> 是已发布的 M0 legacy 课程页（17 节），
+未迁入本目录，URL 保持不变；它作为全课地图保留，不计入 165 章，也不适用 6 块标准与章型锚点下限。</p>
+</main>
+</body>
+</html>
