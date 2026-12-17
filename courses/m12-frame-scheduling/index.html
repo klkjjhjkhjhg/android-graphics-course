@@ -1,0 +1,4141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>帧调度与动画</title>
+<style>
+/* ============================================================
+   Course Deck · 统一视觉规范
+   register: instrument（浅色、可读性优先）
+   ------------------------------------------------------------
+   这套 token 是「课程阅读」场景的定制：
+   - 浅色系，长时间阅读不刺眼
+   - 正文 18px（比常规大 2 号），行高 1.75
+   - 一个强调色，只用在必须看的地方
+   - 所有间距来自同一套 scale
+   ============================================================ */
+
+:root {
+  /* ── 表面 ── */
+  --bg:        #f7f8fa;
+  --bg-1:      #ffffff;
+  --bg-2:      #f0f2f5;
+  --bg-3:      #e4e8ed;
+  --surface:   #ffffff;
+  --surface-2: #f4f6f8;
+
+  /* ── 文字 ── */
+  --text:      #14181f;
+  --text-dim:  #4d5765;
+  --text-mute: #7b8694;
+
+  /* ── 强调（单一）── */
+  --accent:      #0b62d0;
+  --accent-dim:  #084a9e;
+  --accent-soft: #e4effc;
+  --accent-ink:  #ffffff;
+
+  /* ── 语义色（只用于状态）── */
+  --ok:   #16713b;   --ok-soft:   #e3f5e9;
+  --warn: #8a5b00;   --warn-soft: #fff4d6;
+  --risk: #b42318;   --risk-soft: #fde8e6;
+  --info: #0d6a8a;   --info-soft: #e0f2f7;
+
+  /* ── 边框 ── */
+  --border:       #dde2e8;
+  --border-bright:#a8b2bf;
+
+  /* ── 字体 ── */
+  --font-body: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC",
+               "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", Consolas, "SF Mono", "JetBrains Mono", monospace;
+  --font-head: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+
+  /* ── 字号（比常规大 2 号）── */
+  --t-hero:   40px;
+  --t-h1:     30px;
+  --t-h2:     24px;
+  --t-h3:     20px;
+  --t-body:   18px;      /* 正文 */
+  --t-lead:   20px;
+  --t-small:  15px;
+  --t-label:  13px;
+  --t-tiny:   12px;
+
+  /* ── 行高 ── */
+  --lh-body:  1.75;
+  --lh-tight: 1.35;
+
+  /* ── 间距 scale ── */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+
+  /* ── 圆角（只用两级）── */
+  --r-1: 6px;    /* chip / button / inline */
+  --r-2: 10px;   /* frame / panel / card */
+
+  /* ── 阴影 ── */
+  --lift: 0 1px 2px rgba(16,24,40,.05), 0 4px 14px rgba(16,24,40,.06);
+  --lift-strong: 0 8px 30px rgba(16,24,40,.14);
+
+  /* ── 动效 ── */
+  --fast: 120ms;
+  --med:  240ms;
+  --slow: 520ms;
+  --ease: cubic-bezier(.2,.7,.3,1);
+}
+
+/* ── 架构图专用：按语义分类的节点配色 ── */
+:root {
+  --n-proc:    { --n-bg: #eef2f7; --n-st: #8a97a8; };  /* 进程 / 容器 */
+  --n-call:    { --n-bg: #e4effc; --n-st: #0b62d0; };  /* 调用 / 函数 */
+  --n-thread:  { --n-bg: #fbeaf3; --n-st: #a8386e; };  /* 线程 */
+  --n-buffer:  { --n-bg: #e3f5e9; --n-st: #16713b; };  /* 缓冲 / 数据 */
+  --n-gpu:     { --n-bg: #fff4d6; --n-st: #8a5b00; };  /* GPU / 硬件 */
+  --n-remote:  { --n-bg: #e0f2f7; --n-st: #0d6a8a; };  /* 跨进程 */
+}
+
+/* ============================================================
+   基础排版
+   ============================================================ */
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-head);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  margin: 0;
+  letter-spacing: -.01em;
+}
+h1 { font-size: var(--t-h1); }
+h2 { font-size: var(--t-h2); }
+h3 { font-size: var(--t-h3); }
+
+p { margin: 0 0 var(--s-4); }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+
+code, pre, .mono { font-family: var(--font-mono); }
+
+code {
+  font-size: 0.92em;
+  background: var(--bg-2);
+  padding: 2px 6px;
+  border-radius: var(--r-1);
+  overflow-wrap: anywhere;
+}
+
+pre {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-4);
+  overflow-x: auto;
+  font-size: var(--t-small);
+  line-height: 1.6;
+  margin: 0 0 var(--s-4);
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+
+ul, ol { margin: 0 0 var(--s-4); padding-left: 1.4em; }
+li { margin-bottom: var(--s-2); }
+
+strong { font-weight: 700; }
+
+/* ============================================================
+   页面骨架
+   ============================================================ */
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-8) var(--s-6) var(--s-9);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 var(--s-2);
+}
+
+.lead {
+  font-size: var(--t-lead);
+  line-height: 1.6;
+  color: var(--text-dim);
+  max-width: 68ch;
+  margin: var(--s-3) 0 0;
+}
+
+section { margin-top: var(--s-8); }
+
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+  padding-bottom: var(--s-2);
+  border-bottom: 1px solid var(--border);
+}
+.sec-head h2 { margin: 0; }
+.sec-head .ve-label,
+.sec-label {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  color: var(--text-mute);
+  white-space: nowrap;
+}
+
+/* 字距只对拉丁字母有意义。
+   中文标签加了 letter-spacing 会出现人为的缝隙（「全 局」），
+   uppercase 对中文也是空操作 —— 所以只在纯 ASCII 时才启用。 */
+.sec-head .ve-label:only-child,
+.sec-label:only-child {
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.sec-label[data-ascii],
+.sec-head .ve-label[data-ascii] {
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   卡片 / 面板
+   ============================================================ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-5);
+}
+.card + .card { margin-top: var(--s-4); }
+
+.card-title {
+  font-size: var(--t-h3);
+  font-weight: 700;
+  margin-bottom: var(--s-2);
+}
+
+.grid {
+  display: grid;
+  gap: var(--s-4);
+}
+.grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+/* ============================================================
+   架构图
+   ============================================================ */
+.arch-figure {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-5);
+  margin: 0 0 var(--s-5);
+}
+
+.arch-figure svg { width: 100%; height: auto; display: block; }
+
+.arch-caption {
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px dashed var(--border);
+  color: var(--text-dim);
+  font-size: var(--t-small);
+}
+
+/* 节点 */
+.arch-node { cursor: pointer; }
+.arch-node .arch-box { transition: stroke-width var(--fast) var(--ease); }
+.arch-node:hover .arch-box,
+.arch-node:focus-visible .arch-box,
+.arch-node.hot .arch-box {
+  stroke-width: 2.6;
+}
+.arch-node:focus { outline: none; }
+.arch-node:focus-visible .arch-box { stroke-dasharray: 5 3; }
+.arch-node.dim { opacity: .3; }
+
+/* 连线 */
+.arch-edge { transition: opacity var(--fast) var(--ease); }
+.arch-edge.dim { opacity: .14; }
+.arch-edge.hot { stroke-width: 3; }
+
+/* 标签 */
+.arch-elabel text { user-select: none; }
+
+/* 图例 */
+.arch-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px dashed var(--border);
+  font-size: var(--t-small);
+  color: var(--text-dim);
+}
+.arch-legend .item { display: inline-flex; align-items: center; gap: var(--s-2); }
+.arch-legend .swatch {
+  width: 26px; height: 0; border-top-width: 2.5px; border-top-style: solid;
+  display: inline-block;
+}
+.arch-legend .swatch.box {
+  width: 18px; height: 14px; border: 1.6px solid; border-radius: 4px;
+  border-top-width: 1.6px;
+}
+.arch-legend .swatch.dash { border-top-style: dashed; }
+
+/* ============================================================
+   交互详情侧栏
+   ============================================================ */
+.detail-panel {
+  position: fixed;
+  top: 0; right: 0;
+  width: min(460px, 92vw);
+  height: 100vh;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--lift-strong);
+  transform: translateX(102%);
+  transition: transform var(--med) var(--ease);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+}
+.detail-panel.open { transform: translateX(0); }
+
+.detail-panel header {
+  padding: var(--s-5) var(--s-5) var(--s-3);
+  border-bottom: 1px solid var(--border);
+}
+.detail-panel .dp-title { font-size: var(--t-h3); font-weight: 700; }
+.detail-panel .dp-sub {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--text-mute);
+  margin-top: var(--s-1);
+}
+.detail-panel .dp-body { padding: var(--s-5); overflow-y: auto; flex: 1; }
+.detail-panel .dp-close {
+  position: absolute; top: var(--s-4); right: var(--s-4);
+  width: 32px; height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  font-size: 18px; line-height: 1;
+  cursor: pointer; color: var(--text-dim);
+}
+.detail-panel .dp-close:hover { background: var(--bg-2); }
+
+.dp-field { margin-bottom: var(--s-4); }
+.dp-field dt {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: var(--s-1);
+}
+.dp-field dd { margin: 0; color: var(--text); }
+
+/* 遮罩 */
+.scrim {
+  position: fixed; inset: 0;
+  background: rgba(16,24,40,.32);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--med) var(--ease);
+  z-index: 80;
+}
+.scrim.open { opacity: 1; pointer-events: auto; }
+
+/* ============================================================
+   工具条
+   ============================================================ */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-5);
+  background: rgba(247,248,250,.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.toolbar .brand {
+  font-weight: 700;
+  font-size: var(--t-h3);
+  margin-right: auto;
+  display: flex; align-items: center; gap: var(--s-2);
+}
+.toolbar .brand .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent);
+}
+
+.btn {
+  font-family: var(--font-body);
+  font-size: var(--t-small);
+  font-weight: 600;
+  padding: 6px 14px;
+  border: 1px solid var(--border-bright);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease);
+}
+.btn:hover { background: var(--bg-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-dim); }
+
+/* ============================================================
+   源码引用块
+   ============================================================ */
+.src-ref {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--text-dim);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r-1);
+  padding: var(--s-2) var(--s-3);
+  display: inline-block;
+  margin: var(--s-1) 0;
+  overflow-wrap: anywhere;
+}
+.src-ref a { text-decoration: underline; text-underline-offset: 2px; }
+.src-ref a:hover { color: var(--accent-2, var(--accent)); }
+
+/* 伪代码 */
+.pseudo {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  overflow: hidden;
+  margin-bottom: var(--s-4);
+}
+.pseudo header {
+  padding: var(--s-2) var(--s-4);
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  color: var(--text-dim);
+  display: flex; justify-content: space-between; gap: var(--s-3);
+}
+.pseudo pre { border: 0; border-radius: 0; margin: 0; background: var(--surface-2); }
+
+/* ============================================================
+   提示条 / 强调框
+   ============================================================ */
+.callout {
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-4) var(--s-5);
+  background: var(--surface);
+  margin-bottom: var(--s-4);
+}
+.callout .callout-title {
+  font-weight: 700;
+  font-size: var(--t-h3);
+  margin-bottom: var(--s-2);
+  display: flex; align-items: center; gap: var(--s-2);
+}
+.callout.key     { background: var(--accent-soft); border-color: #bcd9f7; }
+.callout.warn    { background: var(--warn-soft);   border-color: #f0d999; }
+.callout.risk    { background: var(--risk-soft);   border-color: #f4c2bd; }
+.callout.ok      { background: var(--ok-soft);     border-color: #b6dfc5; }
+
+.chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  padding: 2px 8px;
+  border-radius: var(--r-1);
+  background: var(--bg-2);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+}
+.chip.call   { background: var(--accent-soft); color: var(--accent-dim); border-color: #bcd9f7; }
+.chip.thread { background: #fbeaf3; color: #8e2f5c; border-color: #f0c4da; }
+.chip.buffer { background: var(--ok-soft); color: #125c31; border-color: #b6dfc5; }
+.chip.gpu    { background: var(--warn-soft); color: #6b4700; border-color: #f0d999; }
+.chip.remote { background: var(--info-soft); color: #0a546e; border-color: #b8dde9; }
+
+/* ============================================================
+   表格
+   ============================================================ */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+  margin-bottom: var(--s-4);
+}
+th, td {
+  text-align: left;
+  padding: var(--s-3);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th { font-weight: 700; color: var(--text-dim); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   打印 / PDF 导出
+   ============================================================ */
+/* ============================================================
+   打印 / PDF 导出
+   ------------------------------------------------------------
+   目标：导出后仍是一份可读的讲义，而不是一张缩小的网页截图。
+   - 横向 A4，让宽图有足够宽度
+   - 图和它的标题、图注锁在同一页
+   - 去掉装饰性的抬升阴影与粘性工具条
+   ============================================================ */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm 10mm;
+  }
+
+  html, body {
+    background: #fff !important;
+    font-size: 11pt;
+  }
+
+  .toolbar, .detail-panel, .scrim, .no-print { display: none !important; }
+
+  .page { max-width: none; padding: 0; margin: 0; }
+
+  header { margin-bottom: 6mm; }
+  h1 { font-size: 22pt; }
+  h2 { font-size: 15pt; }
+  .lead { font-size: 12pt; }
+  p, li { font-size: 11pt; line-height: 1.55; }
+
+  section { margin-top: 6mm; break-inside: avoid; page-break-inside: avoid; }
+
+  .arch-figure, .card, .callout, .pseudo, .table-wrap {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* 图不被压扁 */
+  .course-svg { max-height: 150mm; }
+  .arch-figure { padding: 4mm; box-shadow: none; }
+  .card { box-shadow: none; padding: 4mm; }
+
+  /* 打印时把辅助文字和浅色线加粗加深 ——
+     屏幕上 13px/浅灰够用，印在 A4 上会吃力 */
+  .arch-node .arch-sub { font-size: 13.5px; fill: #3b4654; }
+  .arch-node .arch-title { font-size: 15.5px; }
+  .arch-edge-label { font-size: 13px; fill: #2c3542; }
+  .arch-legend { font-size: 12px; }
+  .arch-legend .lg-title { font-size: 12.5px; fill: #3b4654; }
+  .arch-lane-title { font-size: 13.5px; fill: #46505e; }
+  .arch-stepno text { font-size: 13px; }
+
+  /* 浅色连线在纸上容易丢 */
+  .arch-edge[data-kind="fence"],
+  .arch-edge[data-kind="hal"] { stroke-width: 2.6; }
+  .arch-edge { opacity: 1; }
+  .arch-edge.side-path { opacity: .62; }
+
+  /* 悬停态在打印时不该残留 */
+  .arch-node.dim, .arch-edge.dim { opacity: 1 !important; }
+  .arch-node.hot .arch-box, .arch-edge.hot { stroke-width: inherit; }
+
+  a { color: var(--text); text-decoration: none; }
+  code, pre { font-size: 9.5pt; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ============================================================
+   逐步展开播放器
+   ============================================================ */
+.stepper {
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px dashed var(--border);
+  display: grid;
+  grid-template-columns: auto auto auto auto auto;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.st-btn {
+  width: 36px; height: 36px;
+  border: 1px solid var(--border-bright);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background var(--fast) var(--ease);
+}
+.st-btn:hover { background: var(--bg-2); }
+.st-btn.play { background: var(--accent); border-color: var(--accent); color: #fff; }
+.st-btn.play:hover { background: var(--accent-dim); }
+
+.stepper input[type=range] {
+  flex: 1;
+  min-width: 140px;
+  accent-color: var(--accent);
+  height: 24px;
+}
+
+.st-count {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.st-count b { color: var(--accent); font-size: var(--t-body); }
+
+.st-cap {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  min-height: 3.2em;
+}
+.st-cap li {
+  margin: 0;
+  padding: var(--s-2) 0 var(--s-2) var(--s-4);
+  border-left: 3px solid var(--border);
+  color: var(--text-mute);
+  font-size: var(--t-small);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--med) var(--ease), transform var(--med) var(--ease);
+}
+.st-cap li.on {
+  opacity: 1;
+  transform: none;
+  border-left-color: var(--accent);
+  color: var(--text);
+}
+.st-cap li::before {
+  content: attr(data-n);
+  font-family: var(--font-mono);
+  color: var(--accent);
+  margin-right: var(--s-2);
+}
+
+/* 步骤态：未到步骤的元素隐藏（不是淡化——淡化会看起来像坏了） */
+.course-svg.stepping [data-step] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--med) var(--ease);
+}
+.course-svg.stepping [data-step].step-on { opacity: 1; pointer-events: auto; }
+.course-svg.stepping [data-step].step-cur .arch-box {
+  stroke-width: 3;
+  filter: drop-shadow(0 3px 10px rgba(11,98,208,.28));
+}
+.course-svg.stepping [data-step].step-cur { pointer-events: auto; }
+
+.arch-legend .lg-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  padding-right: 4px;
+  border-right: 1px solid var(--border);
+  margin-right: 4px;
+}
+.arch-legend .lg-note {
+  font-style: italic;
+  color: var(--text-mute);
+  margin-left: var(--s-2);
+}
+
+/* ============================================================
+   主路径强调：声明了 stepNo 的图，辅助路径降权
+   ============================================================ */
+.arch-edge.side-path { opacity: .40; }
+.arch-edge.main-path { opacity: 1; }
+
+.arch-node.side-node .arch-box { opacity: .58; }
+.arch-node.main-node .arch-box { stroke-width: 2.2; }
+
+.arch-stepno circle {
+  filter: drop-shadow(0 1px 3px rgba(16,24,40,.20));
+}
+
+/* 步骤编号徽章：让「这一步是第几步」在图上直接看得见 */
+.arch-node-step circle { filter: drop-shadow(0 1px 2px rgba(16,24,40,.22)); }
+.arch-node-step text { pointer-events: none; }
+
+/* 侧栏自由文本正文（details.body） */
+.detail-panel .dp-text { margin-top: 10px; }
+.detail-panel .dp-text p { margin: 0 0 10px; line-height: 1.62; }
+.detail-panel .dp-text p:last-child { margin-bottom: 0; }
+.detail-panel .dp-text code {
+  font-family: var(--font-mono); font-size: 12.5px;
+  background: #eef2f7; padding: 1px 4px; border-radius: 3px;
+}
+
+/* ── 课程目录 ─────────────────────────────────────
+   17 节的课程没有导航就没法用 —— 读者只能滚。
+   目录跟着内容一起排版，打印时隐藏（纸质版不需要目录页，
+   因为纸上的页码是连续的）。 */
+.toc {
+  margin: 0 0 34px;
+  padding: 18px 22px 16px;
+  background: #f6f8fa;
+  border: 1px solid #dde3ea;
+  border-radius: 12px;
+}
+.toc-head {
+  font-family: var(--font-mono);
+  font-size: 12.5px; font-weight: 800;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: #6b7684;
+  margin-bottom: 12px;
+}
+.toc ol {
+  list-style: none; margin: 0; padding: 0;
+  columns: 2; column-gap: 40px;
+  /* 栏间一条淡分隔线 —— 17 条连续流下来，
+     没有分隔时读者容易跨栏误读成两栏配对。 */
+  column-rule: 1px solid #dde3ea;
+}
+.toc li { break-inside: avoid; margin: 0 0 7px; }
+.toc a {
+  display: flex; gap: 12px; align-items: baseline;
+  color: #1d2733; text-decoration: none;
+  padding: 3px 6px; margin-left: -6px;
+  border-radius: 5px;
+}
+.toc a:hover { background: #e9eef4; }
+.toc a:hover .toc-title { color: #0b62d0; }
+.toc-label {
+  /* 固定宽度 —— 标签底色随文字长短变化的话，
+     纵向边界参差，读起来像没对齐。 */
+  flex: 0 0 68px;
+  text-align: center;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  color: #5c6773;
+  background: #e4eaf0;
+  padding: 1px 0; border-radius: 4px;
+}
+.toc-title { font-size: 14.5px; line-height: 1.45; }
+
+@media (max-width: 760px) {
+  .toc ol { columns: 1; column-rule: none; }
+  .toc-label { flex: 0 0 62px; }
+}
+
+@media print {
+  .toc { display: none; }
+}
+
+/* 没有单独说明的节点：看起来仍然是图的一部分，但不假装是按钮。
+   光标不变成 pointer —— 让「能不能点」和外观一致。 */
+.arch-node.no-detail { cursor: default; }
+.arch-node.no-detail .arch-box { stroke-dasharray: none; }
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   多章模块的新内容块（tools/render_chapters.py）
+
+   设计原则：每种块有固定的视觉标识，读者扫一眼就知道这一段是什么。
+   标签色与语义对应 —— 结论=强调、数据=中性、误解=警示、动手=工具。
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* 模块级导航 */
+.modnav {
+  display: flex;
+  gap: var(--s-3);
+  align-items: center;
+  margin: 0 0 var(--s-4);
+  padding: var(--s-2) var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  font-size: var(--t-small);
+}
+.modnav a { color: var(--accent); text-decoration: none; }
+.modnav a:hover { text-decoration: underline; }
+.modnav .mn-hub { font-weight: 600; }
+.modnav .mn-prev { margin-left: auto; color: var(--text-dim); }
+.modnav .mn-next { color: var(--accent); }
+
+/* 内容块通用 */
+.blk {
+  margin: var(--s-4) 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-bright);
+  border-radius: var(--r-1);
+  background: var(--surface);
+}
+.blk > p { margin: var(--s-2) 0 0; }
+.blk-k {
+  display: inline-block;
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--text-mute);
+  text-transform: none;
+}
+
+.blk-conclusion { background: var(--accent-soft); border-left-color: var(--accent); }
+.blk-conclusion .blk-k { color: var(--accent-dim); }
+.blk-conclusion p { font-size: var(--t-lead); line-height: var(--lh-tight); font-weight: 600; color: var(--text); }
+
+.blk-why { background: var(--surface-2); }
+.blk-data { background: var(--surface); }
+
+.blk-chain { background: var(--surface); }
+.blk-intro { color: var(--text-dim); font-size: var(--t-small); }
+
+.chain { margin: var(--s-3) 0 0; padding-left: var(--s-5); }
+.chain li { margin-bottom: var(--s-3); }
+.chain-ref {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--accent);
+  font-weight: 600;
+}
+.chain-sym {
+  display: block;
+  margin-top: var(--s-1);
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--bg-3);
+  font-family: var(--font-mono);
+  font-size: var(--t-tiny);
+  color: var(--text-dim);
+  overflow-x: auto;
+  white-space: pre;
+}
+.chain-note { margin: var(--s-1) 0 0; font-size: var(--t-small); color: var(--text-dim); }
+
+.blk-table {
+  margin-top: var(--s-3);
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+}
+.blk-table th, .blk-table td {
+  border: 1px solid var(--border);
+  padding: var(--s-2) var(--s-3);
+  text-align: left;
+  vertical-align: top;
+}
+.blk-table th { background: var(--bg-2); font-weight: 600; }
+
+.mistakes, .hands { margin: var(--s-3) 0 0; padding-left: var(--s-5); }
+.mistakes li, .hands li { margin-bottom: var(--s-3); }
+.m-claim, .m-truth { margin: 0 0 var(--s-1); font-size: var(--t-small); }
+.m-tag {
+  display: inline-block;
+  min-width: 2.4em;
+  margin-right: var(--s-2);
+  padding: 0 var(--s-2);
+  border-radius: var(--r-1);
+  font-size: var(--t-tiny);
+  font-weight: 700;
+  text-align: center;
+}
+.m-claim .m-tag { background: var(--risk-soft); color: var(--risk); }
+.m-truth .m-tag { background: var(--ok-soft); color: var(--ok); }
+.m-why { margin: 0; font-size: var(--t-small); color: var(--text-mute); }
+
+.hands-cmd {
+  margin: 0 0 var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  font-family: var(--font-mono);
+  font-size: var(--t-tiny);
+  overflow-x: auto;
+}
+.hands-exp { margin: 0; font-size: var(--t-small); color: var(--text-dim); }
+.h-tag {
+  display: inline-block;
+  margin-right: var(--s-2);
+  padding: 0 var(--s-2);
+  border-radius: var(--r-1);
+  background: var(--info-soft);
+  color: var(--info);
+  font-size: var(--t-tiny);
+  font-weight: 700;
+}
+.hands-note { margin: var(--s-1) 0 0; font-size: var(--t-tiny); color: var(--text-mute); }
+
+/* 章尾：概念词条与延伸 */
+.chap-foot {
+  margin-top: var(--s-5);
+  padding-top: var(--s-3);
+  border-top: 1px dashed var(--border);
+  font-size: var(--t-small);
+}
+.cf-k {
+  display: inline-block;
+  margin-right: var(--s-2);
+  font-size: var(--t-label);
+  font-weight: 700;
+  color: var(--text-mute);
+}
+.chap-terms, .chap-refs { margin-bottom: var(--s-2); }
+.term, .ref {
+  display: inline-block;
+  margin-right: var(--s-2);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: var(--t-tiny);
+  text-decoration: none;
+}
+.term:hover, .ref:hover { background: var(--accent-soft); }
+
+</style>
+</head>
+<body>
+<div class="page">
+<header class="page-head">
+  <div>
+    <h1>帧调度与动画</h1>
+    
+    
+  </div>
+  <div class="toolbar no-print">
+    <button onclick="window.print()">打印 / 导出 PDF</button>
+  </div>
+</header>
+<nav class="toc" aria-label="章节目录">
+  <div class="toc-head">目录</div>
+  <ol>
+    <li><a href="#m12-c01"><span class="toc-label">第 1 章</span><span class="toc-title">Choreographer：与 vsync 的绑定</span></a></li>
+    <li><a href="#m12-c02"><span class="toc-label">第 2 章</span><span class="toc-title">vsync 来源与分发（app/SF offset）</span></a></li>
+    <li><a href="#m12-c03"><span class="toc-label">第 3 章</span><span class="toc-title">帧回调与动画时间（frameTimeNanos）</span></a></li>
+    <li><a href="#m12-c04"><span class="toc-label">第 4 章</span><span class="toc-title">渲染 ahead / 管线加深</span></a></li>
+    <li><a href="#m12-c05"><span class="toc-label">第 5 章</span><span class="toc-title">动画系统：ValueAnimator/属性动画与 Choreographer</span></a></li>
+    <li><a href="#m12-c06"><span class="toc-label">第 6 章</span><span class="toc-title">高刷与分帧（60/90/120、可除以整）</span></a></li>
+    <li><a href="#m12-c07"><span class="toc-label">第 7 章</span><span class="toc-title">掉帧与 jank 的初步判读（深入 M14）</span></a></li>
+    <li><a href="#m12-c08"><span class="toc-label">第 8 章</span><span class="toc-title">批处理/调度策略（为什么不是每帧都干活）</span></a></li>
+    <li><a href="#m12-c09"><span class="toc-label">第 9 章</span><span class="toc-title">帧调度与功耗/电池（方向）</span></a></li>
+    <li><a href="#m12-c10"><span class="toc-label">第 10 章</span><span class="toc-title">调度边界与演进</span></a></li>
+  </ol>
+</nav>
+<nav class="modnav no-print"><a class="mn-hub" href="../index.html">总纲</a><a class="mn-prev" href="../m11-window/index.html">← m11-window 窗口与 Surface</a></nav>
+<main>
+<section id="m12-c01" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 1 章</span><h2>Choreographer：与 vsync 的绑定</h2></div>
+  <p class="lead">Choreographer 把 App 的帧回调绑到 vsync 信号上：没有信号，就没有帧回调。</p>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>Choreographer 是 App 侧的帧节奏入口：它向窗口系统请求 vsync，收到信号后在指定线程派发输入、动画、遍历等回调。节拍由系统给，不由 App 自己定；App 想画一帧，通常要先等到下一次 vsync 才有回调可执行。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>如果 App 自定节拍，就可能与显示不同步：画了但没赶上这次刷新，或同一刷新周期里画两次。代价是 App 的更新被对齐到刷新节奏，延迟由刷新率决定；同时回调执行在哪个线程、是否可重入都要靠 API 约束。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">从 vsync 到一次绘制（定位视角）：vsync 信号 → Choreographer 回调 → 动画/遍历 → 渲染提交。</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">Choreographer.java:90</code>
+        <code class="chain-sym">public final class Choreographer {</code>
+        <p class="chain-note">Choreographer.java:90 类定义（App 侧帧节奏入口）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:90 | public final class Choreographer { -->
+      </li>
+      <li>
+        <code class="chain-ref">Choreographer.java:1214</code>
+        <code class="chain-sym">private void scheduleVsyncLocked() {</code>
+        <p class="chain-note">Choreographer.java:1214 scheduleVsyncLocked（向窗口系统预约 vsync）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:1214 | private void scheduleVsyncLocked() { -->
+      </li>
+      <li>
+        <code class="chain-ref">Scheduler.cpp:63</code>
+        <code class="chain-sym">Scheduler::Scheduler</code>
+        <p class="chain-note">Scheduler.cpp:63 构造（SF 侧调度器，vsync 的另一端）。→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:63 | Scheduler::Scheduler -->
+      </li>
+      <li>
+        <code class="chain-ref">TimeLord.cpp:24</code>
+        <code class="chain-sym">TimeLord::TimeLord()</code>
+        <p class="chain-note">TimeLord.cpp:24 构造（渲染侧时基）。→ TimeLord.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/TimeLord.cpp:24 | TimeLord::TimeLord() -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderThread.cpp:168</code>
+        <code class="chain-sym">RenderThread::RenderThread()</code>
+        <p class="chain-note">RenderThread.cpp:168 构造（渲染线程，产出帧的地方）。→ RenderThread.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderThread.cpp:168 | RenderThread::RenderThread() -->
+      </li>
+      <li>
+        <code class="chain-ref">Frame.cpp:24</code>
+        <code class="chain-sym">void Frame::map(const SkRect&amp; in, int32_t* out) const {</code>
+        <p class="chain-note">Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/Frame.cpp:24 | void Frame::map(const SkRect& in, int32_t* out) const { -->
+      </li>
+      <li>
+        <code class="chain-ref">CanvasContext.cpp:588</code>
+        <code class="chain-sym">Frame CanvasContext::getFrame() {</code>
+        <p class="chain-note">CanvasContext.cpp:588 getFrame（渲染侧取帧）。→ CanvasContext.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/CanvasContext.cpp:588 | Frame CanvasContext::getFrame() { -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderProxy.cpp:181</code>
+        <code class="chain-sym">int RenderProxy::syncAndDrawFrame() {</code>
+        <p class="chain-note">RenderProxy.cpp:181 syncAndDrawFrame（帧提交）。→ RenderProxy.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderProxy.cpp:181 | int RenderProxy::syncAndDrawFrame() { -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>帧回调涉及的状态：</p>
+    <table class="blk-table">
+      <thead><tr><th>对象</th><th>含义</th><th>状态</th><th>注意</th></tr></thead>
+      <tbody>
+        <tr><td>vsync 预约</td><td>向系统要下一次信号</td><td>已预约/已收到</td><td>由系统节拍决定</td></tr>
+        <tr><td>帧回调队列</td><td>输入/动画/遍历三类回调</td><td>空/有任务</td><td>按阶段执行</td></tr>
+        <tr><td>回调阶段</td><td>本帧要跑哪些阶段</td><td>按配置</td><td>缺阶段会漏处理</td></tr>
+        <tr><td>帧时间</td><td>本次回调携带的时间戳</td><td>每帧不同</td><td>见 c03</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>App 可以自己决定节拍</p>
+        <p class="m-truth"><span class="m-tag">真相</span>常规绘制路径由系统 vsync 节拍驱动。</p>
+        <p class="m-why">自定节拍会与显示错拍，浪费刷新周期。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>帧回调在任意线程执行</p>
+        <p class="m-truth"><span class="m-tag">真相</span>执行线程由 API 形态决定（主线程或指定 Looper 线程）。</p>
+        <p class="m-why">线程与上下文决定能不能碰 UI 对象。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>收到 vsync 就等于出了帧</p>
+        <p class="m-truth"><span class="m-tag">真相</span>回调只是执行机会，还要真的产生绘制并被合成。</p>
+        <p class="m-why">无重绘时回调照样触发。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys gfxinfo &lt;pkg&gt; framestats | head -15</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>帧时间线（把 <pkg> 换成实际包名）。</p>
+        <p class="hands-note">判读帧间隔是否等于刷新周期。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">perfetto -t 10s -o /tmp/vsync.pftrace # 触发连续滚动</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>vsync/回调/提交片段（名称随实现变化）。</p>
+        <p class="hands-note">判读信号与回调的一一对应。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:core/java/android/view/Choreographer.java | grep -n -F -m1 &quot;public final class Choreographer&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中类定义（90）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:core/java/android/view/Choreographer.java | grep -n -F -m1 &quot;private void scheduleVsyncLocked&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中预约逻辑（1214）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-graphic-buffer">graphic-buffer</a> <a class="term" href="../index.html#term-fence">fence</a> <a class="term" href="../index.html#term-render-node">render-node</a> <a class="term" href="../index.html#term-render-thread">render-thread</a></div>
+  </div>
+</section>
+
+<section id="m12-c02" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 2 章</span><h2>vsync 来源与分发（app/SF offset）</h2></div>
+  <p class="lead">vsync 来自显示侧；App 与 SF 用各自的时钟并带 offset，具体数值取决于设备与版本，不能当成常量。</p>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>vsync 的源头是显示硬件的刷新信号，经系统分发到两个主要消费方：SF 的调度器与 App 的 Choreographer。两侧各有自己的时钟基准与 offset，用于把“信号到达时刻”换算成各自的时间线。offset 不是全局常量，它随设备、刷新率、配置甚至版本变化。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>App 与 SF 处在不同进程、不同调度路径上，需要对齐而不是合并为同一个时钟。代价是换算存在偏移，若把 offset 当成固定值去推算延迟时间，结论会系统性偏掉。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">从信号源到两侧消费（定位视角）：显示/时钟 → SF 调度 → App 的 Choreographer。</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">Scheduler.cpp:63</code>
+        <code class="chain-sym">Scheduler::Scheduler</code>
+        <p class="chain-note">Scheduler.cpp:63 构造（SF 侧调度器，消费 vsync）。→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:63 | Scheduler::Scheduler -->
+      </li>
+      <li>
+        <code class="chain-ref">TimeLord.cpp:24</code>
+        <code class="chain-sym">TimeLord::TimeLord()</code>
+        <p class="chain-note">TimeLord.cpp:24 构造（渲染侧时基与 offset 换算）。→ TimeLord.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/TimeLord.cpp:24 | TimeLord::TimeLord() -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderThread.cpp:168</code>
+        <code class="chain-sym">RenderThread::RenderThread()</code>
+        <p class="chain-note">RenderThread.cpp:168 构造（渲染线程，按帧回调推进）。→ RenderThread.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderThread.cpp:168 | RenderThread::RenderThread() -->
+      </li>
+      <li>
+        <code class="chain-ref">Frame.cpp:24</code>
+        <code class="chain-sym">void Frame::map(const SkRect&amp; in, int32_t* out) const {</code>
+        <p class="chain-note">Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/Frame.cpp:24 | void Frame::map(const SkRect& in, int32_t* out) const { -->
+      </li>
+      <li>
+        <code class="chain-ref">CanvasContext.cpp:127</code>
+        <code class="chain-sym">CanvasContext::CanvasContext(RenderThread&amp; thread, bool translucent, RenderNode* rootRenderNode,</code>
+        <p class="chain-note">CanvasContext.cpp:127 构造（渲染上下文，帧时间的使用方）。→ CanvasContext.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/CanvasContext.cpp:127 | CanvasContext::CanvasContext(RenderThread& thread, bool translucent, RenderNode* rootRenderNode, -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderProxy.cpp:181</code>
+        <code class="chain-sym">int RenderProxy::syncAndDrawFrame() {</code>
+        <p class="chain-note">RenderProxy.cpp:181 syncAndDrawFrame（按帧时间提交）。→ RenderProxy.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderProxy.cpp:181 | int RenderProxy::syncAndDrawFrame() { -->
+      </li>
+      <li>
+        <code class="chain-ref">Choreographer.java:90</code>
+        <code class="chain-sym">public final class Choreographer {</code>
+        <p class="chain-note">Choreographer.java:90 类定义（App 侧接收 vsync）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:90 | public final class Choreographer { -->
+      </li>
+      <li>
+        <code class="chain-ref">BufferQueueProducer.cpp:473</code>
+        <code class="chain-sym">status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp&lt;android::Fence&gt;* outFence,</code>
+        <p class="chain-note">BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（缓冲取用受帧节奏影响）。→ BufferQueueProducer.cpp</p>
+        <!-- source: frameworks/native/libs/gui/BufferQueueProducer.cpp:473 | status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp<android::Fence>* outFence, -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>时间与偏移要素：</p>
+    <table class="blk-table">
+      <thead><tr><th>要素</th><th>含义</th><th>谁定义</th><th>注意</th></tr></thead>
+      <tbody>
+        <tr><td>vsync 信号</td><td>显示刷新时刻</td><td>显示侧/系统</td><td>硬件相关</td></tr>
+        <tr><td>SF 时钟</td><td>合成侧时间基准</td><td>SF</td><td>与 App 不同源</td></tr>
+        <tr><td>App 时钟</td><td>App 侧时间基准</td><td>系统/窗口</td><td>含 offset</td></tr>
+        <tr><td>offset</td><td>两侧基准的换算量</td><td>实现/配置</td><td>随设备与版本变化</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>offset 是全局常量</p>
+        <p class="m-truth"><span class="m-tag">真相</span>它随设备、刷新率与版本变化。</p>
+        <p class="m-why">引用数值时必须注明来源与条件。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>App 与 SF 必须用同一个时钟</p>
+        <p class="m-truth"><span class="m-tag">真相</span>两侧各自有基准，靠对齐换算即可。</p>
+        <p class="m-why">跨进程统一时钟代价高且不必要。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>vsync 到了就一定会被合成</p>
+        <p class="m-truth"><span class="m-tag">真相</span>还要看是否有内容提交与合成计划。</p>
+        <p class="m-why">信号是机会，不是结果。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys display | grep -i -m15 &quot;refreshRate\|vsync\|period&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>刷新率/周期相关输出（以实际输出为准）。</p>
+        <p class="hands-note">判读当前显示节奏。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys SurfaceFlinger | grep -i -m15 &quot;vsync\|refresh\|period&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>SF 侧 vsync/刷新相关输出（字段可能缺失）。</p>
+        <p class="hands-note">看 SF 侧的调度周期。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/TimeLord.cpp | grep -n -F -m1 &quot;TimeLord::TimeLord&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中构造（24）。</p>
+        <p class="hands-note">时基与 offset 换算的入口。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Scheduler/Scheduler.cpp | grep -n -F -m1 &quot;Scheduler::Scheduler&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中构造（63）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-graphic-buffer">graphic-buffer</a> <a class="term" href="../index.html#term-fence">fence</a> <a class="term" href="../index.html#term-render-node">render-node</a> <a class="term" href="../index.html#term-render-thread">render-thread</a></div>
+  </div>
+</section>
+
+<section id="m12-c03" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 3 章</span><h2>帧回调与动画时间（frameTimeNanos）</h2></div>
+  <p class="lead">帧时间戳是动画插值的基准；它的语义（是本次 vsync 时刻还是别的）必须按实现读，不能默认等于渲染完成时刻。</p>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>帧回调携带一个纳秒级时间戳，动画用它计算进度与插值。语义要点：它是“这一帧所代表的时间点”，通常早于该帧内容真正完成渲染的时刻；把它当作渲染完成时间会让延迟估计偏大。精度与来源按实现而定。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>动画要跟真实时间对齐：如果每帧用固定步长推进，掉帧后动画会变慢或跳跃；如果每帧按真实时间插值，动画时间轴与墙钟一致，代价是需要一致、可信的时间基准。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">从帧时间到画面（定位视角）：帧时间 → 动画进度 → 属性更新 → 绘制提交。</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">Choreographer.java:90</code>
+        <code class="chain-sym">public final class Choreographer {</code>
+        <p class="chain-note">Choreographer.java:90 类定义（帧回调的组织者）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:90 | public final class Choreographer { -->
+      </li>
+      <li>
+        <code class="chain-ref">Choreographer.java:966</code>
+        <code class="chain-sym">void doFrame(long frameTimeNanos, int frame,</code>
+        <p class="chain-note">Choreographer.java:966 doFrame（帧回调入口，携带 frameTimeNanos）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:966 | void doFrame(long frameTimeNanos, int frame, -->
+      </li>
+      <li>
+        <code class="chain-ref">TimeLord.cpp:24</code>
+        <code class="chain-sym">TimeLord::TimeLord()</code>
+        <p class="chain-note">TimeLord.cpp:24 构造（渲染侧时间基准）。→ TimeLord.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/TimeLord.cpp:24 | TimeLord::TimeLord() -->
+      </li>
+      <li>
+        <code class="chain-ref">Frame.cpp:24</code>
+        <code class="chain-sym">void Frame::map(const SkRect&amp; in, int32_t* out) const {</code>
+        <p class="chain-note">Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/Frame.cpp:24 | void Frame::map(const SkRect& in, int32_t* out) const { -->
+      </li>
+      <li>
+        <code class="chain-ref">CanvasContext.cpp:588</code>
+        <code class="chain-sym">Frame CanvasContext::getFrame() {</code>
+        <p class="chain-note">CanvasContext.cpp:588 getFrame（渲染侧取帧）。→ CanvasContext.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/CanvasContext.cpp:588 | Frame CanvasContext::getFrame() { -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderThread.cpp:168</code>
+        <code class="chain-sym">RenderThread::RenderThread()</code>
+        <p class="chain-note">RenderThread.cpp:168 构造（渲染线程按帧推进）。→ RenderThread.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderThread.cpp:168 | RenderThread::RenderThread() -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderProxy.cpp:181</code>
+        <code class="chain-sym">int RenderProxy::syncAndDrawFrame() {</code>
+        <p class="chain-note">RenderProxy.cpp:181 syncAndDrawFrame（帧提交）。→ RenderProxy.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderProxy.cpp:181 | int RenderProxy::syncAndDrawFrame() { -->
+      </li>
+      <li>
+        <code class="chain-ref">Scheduler.cpp:63</code>
+        <code class="chain-sym">Scheduler::Scheduler</code>
+        <p class="chain-note">Scheduler.cpp:63 构造（SF 侧调度，与帧节奏对齐）。→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:63 | Scheduler::Scheduler -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>时间相关量：</p>
+    <table class="blk-table">
+      <thead><tr><th>量</th><th>含义</th><th>使用者</th><th>注意</th></tr></thead>
+      <tbody>
+        <tr><td>帧时间戳</td><td>该帧代表的时间点</td><td>动画/插值</td><td>早于渲染完成</td></tr>
+        <tr><td>帧间隔</td><td>相邻两帧时间差</td><td>步进/插值</td><td>掉帧时变大</td></tr>
+        <tr><td>动画起始时间</td><td>动画的零点</td><td>动画</td><td>与帧时间同源才不漂移</td></tr>
+        <tr><td>超时/截止</td><td>本帧最晚完成时间</td><td>渲染侧</td><td>超时可能丢帧</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>帧时间戳就是渲染完成时刻</p>
+        <p class="m-truth"><span class="m-tag">真相</span>它代表这一帧的时间点，通常早于内容完成。</p>
+        <p class="m-why">混淆两者会让延迟估计系统性偏大。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>时间越精确越好</p>
+        <p class="m-truth"><span class="m-tag">真相</span>要看来源、成本与需求匹配。</p>
+        <p class="m-why">高精度时间戳有获取成本，且不必然更一致。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>掉帧后动画会变慢</p>
+        <p class="m-truth"><span class="m-tag">真相</span>按真实时间插值的动画会跳到正确位置。</p>
+        <p class="m-why">步进方式决定行为，需看实现。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys gfxinfo &lt;pkg&gt; framestats &gt; /tmp/fs.txt; head -12 /tmp/fs.txt</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>帧时间线数据（把 <pkg> 换成实际包名）。</p>
+        <p class="hands-note">算相邻帧间隔。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys gfxinfo &lt;pkg&gt; | grep -i -m10 &quot;Total frames\|janky&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>帧数与 jank 统计。</p>
+        <p class="hands-note">判读稳定性。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:core/java/android/view/Choreographer.java | grep -n -F -m1 &quot;void doFrame(long frameTimeNanos&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中 doFrame（966）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/TimeLord.cpp | grep -n -F -m1 &quot;TimeLord::TimeLord&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中构造（24）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-graphic-buffer">graphic-buffer</a> <a class="term" href="../index.html#term-fence">fence</a> <a class="term" href="../index.html#term-render-node">render-node</a> <a class="term" href="../index.html#term-render-thread">render-thread</a></div>
+  </div>
+</section>
+
+<section id="m12-c04" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 4 章</span><h2>渲染 ahead / 管线加深</h2></div>
+  <p class="lead">把工作提前做（预渲染/预存）能换流水线深度与延迟，代价是内存、同步复杂度与时序风险。</p>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>ahead 的思路是把“现在这一帧的内容”提前到更早的时间点准备（预存图层、提前提交渲染），用更多在途帧换取更平滑的节奏。代价是多份在途缓冲与同步对象占用内存，帧与帧之间的依赖更强；提前得过头反而会占用带宽与功耗。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>GPU 管线有固定延迟，单帧一旦错过截止时间就会丢帧；多一帧在途可以吸收抖动。代价是内存占用上升（多缓冲 + 同步 fence）、时序更复杂，且在低端设备上可能因带宽不足反而更慢。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">从需求到提前准备（定位视角）：需求/预测 → 提前准备 → 提交与显示。</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">RenderThread.cpp:168</code>
+        <code class="chain-sym">RenderThread::RenderThread()</code>
+        <p class="chain-note">RenderThread.cpp:168 构造（渲染线程，管线深度的执行方）。→ RenderThread.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderThread.cpp:168 | RenderThread::RenderThread() -->
+      </li>
+      <li>
+        <code class="chain-ref">Frame.cpp:24</code>
+        <code class="chain-sym">void Frame::map(const SkRect&amp; in, int32_t* out) const {</code>
+        <p class="chain-note">Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/Frame.cpp:24 | void Frame::map(const SkRect& in, int32_t* out) const { -->
+      </li>
+      <li>
+        <code class="chain-ref">CanvasContext.cpp:127</code>
+        <code class="chain-sym">CanvasContext::CanvasContext(RenderThread&amp; thread, bool translucent, RenderNode* rootRenderNode,</code>
+        <p class="chain-note">CanvasContext.cpp:127 构造（渲染上下文，管线与缓冲的持有者）。→ CanvasContext.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/CanvasContext.cpp:127 | CanvasContext::CanvasContext(RenderThread& thread, bool translucent, RenderNode* rootRenderNode, -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderProxy.cpp:181</code>
+        <code class="chain-sym">int RenderProxy::syncAndDrawFrame() {</code>
+        <p class="chain-note">RenderProxy.cpp:181 syncAndDrawFrame（提交时刻即管线入口）。→ RenderProxy.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderProxy.cpp:181 | int RenderProxy::syncAndDrawFrame() { -->
+      </li>
+      <li>
+        <code class="chain-ref">TimeLord.cpp:24</code>
+        <code class="chain-sym">TimeLord::TimeLord()</code>
+        <p class="chain-note">TimeLord.cpp:24 构造（截止时间基准，决定提前量是否合理）。→ TimeLord.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/TimeLord.cpp:24 | TimeLord::TimeLord() -->
+      </li>
+      <li>
+        <code class="chain-ref">Scheduler.cpp:63</code>
+        <code class="chain-sym">Scheduler::Scheduler</code>
+        <p class="chain-note">Scheduler.cpp:63 构造（SF 侧调度，消费方）。→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:63 | Scheduler::Scheduler -->
+      </li>
+      <li>
+        <code class="chain-ref">Choreographer.java:90</code>
+        <code class="chain-sym">public final class Choreographer {</code>
+        <p class="chain-note">Choreographer.java:90 类定义（App 侧帧回调，提前准备的上游）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:90 | public final class Choreographer { -->
+      </li>
+      <li>
+        <code class="chain-ref">BufferQueueProducer.cpp:473</code>
+        <code class="chain-sym">status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp&lt;android::Fence&gt;* outFence,</code>
+        <p class="chain-note">BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（多缓冲的代价点）。→ BufferQueueProducer.cpp</p>
+        <!-- source: frameworks/native/libs/gui/BufferQueueProducer.cpp:473 | status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp<android::Fence>* outFence, -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>ahead 的代价与收益：</p>
+    <table class="blk-table">
+      <thead><tr><th>项</th><th>收益</th><th>代价</th><th>观察点</th></tr></thead>
+      <tbody>
+        <tr><td>多帧在途</td><td>吸收抖动</td><td>内存/带宽</td><td>缓冲占用</td></tr>
+        <tr><td>提前提交</td><td>降低单帧压力</td><td>占用后续帧预算</td><td>提交时刻分布</td></tr>
+        <tr><td>预存图层</td><td>减少重复绘制</td><td>失效与内存</td><td>缓存命中/重建</td></tr>
+        <tr><td>同步对象</td><td>保证顺序</td><td>更多 fence</td><td>等待时长</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>提前做总是更好</p>
+        <p class="m-truth"><span class="m-tag">真相</span>要权衡内存、同步与时序。</p>
+        <p class="m-why">带宽不足时反而更慢。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>ahead 与掉帧无关</p>
+        <p class="m-truth"><span class="m-tag">真相</span>它直接改变在途帧数与提交时刻分布。</p>
+        <p class="m-why">需要用 trace 测量而不是假设。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>多帧在途越多越平滑</p>
+        <p class="m-truth"><span class="m-tag">真相</span>超过一定深度后收益递减、代价上升。</p>
+        <p class="m-why">存在最优点，需实测。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys SurfaceFlinger | grep -i -m15 &quot;pending\|queue\|buffer&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>缓冲队列相关输出（以实际输出为准）。</p>
+        <p class="hands-note">判读在途缓冲数量。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">perfetto -t 10s -o /tmp/ahead.pftrace # 触发连续滚动</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>提交/合成/等待片段（名称随实现变化）。</p>
+        <p class="hands-note">看提交时刻分布与等待点。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderThread.cpp | grep -n -F -m1 &quot;RenderThread::RenderThread&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中构造（168）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:libs/gui/BufferQueueProducer.cpp | grep -n -F -m1 &quot;BufferQueueProducer::dequeueBuffer&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中 dequeueBuffer（473）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-graphic-buffer">graphic-buffer</a> <a class="term" href="../index.html#term-fence">fence</a> <a class="term" href="../index.html#term-render-node">render-node</a> <a class="term" href="../index.html#term-render-thread">render-thread</a></div>
+  </div>
+</section>
+
+<section id="m12-c05" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 5 章</span><h2>动画系统：ValueAnimator/属性动画与 Choreographer</h2></div>
+  <p class="lead">属性动画把“时间”映射成“属性变化”，靠帧回调逐帧推进；影响范围决定成本。</p>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>ValueAnimator 等属性动画自身不产生像素，它在每次帧回调里按当前时间计算进度、更新目标属性，再由属性变更触发失效与重绘。于是动画的成本落在三处：每帧的回调与插值计算、被更新对象的范围（是否触发 layout/measure）、以及最终的重绘与合成。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>应用层需要平滑、可插值、可取消的动画语义，而不是自己按时间改值。代价是动画隐式地拉起整条渲染链路：改一个简单属性可能引发测量布局，改布局则可能重建显示列表。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">从动画启动到一帧上屏（定位视角）：启动动画 → 帧回调推进 → 属性更新 → 失效/重绘 → 提交。</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">Choreographer.java:90</code>
+        <code class="chain-sym">public final class Choreographer {</code>
+        <p class="chain-note">Choreographer.java:90 类定义（动画回调的节拍来源）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:90 | public final class Choreographer { -->
+      </li>
+      <li>
+        <code class="chain-ref">Choreographer.java:966</code>
+        <code class="chain-sym">void doFrame(long frameTimeNanos, int frame,</code>
+        <p class="chain-note">Choreographer.java:966 doFrame（动画阶段按帧时间推进）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:966 | void doFrame(long frameTimeNanos, int frame, -->
+      </li>
+      <li>
+        <code class="chain-ref">TimeLord.cpp:24</code>
+        <code class="chain-sym">TimeLord::TimeLord()</code>
+        <p class="chain-note">TimeLord.cpp:24 构造（时间基准，动画进度的参考）。→ TimeLord.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/TimeLord.cpp:24 | TimeLord::TimeLord() -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderThread.cpp:168</code>
+        <code class="chain-sym">RenderThread::RenderThread()</code>
+        <p class="chain-note">RenderThread.cpp:168 构造（渲染线程，执行绘制）。→ RenderThread.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderThread.cpp:168 | RenderThread::RenderThread() -->
+      </li>
+      <li>
+        <code class="chain-ref">Frame.cpp:24</code>
+        <code class="chain-sym">void Frame::map(const SkRect&amp; in, int32_t* out) const {</code>
+        <p class="chain-note">Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/Frame.cpp:24 | void Frame::map(const SkRect& in, int32_t* out) const { -->
+      </li>
+      <li>
+        <code class="chain-ref">CanvasContext.cpp:666</code>
+        <code class="chain-sym">drawResult = mRenderPipeline-&gt;draw</code>
+        <p class="chain-note">CanvasContext.cpp:666 draw（实际绘制执行点）。→ CanvasContext.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/CanvasContext.cpp:666 | drawResult = mRenderPipeline->draw -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderProxy.cpp:181</code>
+        <code class="chain-sym">int RenderProxy::syncAndDrawFrame() {</code>
+        <p class="chain-note">RenderProxy.cpp:181 syncAndDrawFrame（帧提交）。→ RenderProxy.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderProxy.cpp:181 | int RenderProxy::syncAndDrawFrame() { -->
+      </li>
+      <li>
+        <code class="chain-ref">Scheduler.cpp:63</code>
+        <code class="chain-sym">Scheduler::Scheduler</code>
+        <p class="chain-note">Scheduler.cpp:63 构造（SF 侧调度，消费动画产出的帧）。→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:63 | Scheduler::Scheduler -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>动画的成本构成：</p>
+    <table class="blk-table">
+      <thead><tr><th>环节</th><th>做什么</th><th>成本来源</th><th>是否可控</th></tr></thead>
+      <tbody>
+        <tr><td>插值计算</td><td>按时间算属性值</td><td>每帧 CPU</td><td>看属性数量</td></tr>
+        <tr><td>属性更新</td><td>写目标属性</td><td>触发失效</td><td>看影响范围</td></tr>
+        <tr><td>布局测量</td><td>若属性影响布局</td><td>measure/layout</td><td>避免触发布局</td></tr>
+        <tr><td>重绘合成</td><td>生成新帧</td><td>GPU/带宽</td><td>看是否可硬件合成</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>动画只是改个 UI 数值</p>
+        <p class="m-truth"><span class="m-tag">真相</span>它可能触发布局、重建显示列表与重新合成。</p>
+        <p class="m-why">成本取决于被影响的对象范围。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>帧率越高动画越流畅</p>
+        <p class="m-truth"><span class="m-tag">真相</span>帧率提高会同时提高每帧成本，可能更容易掉帧。</p>
+        <p class="m-why">稳定性比峰值帧率更重要。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>动画不影响功耗</p>
+        <p class="m-truth"><span class="m-tag">真相</span>持续出帧会显著增加 GPU/CPU 活跃时间。</p>
+        <p class="m-why">与 M12 c09、M14 相关。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys gfxinfo &lt;pkg&gt; framestats | head -12</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>帧时间线（把 <pkg> 换成实际包名）。</p>
+        <p class="hands-note">判读动画期间是否稳定。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">perfetto -t 10s -o /tmp/anim_cost.pftrace # 触发动画</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>回调/布局/绘制片段（名称随实现变化）。</p>
+        <p class="hands-note">判读是否触发了 layout。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys gfxinfo &lt;pkg&gt; | grep -i -m10 &quot;Total frames\|Janky&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>帧统计（字段名随版本变化）。</p>
+        <p class="hands-note">对照动画前后的 jank 比例。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/CanvasContext.cpp | grep -n -F -m1 &quot;drawResult = mRenderPipeline-&gt;draw&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中 draw（666）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-graphic-buffer">graphic-buffer</a> <a class="term" href="../index.html#term-fence">fence</a> <a class="term" href="../index.html#term-render-node">render-node</a> <a class="term" href="../index.html#term-render-thread">render-thread</a></div>
+  </div>
+</section>
+
+<section id="m12-c06" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 6 章</span><h2>高刷与分帧（60/90/120、可除以整）</h2></div>
+  <p class="lead">高刷屏提供更细的时间网格，但能跑的帧率受刷新率与整除约束，不是任意插帧。</p>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>刷新率决定显示侧的时间网格：120Hz 每 8.3ms 一次，90Hz 每 11.1ms 一次。应用侧可选择的帧率通常要求能整除显示周期（120 → 60/120，90 → 30/60/90 等），否则会出现半拍错位。可用帧率还受设备配置、系统策略与内容是否需要影响，不是想要就有。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>让内容帧与显示刷新严格对齐，才能保证每帧都落在一次刷新里，避免撕裂与重复显示。代价是刷新率高时系统与内容侧要付出更多每帧成本，若内容跟不上，收益极小而功耗上升。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">从刷新率到实际帧率（定位视角）：显示刷新率 → 调度/帧率选择 → 渲染与提交。</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">Choreographer.java:90</code>
+        <code class="chain-sym">public final class Choreographer {</code>
+        <p class="chain-note">Choreographer.java:90 类定义（App 侧按帧回调节拍工作）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:90 | public final class Choreographer { -->
+      </li>
+      <li>
+        <code class="chain-ref">TimeLord.cpp:24</code>
+        <code class="chain-sym">TimeLord::TimeLord()</code>
+        <p class="chain-note">TimeLord.cpp:24 构造（帧时间与截止时间基准）。→ TimeLord.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/TimeLord.cpp:24 | TimeLord::TimeLord() -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderThread.cpp:168</code>
+        <code class="chain-sym">RenderThread::RenderThread()</code>
+        <p class="chain-note">RenderThread.cpp:168 构造（渲染线程，按帧率推进）。→ RenderThread.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderThread.cpp:168 | RenderThread::RenderThread() -->
+      </li>
+      <li>
+        <code class="chain-ref">Frame.cpp:24</code>
+        <code class="chain-sym">void Frame::map(const SkRect&amp; in, int32_t* out) const {</code>
+        <p class="chain-note">Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/Frame.cpp:24 | void Frame::map(const SkRect& in, int32_t* out) const { -->
+      </li>
+      <li>
+        <code class="chain-ref">CanvasContext.cpp:127</code>
+        <code class="chain-sym">CanvasContext::CanvasContext(RenderThread&amp; thread, bool translucent, RenderNode* rootRenderNode,</code>
+        <p class="chain-note">CanvasContext.cpp:127 构造（渲染上下文，帧率相关状态）。→ CanvasContext.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/CanvasContext.cpp:127 | CanvasContext::CanvasContext(RenderThread& thread, bool translucent, RenderNode* rootRenderNode, -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderProxy.cpp:181</code>
+        <code class="chain-sym">int RenderProxy::syncAndDrawFrame() {</code>
+        <p class="chain-note">RenderProxy.cpp:181 syncAndDrawFrame（帧提交频率）。→ RenderProxy.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderProxy.cpp:181 | int RenderProxy::syncAndDrawFrame() { -->
+      </li>
+      <li>
+        <code class="chain-ref">Scheduler.cpp:63</code>
+        <code class="chain-sym">Scheduler::Scheduler</code>
+        <p class="chain-note">Scheduler.cpp:63 构造（SF 侧调度，刷新率与合成的匹配）。→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:63 | Scheduler::Scheduler -->
+      </li>
+      <li>
+        <code class="chain-ref">BufferQueueProducer.cpp:473</code>
+        <code class="chain-sym">status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp&lt;android::Fence&gt;* outFence,</code>
+        <p class="chain-note">BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（缓冲取用节奏受帧率影响）。→ BufferQueueProducer.cpp</p>
+        <!-- source: frameworks/native/libs/gui/BufferQueueProducer.cpp:473 | status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp<android::Fence>* outFence, -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>帧率与约束：</p>
+    <table class="blk-table">
+      <thead><tr><th>项</th><th>含义</th><th>约束来源</th><th>注意</th></tr></thead>
+      <tbody>
+        <tr><td>刷新率</td><td>显示每秒刷新次数</td><td>面板/配置</td><td>设备相关</td></tr>
+        <tr><td>可用帧率</td><td>App 可请求的帧率</td><td>整除 + 策略</td><td>非任意</td></tr>
+        <tr><td>帧间隔</td><td>相邻帧时间差</td><td>所选帧率</td><td>高刷下更短</td></tr>
+        <tr><td>截止时间</td><td>本帧最晚完成</td><td>刷新周期</td><td>超时丢帧</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>高刷屏上可以任意插帧</p>
+        <p class="m-truth"><span class="m-tag">真相</span>帧率通常要能整除显示周期并满足策略。</p>
+        <p class="m-why">错位会造成半拍抖动。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>高刷自动更流畅</p>
+        <p class="m-truth"><span class="m-tag">真相</span>还要内容跟得上、每帧成本可控。</p>
+        <p class="m-why">跟不上时只是更频繁地丢帧。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>帧率越高功耗一定越高</p>
+        <p class="m-truth"><span class="m-tag">真相</span>取决于每帧成本与活跃时间。</p>
+        <p class="m-why">轻内容下差距可能很小。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys display | grep -i -m15 &quot;refreshRate\|fps\|mode&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>刷新率/模式输出（以实际输出为准）。</p>
+        <p class="hands-note">判读当前显示刷新率。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys SurfaceFlinger | grep -i -m15 &quot;refresh\|vsync period\|frame rate&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>SF 侧刷新/帧率相关输出（字段可能缺失）。</p>
+        <p class="hands-note">看合成侧的节奏。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys gfxinfo &lt;pkg&gt; framestats | head -12</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>帧时间线（把 <pkg> 换成实际包名）。</p>
+        <p class="hands-note">算实际帧间隔是否落在预期档位。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Scheduler/Scheduler.cpp | grep -n -F -m1 &quot;Scheduler::Scheduler&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中构造（63）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-graphic-buffer">graphic-buffer</a> <a class="term" href="../index.html#term-fence">fence</a> <a class="term" href="../index.html#term-render-node">render-node</a> <a class="term" href="../index.html#term-render-thread">render-thread</a></div>
+  </div>
+</section>
+
+<section id="m12-c07" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 7 章</span><h2>掉帧与 jank 的初步判读（深入 M14）</h2></div>
+  <p class="lead">本章不深入：只给“看到什么算初步异常”的判读入口，完整归因在 M14。</p>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>本章不深入：初步判读看三件事——帧间隔是否偏离预期刷新周期、掉帧集中在哪些阶段（输入/动画/遍历/绘制/提交）、同一场景下是否稳定复现。这些只能定位到“哪里不对”，给不出“为什么”，因为归因需要跨渲染侧、合成侧与显示侧的同一时间轴对齐。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>把判读方法留在 M14，是为了避免读者在 M12 得到一个没有证据支撑的结论。分章的代价是本章单独看只能给出“可疑”而非“原因”。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">本章不写因果链，只列入口：</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">Choreographer.java:90</code>
+        <code class="chain-sym">public final class Choreographer {</code>
+        <p class="chain-note">Choreographer.java:90 类定义（帧回调阶段划分，判读的第一层）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:90 | public final class Choreographer { -->
+      </li>
+      <li>
+        <code class="chain-ref">TimeLord.cpp:24</code>
+        <code class="chain-sym">TimeLord::TimeLord()</code>
+        <p class="chain-note">TimeLord.cpp:24 构造（帧时间与截止时间基准）。→ TimeLord.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/TimeLord.cpp:24 | TimeLord::TimeLord() -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderThread.cpp:168</code>
+        <code class="chain-sym">RenderThread::RenderThread()</code>
+        <p class="chain-note">RenderThread.cpp:168 构造（渲染线程，绘制阶段的执行方）。→ RenderThread.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderThread.cpp:168 | RenderThread::RenderThread() -->
+      </li>
+      <li>
+        <code class="chain-ref">Frame.cpp:24</code>
+        <code class="chain-sym">void Frame::map(const SkRect&amp; in, int32_t* out) const {</code>
+        <p class="chain-note">Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/Frame.cpp:24 | void Frame::map(const SkRect& in, int32_t* out) const { -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderProxy.cpp:181</code>
+        <code class="chain-sym">int RenderProxy::syncAndDrawFrame() {</code>
+        <p class="chain-note">RenderProxy.cpp:181 syncAndDrawFrame（提交阶段的判读点）。→ RenderProxy.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderProxy.cpp:181 | int RenderProxy::syncAndDrawFrame() { -->
+      </li>
+      <li>
+        <code class="chain-ref">Scheduler.cpp:63</code>
+        <code class="chain-sym">Scheduler::Scheduler</code>
+        <p class="chain-note">Scheduler.cpp:63 构造（合成侧调度，跨侧对齐的另一半）。→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:63 | Scheduler::Scheduler -->
+      </li>
+      <li>
+        <code class="chain-ref">BufferQueueProducer.cpp:473</code>
+        <code class="chain-sym">status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp&lt;android::Fence&gt;* outFence,</code>
+        <p class="chain-note">BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（缓冲等待，常见的阻塞点）。→ BufferQueueProducer.cpp</p>
+        <!-- source: frameworks/native/libs/gui/BufferQueueProducer.cpp:473 | status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp<android::Fence>* outFence, -->
+      </li>
+      <li>
+        <code class="chain-ref">CanvasContext.cpp:127</code>
+        <code class="chain-sym">CanvasContext::CanvasContext(RenderThread&amp; thread, bool translucent, RenderNode* rootRenderNode,</code>
+        <p class="chain-note">CanvasContext.cpp:127 构造（渲染上下文状态，判读辅助）。→ CanvasContext.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/CanvasContext.cpp:127 | CanvasContext::CanvasContext(RenderThread& thread, bool translucent, RenderNode* rootRenderNode, -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>初步判读项与去向：</p>
+    <table class="blk-table">
+      <thead><tr><th>判读项</th><th>怎么看</th><th>说明什么</th><th>交给谁</th></tr></thead>
+      <tbody>
+        <tr><td>帧间隔分布</td><td>framestats 相邻差值</td><td>是否丢帧</td><td>M14</td></tr>
+        <tr><td>阶段耗时</td><td>trace 的各阶段 slice</td><td>哪一段吃掉了预算</td><td>M14</td></tr>
+        <tr><td>提交等待</td><td>缓冲/fence 等待片段</td><td>是否被队列阻塞</td><td>M8 / M14</td></tr>
+        <tr><td>复现性</td><td>同场景重复测试</td><td>偶发还是必现</td><td>M14</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>初步判读就是结论</p>
+        <p class="m-truth"><span class="m-tag">真相</span>初步判读只定位可疑位置。</p>
+        <p class="m-why">缺跨侧证据就不能断言因果。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>单点数据就能定性</p>
+        <p class="m-truth"><span class="m-tag">真相</span>需要上下文与复现。</p>
+        <p class="m-why">偶发事件尤其如此。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>jank 一定是应用太慢</p>
+        <p class="m-truth"><span class="m-tag">真相</span>也可能是合成、显示或缓冲等待。</p>
+        <p class="m-why">所以要跨侧对齐。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys gfxinfo &lt;pkg&gt; framestats &gt; /tmp/fs.txt; head -12 /tmp/fs.txt</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>帧时间线落盘（把 <pkg> 换成实际包名）。</p>
+        <p class="hands-note">第一步：拿到帧间隔。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys gfxinfo &lt;pkg&gt; | grep -i -m10 &quot;Total frames\|Janky\|50th\|90th&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>分位统计（字段名随版本变化）。</p>
+        <p class="hands-note">判读分布而不是单帧。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">perfetto -t 20s -o /tmp/jank.pftrace # 复现场景</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>各阶段切片（名称随实现变化）。</p>
+        <p class="hands-note">交 M14 分析的原始数据。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m1 &quot;RenderProxy::syncAndDrawFrame&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中 syncAndDrawFrame（181）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-graphic-buffer">graphic-buffer</a> <a class="term" href="../index.html#term-fence">fence</a> <a class="term" href="../index.html#term-render-node">render-node</a> <a class="term" href="../index.html#term-render-thread">render-thread</a></div>
+  </div>
+</section>
+
+<section id="m12-c08" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 8 章</span><h2>批处理/调度策略（为什么不是每帧都干活）</h2></div>
+  <p class="lead">调度决定“什么时候不必做事”：跳过无变化的帧、把工作合并，能省电省带宽，但跳过错了就会丢更新。</p>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>系统不会每帧都做同样的工作：无内容变化时渲染可以跳过，SF 侧可以把多次请求合并成一次合成，帧回调只在有任务时才有意义。策略的判据是“这一帧有没有必须发生的事”。跳过的收益是 CPU/GPU/带宽，跳过的风险是漏掉本该出现的变化。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>移动设备的 CPU/GPU/带宽与电量都有限，无差别每帧干活会让待机时间与发热明显变差。代价是策略本身有复杂度，且“跳过”的判断错误时表现为画面滞后而不是崩溃，更难被发现。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">从需求到执行或跳过（定位视角）：需求/请求 → 调度判断 → 执行或跳过 → 提交。</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">Scheduler.cpp:63</code>
+        <code class="chain-sym">Scheduler::Scheduler</code>
+        <p class="chain-note">Scheduler.cpp:63 构造（SF 侧调度，决定合成时机）。→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:63 | Scheduler::Scheduler -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderThread.cpp:168</code>
+        <code class="chain-sym">RenderThread::RenderThread()</code>
+        <p class="chain-note">RenderThread.cpp:168 构造（渲染线程，决定是否产生新帧）。→ RenderThread.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderThread.cpp:168 | RenderThread::RenderThread() -->
+      </li>
+      <li>
+        <code class="chain-ref">TimeLord.cpp:24</code>
+        <code class="chain-sym">TimeLord::TimeLord()</code>
+        <p class="chain-note">TimeLord.cpp:24 构造（时间基准，跳过时机的依据之一）。→ TimeLord.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/TimeLord.cpp:24 | TimeLord::TimeLord() -->
+      </li>
+      <li>
+        <code class="chain-ref">Frame.cpp:24</code>
+        <code class="chain-sym">void Frame::map(const SkRect&amp; in, int32_t* out) const {</code>
+        <p class="chain-note">Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/Frame.cpp:24 | void Frame::map(const SkRect& in, int32_t* out) const { -->
+      </li>
+      <li>
+        <code class="chain-ref">CanvasContext.cpp:127</code>
+        <code class="chain-sym">CanvasContext::CanvasContext(RenderThread&amp; thread, bool translucent, RenderNode* rootRenderNode,</code>
+        <p class="chain-note">CanvasContext.cpp:127 构造（渲染上下文，无变化时可直接返回）。→ CanvasContext.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/CanvasContext.cpp:127 | CanvasContext::CanvasContext(RenderThread& thread, bool translucent, RenderNode* rootRenderNode, -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderProxy.cpp:181</code>
+        <code class="chain-sym">int RenderProxy::syncAndDrawFrame() {</code>
+        <p class="chain-note">RenderProxy.cpp:181 syncAndDrawFrame（提交入口，跳过时无提交）。→ RenderProxy.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderProxy.cpp:181 | int RenderProxy::syncAndDrawFrame() { -->
+      </li>
+      <li>
+        <code class="chain-ref">Choreographer.java:90</code>
+        <code class="chain-sym">public final class Choreographer {</code>
+        <p class="chain-note">Choreographer.java:90 类定义（无任务时不派发帧回调）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:90 | public final class Choreographer { -->
+      </li>
+      <li>
+        <code class="chain-ref">BufferQueueProducer.cpp:473</code>
+        <code class="chain-sym">status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp&lt;android::Fence&gt;* outFence,</code>
+        <p class="chain-note">BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（无新内容时不取缓冲）。→ BufferQueueProducer.cpp</p>
+        <!-- source: frameworks/native/libs/gui/BufferQueueProducer.cpp:473 | status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp<android::Fence>* outFence, -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>调度决策的输入与结果：</p>
+    <table class="blk-table">
+      <thead><tr><th>输入</th><th>含义</th><th>影响</th><th>风险</th></tr></thead>
+      <tbody>
+        <tr><td>是否有脏内容</td><td>需不需要重画</td><td>决定是否出帧</td><td>脏标记漏置会滞后</td></tr>
+        <tr><td>是否有新缓冲</td><td>生产侧是否提交</td><td>决定是否合成</td><td>等太久会掉帧</td></tr>
+        <tr><td>截止时间</td><td>还剩多少预算</td><td>决定是否提前</td><td>过早提交会抖动</td></tr>
+        <tr><td>批次边界</td><td>合并多少请求</td><td>效率 vs 时延</td><td>过大则延迟</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>越勤越流畅</p>
+        <p class="m-truth"><span class="m-tag">真相</span>无变化时多做是浪费，且可能挤占预算。</p>
+        <p class="m-why">成本与抖动都会上升。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>跳过帧说明出错了</p>
+        <p class="m-truth"><span class="m-tag">真相</span>跳过常常是正确的优化结果。</p>
+        <p class="m-why">要判断是不是漏掉本该发生的变化。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>批处理总是能提性能</p>
+        <p class="m-truth"><span class="m-tag">真相</span>批次过大会增加延迟。</p>
+        <p class="m-why">效率与时延要平衡。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">perfetto -t 15s -o /tmp/sched.pftrace # 静止界面与滚动各一次</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>出帧与跳过的差异片段（名称随实现变化）。</p>
+        <p class="hands-note">对比静止与滚动的帧数。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys gfxinfo &lt;pkg&gt; framestats | head -12</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>帧时间线（把 <pkg> 换成实际包名）。</p>
+        <p class="hands-note">判读静止时是否真的少出帧。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys SurfaceFlinger | grep -i -m10 &quot;frame\|present&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>合成帧相关输出（以实际输出为准）。</p>
+        <p class="hands-note">看合成侧是否也跳过。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:core/java/android/view/Choreographer.java | grep -n -F -m1 &quot;public final class Choreographer&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中类定义（90）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-graphic-buffer">graphic-buffer</a> <a class="term" href="../index.html#term-fence">fence</a> <a class="term" href="../index.html#term-render-node">render-node</a> <a class="term" href="../index.html#term-render-thread">render-thread</a></div>
+  </div>
+</section>
+
+<section id="m12-c09" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 9 章</span><h2>帧调度与功耗/电池（方向）</h2></div>
+  <p class="lead">本章不深入：只列“哪些调度选择影响功耗”的方向与交界，量化在 M14 与其他章。</p>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>本章不深入：影响功耗的调度选择有三类——出帧频率（每秒出多少帧）、每帧工作量（CPU/GPU 占用）、空闲时的活跃程度（有没有定时器/心跳）。选择越激进，功耗越高；但具体倍数无法在本章给出，因为它随设备、内容与实现变化，需要实测。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>功耗是跨硬件、跨策略的系统问题，把量化结论放在单模块里会失真。分章让 M12 讲清机制，让 M14 与其他章负责测量与归因。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">本章不写因果链，只列方向：</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">RenderThread.cpp:168</code>
+        <code class="chain-sym">RenderThread::RenderThread()</code>
+        <p class="chain-note">RenderThread.cpp:168 构造（渲染线程活跃度）。→ RenderThread.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderThread.cpp:168 | RenderThread::RenderThread() -->
+      </li>
+      <li>
+        <code class="chain-ref">TimeLord.cpp:24</code>
+        <code class="chain-sym">TimeLord::TimeLord()</code>
+        <p class="chain-note">TimeLord.cpp:24 构造（时基，唤醒节奏的参考）。→ TimeLord.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/TimeLord.cpp:24 | TimeLord::TimeLord() -->
+      </li>
+      <li>
+        <code class="chain-ref">Frame.cpp:24</code>
+        <code class="chain-sym">void Frame::map(const SkRect&amp; in, int32_t* out) const {</code>
+        <p class="chain-note">Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/Frame.cpp:24 | void Frame::map(const SkRect& in, int32_t* out) const { -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderProxy.cpp:181</code>
+        <code class="chain-sym">int RenderProxy::syncAndDrawFrame() {</code>
+        <p class="chain-note">RenderProxy.cpp:181 syncAndDrawFrame（每帧提交成本）。→ RenderProxy.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderProxy.cpp:181 | int RenderProxy::syncAndDrawFrame() { -->
+      </li>
+      <li>
+        <code class="chain-ref">Scheduler.cpp:63</code>
+        <code class="chain-sym">Scheduler::Scheduler</code>
+        <p class="chain-note">Scheduler.cpp:63 构造（合成侧调度节奏）。→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:63 | Scheduler::Scheduler -->
+      </li>
+      <li>
+        <code class="chain-ref">Choreographer.java:90</code>
+        <code class="chain-sym">public final class Choreographer {</code>
+        <p class="chain-note">Choreographer.java:90 类定义（App 侧回调频率）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:90 | public final class Choreographer { -->
+      </li>
+      <li>
+        <code class="chain-ref">CanvasContext.cpp:127</code>
+        <code class="chain-sym">CanvasContext::CanvasContext(RenderThread&amp; thread, bool translucent, RenderNode* rootRenderNode,</code>
+        <p class="chain-note">CanvasContext.cpp:127 构造（渲染上下文状态）。→ CanvasContext.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/CanvasContext.cpp:127 | CanvasContext::CanvasContext(RenderThread& thread, bool translucent, RenderNode* rootRenderNode, -->
+      </li>
+      <li>
+        <code class="chain-ref">BufferQueueProducer.cpp:473</code>
+        <code class="chain-sym">status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp&lt;android::Fence&gt;* outFence,</code>
+        <p class="chain-note">BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（缓冲等待带来的活跃时间）。→ BufferQueueProducer.cpp</p>
+        <!-- source: frameworks/native/libs/gui/BufferQueueProducer.cpp:473 | status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp<android::Fence>* outFence, -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>方向与归属：</p>
+    <table class="blk-table">
+      <thead><tr><th>因素</th><th>影响</th><th>深入章节</th><th>如何看</th></tr></thead>
+      <tbody>
+        <tr><td>出帧频率</td><td>GPU 活跃时间</td><td>M12 / M14</td><td>帧统计</td></tr>
+        <tr><td>每帧工作量</td><td>CPU/GPU 占用</td><td>M5 / M6 / M14</td><td>trace slice</td></tr>
+        <tr><td>空闲活跃度</td><td>唤醒次数</td><td>M12 / M14</td><td>唤醒统计</td></tr>
+        <tr><td>合成路径</td><td>带宽与功耗</td><td>M9 / M10</td><td>合成类型</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>帧率越高效率越高</p>
+        <p class="m-truth"><span class="m-tag">真相</span>每帧都有固定成本，高帧率往往更费电。</p>
+        <p class="m-why">收益与成本要一起算。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>本章能给出功耗倍数</p>
+        <p class="m-truth"><span class="m-tag">真相</span>不能，量化需要实测与具体设备。</p>
+        <p class="m-why">差异来自实现与硬件。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>省电只靠降低刷新率</p>
+        <p class="m-truth"><span class="m-tag">真相</span>空闲活跃度与每帧工作量同样重要。</p>
+        <p class="m-why">调度策略影响多个维度。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys batterystats --charged | grep -i -m10 &quot;wake\|screen&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>唤醒/屏幕相关统计（以实际输出为准）。</p>
+        <p class="hands-note">判读空闲时的活跃程度。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys gfxinfo &lt;pkg&gt; framestats | head -12</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>帧时间线（把 <pkg> 换成实际包名）。</p>
+        <p class="hands-note">判读出帧频率。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">perfetto -t 20s -o /tmp/power.pftrace # 典型使用场景</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>各阶段耗时片段（名称随实现变化）。</p>
+        <p class="hands-note">算每帧成本，供 M14 量化。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderThread.cpp | grep -n -F -m1 &quot;RenderThread::RenderThread&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中构造（168）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-graphic-buffer">graphic-buffer</a> <a class="term" href="../index.html#term-fence">fence</a> <a class="term" href="../index.html#term-render-node">render-node</a> <a class="term" href="../index.html#term-render-thread">render-thread</a></div>
+  </div>
+</section>
+
+<section id="m12-c10" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 10 章</span><h2>调度边界与演进</h2></div>
+  <p class="lead">本章不深入：把调度的当前边界与可能的演进方向列出来，不展开实现。</p>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>本章不深入：当前边界是——显示侧提供时间基准与刷新节奏，SF 侧决定合成时机，App 侧在帧回调里决定做什么。演进方向主要是更细的帧率粒度、跨应用更一致的调度策略、以及对合成与渲染时序更强的协同。这些是观察，不是本树的既定事实。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>调度是全链路最易变动的部分之一，把趋势当现状会误导读者。分章让 M12 聚焦当前可验证的机制，方向部分明确标注为观察项，并给出核实路径。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">本章不写因果链，只列边界与方向位置：</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">Scheduler.cpp:63</code>
+        <code class="chain-sym">Scheduler::Scheduler</code>
+        <p class="chain-note">Scheduler.cpp:63 构造（SF 侧调度，边界内侧）。→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:63 | Scheduler::Scheduler -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderThread.cpp:168</code>
+        <code class="chain-sym">RenderThread::RenderThread()</code>
+        <p class="chain-note">RenderThread.cpp:168 构造（渲染线程，边界另一侧）。→ RenderThread.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderThread.cpp:168 | RenderThread::RenderThread() -->
+      </li>
+      <li>
+        <code class="chain-ref">TimeLord.cpp:24</code>
+        <code class="chain-sym">TimeLord::TimeLord()</code>
+        <p class="chain-note">TimeLord.cpp:24 构造（时基，边界最上层的时间来源）。→ TimeLord.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/TimeLord.cpp:24 | TimeLord::TimeLord() -->
+      </li>
+      <li>
+        <code class="chain-ref">Frame.cpp:24</code>
+        <code class="chain-sym">void Frame::map(const SkRect&amp; in, int32_t* out) const {</code>
+        <p class="chain-note">Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/Frame.cpp:24 | void Frame::map(const SkRect& in, int32_t* out) const { -->
+      </li>
+      <li>
+        <code class="chain-ref">CanvasContext.cpp:127</code>
+        <code class="chain-sym">CanvasContext::CanvasContext(RenderThread&amp; thread, bool translucent, RenderNode* rootRenderNode,</code>
+        <p class="chain-note">CanvasContext.cpp:127 构造（渲染上下文）。→ CanvasContext.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/CanvasContext.cpp:127 | CanvasContext::CanvasContext(RenderThread& thread, bool translucent, RenderNode* rootRenderNode, -->
+      </li>
+      <li>
+        <code class="chain-ref">RenderProxy.cpp:181</code>
+        <code class="chain-sym">int RenderProxy::syncAndDrawFrame() {</code>
+        <p class="chain-note">RenderProxy.cpp:181 syncAndDrawFrame（App 与渲染侧的接口）。→ RenderProxy.cpp</p>
+        <!-- source: frameworks/base/libs/hwui/renderthread/RenderProxy.cpp:181 | int RenderProxy::syncAndDrawFrame() { -->
+      </li>
+      <li>
+        <code class="chain-ref">Choreographer.java:90</code>
+        <code class="chain-sym">public final class Choreographer {</code>
+        <p class="chain-note">Choreographer.java:90 类定义（App 侧节拍接口）。→ Choreographer.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Choreographer.java:90 | public final class Choreographer { -->
+      </li>
+      <li>
+        <code class="chain-ref">BufferQueueProducer.cpp:473</code>
+        <code class="chain-sym">status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp&lt;android::Fence&gt;* outFence,</code>
+        <p class="chain-note">BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（缓冲侧节奏）。→ BufferQueueProducer.cpp</p>
+        <!-- source: frameworks/native/libs/gui/BufferQueueProducer.cpp:473 | status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp<android::Fence>* outFence, -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>边界与方向：</p>
+    <table class="blk-table">
+      <thead><tr><th>方向</th><th>影响</th><th>对应章</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td>更细帧率粒度</td><td>整除约束放宽</td><td>M12 c06</td><td>按版本核实</td></tr>
+        <tr><td>跨应用调度一致性</td><td>帧节奏协调</td><td>M12 / M9</td><td>实现细节在 SF</td></tr>
+        <tr><td>渲染合成协同</td><td>提交时点更准</td><td>M9 / M10</td><td>影响延迟</td></tr>
+        <tr><td>预测式调度</td><td>提前准备</td><td>M12 c04</td><td>实现细节在渲染侧</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>演进方向就是当前实现</p>
+        <p class="m-truth"><span class="m-tag">真相</span>方向是观察，当前行为以本树代码与实测为准。</p>
+        <p class="m-why">版本差异会让结论失效。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>边界固定不变</p>
+        <p class="m-truth"><span class="m-tag">真相</span>边界随接口版本与厂商实现移动。</p>
+        <p class="m-why">每版都要重新核实。</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>方向章不需要证据</p>
+        <p class="m-truth"><span class="m-tag">真相</span>要指明判断依据来自哪一版代码。</p>
+        <p class="m-why">否则无法复核。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native log --oneline -20 -- services/surfaceflinger/Scheduler | head -20</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>调度相关近期提交（若本地克隆有历史）。</p>
+        <p class="hands-note">看实际改动方向。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base log --oneline -20 -- libs/hwui/renderthread | head -20</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>渲染线程相关提交（若本地克隆有历史）。</p>
+        <p class="hands-note">看渲染侧调度演进。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:core/java/android/view/Choreographer.java | grep -n -F -m1 &quot;public final class Choreographer&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中类定义（90）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Scheduler/Scheduler.cpp | grep -n -F -m1 &quot;Scheduler::Scheduler&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中构造（63）。</p>
+        <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-graphic-buffer">graphic-buffer</a> <a class="term" href="../index.html#term-fence">fence</a> <a class="term" href="../index.html#term-render-node">render-node</a> <a class="term" href="../index.html#term-render-thread">render-thread</a></div>
+  </div>
+</section>
+</main>
+<footer class="page-foot">
+  <span>由 Course Deck 生成</span>
+</footer>
+</div>
+
+<!-- 图数据 -->
+<script type="application/json" id="course-figures">
+[{"id": "m12-frame-scheduling", "title": "帧调度与动画", "lead": "", "chapters": [{"id": "m12-c01", "title": "Choreographer：与 vsync 的绑定", "lead": "Choreographer 把 App 的帧回调绑到 vsync 信号上：没有信号，就没有帧回调。", "blocks": [{"kind": "conclusion", "text": "Choreographer 是 App 侧的帧节奏入口：它向窗口系统请求 vsync，收到信号后在指定线程派发输入、动画、遍历等回调。节拍由系统给，不由 App 自己定；App 想画一帧，通常要先等到下一次 vsync 才有回调可执行。"}, {"kind": "why", "text": "如果 App 自定节拍，就可能与显示不同步：画了但没赶上这次刷新，或同一刷新周期里画两次。代价是 App 的更新被对齐到刷新节奏，延迟由刷新率决定；同时回调执行在哪个线程、是否可重入都要靠 API 约束。"}, {"kind": "chain", "intro": "从 vsync 到一次绘制（定位视角）：vsync 信号 → Choreographer 回调 → 动画/遍历 → 渲染提交。", "steps": [{"anchor": "choreographer.Choreographer", "note": "Choreographer.java:90 类定义（App 侧帧节奏入口）。→ Choreographer.java"}, {"anchor": "choreographer.scheduleVsyncLocked", "note": "Choreographer.java:1214 scheduleVsyncLocked（向窗口系统预约 vsync）。→ Choreographer.java"}, {"anchor": "scheduler.Scheduler", "note": "Scheduler.cpp:63 构造（SF 侧调度器，vsync 的另一端）。→ Scheduler.cpp"}, {"anchor": "timelord.TimeLord", "note": "TimeLord.cpp:24 构造（渲染侧时基）。→ TimeLord.cpp"}, {"anchor": "renderthread.RenderThread", "note": "RenderThread.cpp:168 构造（渲染线程，产出帧的地方）。→ RenderThread.cpp"}, {"anchor": "frame.Frame", "note": "Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp"}, {"anchor": "canvascontext.getFrame", "note": "CanvasContext.cpp:588 getFrame（渲染侧取帧）。→ CanvasContext.cpp"}, {"anchor": "renderproxy.syncAndDrawFrame", "note": "RenderProxy.cpp:181 syncAndDrawFrame（帧提交）。→ RenderProxy.cpp"}]}, {"kind": "data", "text": "帧回调涉及的状态：", "rows": [["对象", "含义", "状态", "注意"], ["vsync 预约", "向系统要下一次信号", "已预约/已收到", "由系统节拍决定"], ["帧回调队列", "输入/动画/遍历三类回调", "空/有任务", "按阶段执行"], ["回调阶段", "本帧要跑哪些阶段", "按配置", "缺阶段会漏处理"], ["帧时间", "本次回调携带的时间戳", "每帧不同", "见 c03"]]}, {"kind": "mistakes", "items": [{"claim": "App 可以自己决定节拍", "truth": "常规绘制路径由系统 vsync 节拍驱动。", "why": "自定节拍会与显示错拍，浪费刷新周期。"}, {"claim": "帧回调在任意线程执行", "truth": "执行线程由 API 形态决定（主线程或指定 Looper 线程）。", "why": "线程与上下文决定能不能碰 UI 对象。"}, {"claim": "收到 vsync 就等于出了帧", "truth": "回调只是执行机会，还要真的产生绘制并被合成。", "why": "无重绘时回调照样触发。"}]}, {"kind": "hands", "text": "看 vsync 与回调的对应关系：", "items": [{"cmd": "adb shell dumpsys gfxinfo <pkg> framestats | head -15", "expect": "帧时间线（把 <pkg> 换成实际包名）。", "note": "判读帧间隔是否等于刷新周期。"}, {"cmd": "perfetto -t 10s -o /tmp/vsync.pftrace # 触发连续滚动", "expect": "vsync/回调/提交片段（名称随实现变化）。", "note": "判读信号与回调的一一对应。"}, {"cmd": "git -C F:/AOSP/frameworks/base cat-file -p HEAD:core/java/android/view/Choreographer.java | grep -n -F -m1 \"public final class Choreographer\"", "expect": "命中类定义（90）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}, {"cmd": "git -C F:/AOSP/frameworks/base cat-file -p HEAD:core/java/android/view/Choreographer.java | grep -n -F -m1 \"private void scheduleVsyncLocked\"", "expect": "命中预约逻辑（1214）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}]}], "terms": ["graphic-buffer", "fence", "render-node", "render-thread"]}, {"id": "m12-c02", "title": "vsync 来源与分发（app/SF offset）", "lead": "vsync 来自显示侧；App 与 SF 用各自的时钟并带 offset，具体数值取决于设备与版本，不能当成常量。", "blocks": [{"kind": "conclusion", "text": "vsync 的源头是显示硬件的刷新信号，经系统分发到两个主要消费方：SF 的调度器与 App 的 Choreographer。两侧各有自己的时钟基准与 offset，用于把“信号到达时刻”换算成各自的时间线。offset 不是全局常量，它随设备、刷新率、配置甚至版本变化。"}, {"kind": "why", "text": "App 与 SF 处在不同进程、不同调度路径上，需要对齐而不是合并为同一个时钟。代价是换算存在偏移，若把 offset 当成固定值去推算延迟时间，结论会系统性偏掉。"}, {"kind": "chain", "intro": "从信号源到两侧消费（定位视角）：显示/时钟 → SF 调度 → App 的 Choreographer。", "steps": [{"anchor": "scheduler.Scheduler", "note": "Scheduler.cpp:63 构造（SF 侧调度器，消费 vsync）。→ Scheduler.cpp"}, {"anchor": "timelord.TimeLord", "note": "TimeLord.cpp:24 构造（渲染侧时基与 offset 换算）。→ TimeLord.cpp"}, {"anchor": "renderthread.RenderThread", "note": "RenderThread.cpp:168 构造（渲染线程，按帧回调推进）。→ RenderThread.cpp"}, {"anchor": "frame.Frame", "note": "Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp"}, {"anchor": "canvascontext.CanvasContext", "note": "CanvasContext.cpp:127 构造（渲染上下文，帧时间的使用方）。→ CanvasContext.cpp"}, {"anchor": "renderproxy.syncAndDrawFrame", "note": "RenderProxy.cpp:181 syncAndDrawFrame（按帧时间提交）。→ RenderProxy.cpp"}, {"anchor": "choreographer.Choreographer", "note": "Choreographer.java:90 类定义（App 侧接收 vsync）。→ Choreographer.java"}, {"anchor": "bufferqueueproducer.dequeueBuffer", "note": "BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（缓冲取用受帧节奏影响）。→ BufferQueueProducer.cpp"}]}, {"kind": "data", "text": "时间与偏移要素：", "rows": [["要素", "含义", "谁定义", "注意"], ["vsync 信号", "显示刷新时刻", "显示侧/系统", "硬件相关"], ["SF 时钟", "合成侧时间基准", "SF", "与 App 不同源"], ["App 时钟", "App 侧时间基准", "系统/窗口", "含 offset"], ["offset", "两侧基准的换算量", "实现/配置", "随设备与版本变化"]]}, {"kind": "mistakes", "items": [{"claim": "offset 是全局常量", "truth": "它随设备、刷新率与版本变化。", "why": "引用数值时必须注明来源与条件。"}, {"claim": "App 与 SF 必须用同一个时钟", "truth": "两侧各自有基准，靠对齐换算即可。", "why": "跨进程统一时钟代价高且不必要。"}, {"claim": "vsync 到了就一定会被合成", "truth": "还要看是否有内容提交与合成计划。", "why": "信号是机会，不是结果。"}]}, {"kind": "hands", "text": "查 vsync 来源与偏移：", "items": [{"cmd": "adb shell dumpsys display | grep -i -m15 \"refreshRate\\|vsync\\|period\"", "expect": "刷新率/周期相关输出（以实际输出为准）。", "note": "判读当前显示节奏。"}, {"cmd": "adb shell dumpsys SurfaceFlinger | grep -i -m15 \"vsync\\|refresh\\|period\"", "expect": "SF 侧 vsync/刷新相关输出（字段可能缺失）。", "note": "看 SF 侧的调度周期。"}, {"cmd": "git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/TimeLord.cpp | grep -n -F -m1 \"TimeLord::TimeLord\"", "expect": "命中构造（24）。", "note": "时基与 offset 换算的入口。"}, {"cmd": "git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Scheduler/Scheduler.cpp | grep -n -F -m1 \"Scheduler::Scheduler\"", "expect": "命中构造（63）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}]}], "terms": ["graphic-buffer", "fence", "render-node", "render-thread"]}, {"id": "m12-c03", "title": "帧回调与动画时间（frameTimeNanos）", "lead": "帧时间戳是动画插值的基准；它的语义（是本次 vsync 时刻还是别的）必须按实现读，不能默认等于渲染完成时刻。", "blocks": [{"kind": "conclusion", "text": "帧回调携带一个纳秒级时间戳，动画用它计算进度与插值。语义要点：它是“这一帧所代表的时间点”，通常早于该帧内容真正完成渲染的时刻；把它当作渲染完成时间会让延迟估计偏大。精度与来源按实现而定。"}, {"kind": "why", "text": "动画要跟真实时间对齐：如果每帧用固定步长推进，掉帧后动画会变慢或跳跃；如果每帧按真实时间插值，动画时间轴与墙钟一致，代价是需要一致、可信的时间基准。"}, {"kind": "chain", "intro": "从帧时间到画面（定位视角）：帧时间 → 动画进度 → 属性更新 → 绘制提交。", "steps": [{"anchor": "choreographer.Choreographer", "note": "Choreographer.java:90 类定义（帧回调的组织者）。→ Choreographer.java"}, {"anchor": "choreographer.doFrame", "note": "Choreographer.java:966 doFrame（帧回调入口，携带 frameTimeNanos）。→ Choreographer.java"}, {"anchor": "timelord.TimeLord", "note": "TimeLord.cpp:24 构造（渲染侧时间基准）。→ TimeLord.cpp"}, {"anchor": "frame.Frame", "note": "Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp"}, {"anchor": "canvascontext.getFrame", "note": "CanvasContext.cpp:588 getFrame（渲染侧取帧）。→ CanvasContext.cpp"}, {"anchor": "renderthread.RenderThread", "note": "RenderThread.cpp:168 构造（渲染线程按帧推进）。→ RenderThread.cpp"}, {"anchor": "renderproxy.syncAndDrawFrame", "note": "RenderProxy.cpp:181 syncAndDrawFrame（帧提交）。→ RenderProxy.cpp"}, {"anchor": "scheduler.Scheduler", "note": "Scheduler.cpp:63 构造（SF 侧调度，与帧节奏对齐）。→ Scheduler.cpp"}]}, {"kind": "data", "text": "时间相关量：", "rows": [["量", "含义", "使用者", "注意"], ["帧时间戳", "该帧代表的时间点", "动画/插值", "早于渲染完成"], ["帧间隔", "相邻两帧时间差", "步进/插值", "掉帧时变大"], ["动画起始时间", "动画的零点", "动画", "与帧时间同源才不漂移"], ["超时/截止", "本帧最晚完成时间", "渲染侧", "超时可能丢帧"]]}, {"kind": "mistakes", "items": [{"claim": "帧时间戳就是渲染完成时刻", "truth": "它代表这一帧的时间点，通常早于内容完成。", "why": "混淆两者会让延迟估计系统性偏大。"}, {"claim": "时间越精确越好", "truth": "要看来源、成本与需求匹配。", "why": "高精度时间戳有获取成本，且不必然更一致。"}, {"claim": "掉帧后动画会变慢", "truth": "按真实时间插值的动画会跳到正确位置。", "why": "步进方式决定行为，需看实现。"}]}, {"kind": "hands", "text": "看帧时间与间隔：", "items": [{"cmd": "adb shell dumpsys gfxinfo <pkg> framestats > /tmp/fs.txt; head -12 /tmp/fs.txt", "expect": "帧时间线数据（把 <pkg> 换成实际包名）。", "note": "算相邻帧间隔。"}, {"cmd": "adb shell dumpsys gfxinfo <pkg> | grep -i -m10 \"Total frames\\|janky\"", "expect": "帧数与 jank 统计。", "note": "判读稳定性。"}, {"cmd": "git -C F:/AOSP/frameworks/base cat-file -p HEAD:core/java/android/view/Choreographer.java | grep -n -F -m1 \"void doFrame(long frameTimeNanos\"", "expect": "命中 doFrame（966）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}, {"cmd": "git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/TimeLord.cpp | grep -n -F -m1 \"TimeLord::TimeLord\"", "expect": "命中构造（24）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}]}], "terms": ["graphic-buffer", "fence", "render-node", "render-thread"]}, {"id": "m12-c04", "title": "渲染 ahead / 管线加深", "lead": "把工作提前做（预渲染/预存）能换流水线深度与延迟，代价是内存、同步复杂度与时序风险。", "blocks": [{"kind": "conclusion", "text": "ahead 的思路是把“现在这一帧的内容”提前到更早的时间点准备（预存图层、提前提交渲染），用更多在途帧换取更平滑的节奏。代价是多份在途缓冲与同步对象占用内存，帧与帧之间的依赖更强；提前得过头反而会占用带宽与功耗。"}, {"kind": "why", "text": "GPU 管线有固定延迟，单帧一旦错过截止时间就会丢帧；多一帧在途可以吸收抖动。代价是内存占用上升（多缓冲 + 同步 fence）、时序更复杂，且在低端设备上可能因带宽不足反而更慢。"}, {"kind": "chain", "intro": "从需求到提前准备（定位视角）：需求/预测 → 提前准备 → 提交与显示。", "steps": [{"anchor": "renderthread.RenderThread", "note": "RenderThread.cpp:168 构造（渲染线程，管线深度的执行方）。→ RenderThread.cpp"}, {"anchor": "frame.Frame", "note": "Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp"}, {"anchor": "canvascontext.CanvasContext", "note": "CanvasContext.cpp:127 构造（渲染上下文，管线与缓冲的持有者）。→ CanvasContext.cpp"}, {"anchor": "renderproxy.syncAndDrawFrame", "note": "RenderProxy.cpp:181 syncAndDrawFrame（提交时刻即管线入口）。→ RenderProxy.cpp"}, {"anchor": "timelord.TimeLord", "note": "TimeLord.cpp:24 构造（截止时间基准，决定提前量是否合理）。→ TimeLord.cpp"}, {"anchor": "scheduler.Scheduler", "note": "Scheduler.cpp:63 构造（SF 侧调度，消费方）。→ Scheduler.cpp"}, {"anchor": "choreographer.Choreographer", "note": "Choreographer.java:90 类定义（App 侧帧回调，提前准备的上游）。→ Choreographer.java"}, {"anchor": "bufferqueueproducer.dequeueBuffer", "note": "BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（多缓冲的代价点）。→ BufferQueueProducer.cpp"}]}, {"kind": "data", "text": "ahead 的代价与收益：", "rows": [["项", "收益", "代价", "观察点"], ["多帧在途", "吸收抖动", "内存/带宽", "缓冲占用"], ["提前提交", "降低单帧压力", "占用后续帧预算", "提交时刻分布"], ["预存图层", "减少重复绘制", "失效与内存", "缓存命中/重建"], ["同步对象", "保证顺序", "更多 fence", "等待时长"]]}, {"kind": "mistakes", "items": [{"claim": "提前做总是更好", "truth": "要权衡内存、同步与时序。", "why": "带宽不足时反而更慢。"}, {"claim": "ahead 与掉帧无关", "truth": "它直接改变在途帧数与提交时刻分布。", "why": "需要用 trace 测量而不是假设。"}, {"claim": "多帧在途越多越平滑", "truth": "超过一定深度后收益递减、代价上升。", "why": "存在最优点，需实测。"}]}, {"kind": "hands", "text": "看提前量与在途帧数：", "items": [{"cmd": "adb shell dumpsys SurfaceFlinger | grep -i -m15 \"pending\\|queue\\|buffer\"", "expect": "缓冲队列相关输出（以实际输出为准）。", "note": "判读在途缓冲数量。"}, {"cmd": "perfetto -t 10s -o /tmp/ahead.pftrace # 触发连续滚动", "expect": "提交/合成/等待片段（名称随实现变化）。", "note": "看提交时刻分布与等待点。"}, {"cmd": "git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderThread.cpp | grep -n -F -m1 \"RenderThread::RenderThread\"", "expect": "命中构造（168）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}, {"cmd": "git -C F:/AOSP/frameworks/native cat-file -p HEAD:libs/gui/BufferQueueProducer.cpp | grep -n -F -m1 \"BufferQueueProducer::dequeueBuffer\"", "expect": "命中 dequeueBuffer（473）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}]}], "terms": ["graphic-buffer", "fence", "render-node", "render-thread"]}, {"id": "m12-c05", "title": "动画系统：ValueAnimator/属性动画与 Choreographer", "lead": "属性动画把“时间”映射成“属性变化”，靠帧回调逐帧推进；影响范围决定成本。", "blocks": [{"kind": "conclusion", "text": "ValueAnimator 等属性动画自身不产生像素，它在每次帧回调里按当前时间计算进度、更新目标属性，再由属性变更触发失效与重绘。于是动画的成本落在三处：每帧的回调与插值计算、被更新对象的范围（是否触发 layout/measure）、以及最终的重绘与合成。"}, {"kind": "why", "text": "应用层需要平滑、可插值、可取消的动画语义，而不是自己按时间改值。代价是动画隐式地拉起整条渲染链路：改一个简单属性可能引发测量布局，改布局则可能重建显示列表。"}, {"kind": "chain", "intro": "从动画启动到一帧上屏（定位视角）：启动动画 → 帧回调推进 → 属性更新 → 失效/重绘 → 提交。", "steps": [{"anchor": "choreographer.Choreographer", "note": "Choreographer.java:90 类定义（动画回调的节拍来源）。→ Choreographer.java"}, {"anchor": "choreographer.doFrame", "note": "Choreographer.java:966 doFrame（动画阶段按帧时间推进）。→ Choreographer.java"}, {"anchor": "timelord.TimeLord", "note": "TimeLord.cpp:24 构造（时间基准，动画进度的参考）。→ TimeLord.cpp"}, {"anchor": "renderthread.RenderThread", "note": "RenderThread.cpp:168 构造（渲染线程，执行绘制）。→ RenderThread.cpp"}, {"anchor": "frame.Frame", "note": "Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp"}, {"anchor": "canvascontext.draw", "note": "CanvasContext.cpp:666 draw（实际绘制执行点）。→ CanvasContext.cpp"}, {"anchor": "renderproxy.syncAndDrawFrame", "note": "RenderProxy.cpp:181 syncAndDrawFrame（帧提交）。→ RenderProxy.cpp"}, {"anchor": "scheduler.Scheduler", "note": "Scheduler.cpp:63 构造（SF 侧调度，消费动画产出的帧）。→ Scheduler.cpp"}]}, {"kind": "data", "text": "动画的成本构成：", "rows": [["环节", "做什么", "成本来源", "是否可控"], ["插值计算", "按时间算属性值", "每帧 CPU", "看属性数量"], ["属性更新", "写目标属性", "触发失效", "看影响范围"], ["布局测量", "若属性影响布局", "measure/layout", "避免触发布局"], ["重绘合成", "生成新帧", "GPU/带宽", "看是否可硬件合成"]]}, {"kind": "mistakes", "items": [{"claim": "动画只是改个 UI 数值", "truth": "它可能触发布局、重建显示列表与重新合成。", "why": "成本取决于被影响的对象范围。"}, {"claim": "帧率越高动画越流畅", "truth": "帧率提高会同时提高每帧成本，可能更容易掉帧。", "why": "稳定性比峰值帧率更重要。"}, {"claim": "动画不影响功耗", "truth": "持续出帧会显著增加 GPU/CPU 活跃时间。", "why": "与 M12 c09、M14 相关。"}]}, {"kind": "hands", "text": "看动画每帧做了什么：", "items": [{"cmd": "adb shell dumpsys gfxinfo <pkg> framestats | head -12", "expect": "帧时间线（把 <pkg> 换成实际包名）。", "note": "判读动画期间是否稳定。"}, {"cmd": "perfetto -t 10s -o /tmp/anim_cost.pftrace # 触发动画", "expect": "回调/布局/绘制片段（名称随实现变化）。", "note": "判读是否触发了 layout。"}, {"cmd": "adb shell dumpsys gfxinfo <pkg> | grep -i -m10 \"Total frames\\|Janky\"", "expect": "帧统计（字段名随版本变化）。", "note": "对照动画前后的 jank 比例。"}, {"cmd": "git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/CanvasContext.cpp | grep -n -F -m1 \"drawResult = mRenderPipeline->draw\"", "expect": "命中 draw（666）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}]}], "terms": ["graphic-buffer", "fence", "render-node", "render-thread"]}, {"id": "m12-c06", "title": "高刷与分帧（60/90/120、可除以整）", "lead": "高刷屏提供更细的时间网格，但能跑的帧率受刷新率与整除约束，不是任意插帧。", "blocks": [{"kind": "conclusion", "text": "刷新率决定显示侧的时间网格：120Hz 每 8.3ms 一次，90Hz 每 11.1ms 一次。应用侧可选择的帧率通常要求能整除显示周期（120 → 60/120，90 → 30/60/90 等），否则会出现半拍错位。可用帧率还受设备配置、系统策略与内容是否需要影响，不是想要就有。"}, {"kind": "why", "text": "让内容帧与显示刷新严格对齐，才能保证每帧都落在一次刷新里，避免撕裂与重复显示。代价是刷新率高时系统与内容侧要付出更多每帧成本，若内容跟不上，收益极小而功耗上升。"}, {"kind": "chain", "intro": "从刷新率到实际帧率（定位视角）：显示刷新率 → 调度/帧率选择 → 渲染与提交。", "steps": [{"anchor": "choreographer.Choreographer", "note": "Choreographer.java:90 类定义（App 侧按帧回调节拍工作）。→ Choreographer.java"}, {"anchor": "timelord.TimeLord", "note": "TimeLord.cpp:24 构造（帧时间与截止时间基准）。→ TimeLord.cpp"}, {"anchor": "renderthread.RenderThread", "note": "RenderThread.cpp:168 构造（渲染线程，按帧率推进）。→ RenderThread.cpp"}, {"anchor": "frame.Frame", "note": "Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp"}, {"anchor": "canvascontext.CanvasContext", "note": "CanvasContext.cpp:127 构造（渲染上下文，帧率相关状态）。→ CanvasContext.cpp"}, {"anchor": "renderproxy.syncAndDrawFrame", "note": "RenderProxy.cpp:181 syncAndDrawFrame（帧提交频率）。→ RenderProxy.cpp"}, {"anchor": "scheduler.Scheduler", "note": "Scheduler.cpp:63 构造（SF 侧调度，刷新率与合成的匹配）。→ Scheduler.cpp"}, {"anchor": "bufferqueueproducer.dequeueBuffer", "note": "BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（缓冲取用节奏受帧率影响）。→ BufferQueueProducer.cpp"}]}, {"kind": "data", "text": "帧率与约束：", "rows": [["项", "含义", "约束来源", "注意"], ["刷新率", "显示每秒刷新次数", "面板/配置", "设备相关"], ["可用帧率", "App 可请求的帧率", "整除 + 策略", "非任意"], ["帧间隔", "相邻帧时间差", "所选帧率", "高刷下更短"], ["截止时间", "本帧最晚完成", "刷新周期", "超时丢帧"]]}, {"kind": "mistakes", "items": [{"claim": "高刷屏上可以任意插帧", "truth": "帧率通常要能整除显示周期并满足策略。", "why": "错位会造成半拍抖动。"}, {"claim": "高刷自动更流畅", "truth": "还要内容跟得上、每帧成本可控。", "why": "跟不上时只是更频繁地丢帧。"}, {"claim": "帧率越高功耗一定越高", "truth": "取决于每帧成本与活跃时间。", "why": "轻内容下差距可能很小。"}]}, {"kind": "hands", "text": "查刷新率与实际帧率：", "items": [{"cmd": "adb shell dumpsys display | grep -i -m15 \"refreshRate\\|fps\\|mode\"", "expect": "刷新率/模式输出（以实际输出为准）。", "note": "判读当前显示刷新率。"}, {"cmd": "adb shell dumpsys SurfaceFlinger | grep -i -m15 \"refresh\\|vsync period\\|frame rate\"", "expect": "SF 侧刷新/帧率相关输出（字段可能缺失）。", "note": "看合成侧的节奏。"}, {"cmd": "adb shell dumpsys gfxinfo <pkg> framestats | head -12", "expect": "帧时间线（把 <pkg> 换成实际包名）。", "note": "算实际帧间隔是否落在预期档位。"}, {"cmd": "git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Scheduler/Scheduler.cpp | grep -n -F -m1 \"Scheduler::Scheduler\"", "expect": "命中构造（63）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}]}], "terms": ["graphic-buffer", "fence", "render-node", "render-thread"]}, {"id": "m12-c07", "title": "掉帧与 jank 的初步判读（深入 M14）", "lead": "本章不深入：只给“看到什么算初步异常”的判读入口，完整归因在 M14。", "blocks": [{"kind": "conclusion", "text": "本章不深入：初步判读看三件事——帧间隔是否偏离预期刷新周期、掉帧集中在哪些阶段（输入/动画/遍历/绘制/提交）、同一场景下是否稳定复现。这些只能定位到“哪里不对”，给不出“为什么”，因为归因需要跨渲染侧、合成侧与显示侧的同一时间轴对齐。"}, {"kind": "why", "text": "把判读方法留在 M14，是为了避免读者在 M12 得到一个没有证据支撑的结论。分章的代价是本章单独看只能给出“可疑”而非“原因”。"}, {"kind": "chain", "intro": "本章不写因果链，只列入口：", "steps": [{"anchor": "choreographer.Choreographer", "note": "Choreographer.java:90 类定义（帧回调阶段划分，判读的第一层）。→ Choreographer.java"}, {"anchor": "timelord.TimeLord", "note": "TimeLord.cpp:24 构造（帧时间与截止时间基准）。→ TimeLord.cpp"}, {"anchor": "renderthread.RenderThread", "note": "RenderThread.cpp:168 构造（渲染线程，绘制阶段的执行方）。→ RenderThread.cpp"}, {"anchor": "frame.Frame", "note": "Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp"}, {"anchor": "renderproxy.syncAndDrawFrame", "note": "RenderProxy.cpp:181 syncAndDrawFrame（提交阶段的判读点）。→ RenderProxy.cpp"}, {"anchor": "scheduler.Scheduler", "note": "Scheduler.cpp:63 构造（合成侧调度，跨侧对齐的另一半）。→ Scheduler.cpp"}, {"anchor": "bufferqueueproducer.dequeueBuffer", "note": "BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（缓冲等待，常见的阻塞点）。→ BufferQueueProducer.cpp"}, {"anchor": "canvascontext.CanvasContext", "note": "CanvasContext.cpp:127 构造（渲染上下文状态，判读辅助）。→ CanvasContext.cpp"}]}, {"kind": "data", "text": "初步判读项与去向：", "rows": [["判读项", "怎么看", "说明什么", "交给谁"], ["帧间隔分布", "framestats 相邻差值", "是否丢帧", "M14"], ["阶段耗时", "trace 的各阶段 slice", "哪一段吃掉了预算", "M14"], ["提交等待", "缓冲/fence 等待片段", "是否被队列阻塞", "M8 / M14"], ["复现性", "同场景重复测试", "偶发还是必现", "M14"]]}, {"kind": "mistakes", "items": [{"claim": "初步判读就是结论", "truth": "初步判读只定位可疑位置。", "why": "缺跨侧证据就不能断言因果。"}, {"claim": "单点数据就能定性", "truth": "需要上下文与复现。", "why": "偶发事件尤其如此。"}, {"claim": "jank 一定是应用太慢", "truth": "也可能是合成、显示或缓冲等待。", "why": "所以要跨侧对齐。"}]}, {"kind": "hands", "text": "采集初步判读所需数据：", "items": [{"cmd": "adb shell dumpsys gfxinfo <pkg> framestats > /tmp/fs.txt; head -12 /tmp/fs.txt", "expect": "帧时间线落盘（把 <pkg> 换成实际包名）。", "note": "第一步：拿到帧间隔。"}, {"cmd": "adb shell dumpsys gfxinfo <pkg> | grep -i -m10 \"Total frames\\|Janky\\|50th\\|90th\"", "expect": "分位统计（字段名随版本变化）。", "note": "判读分布而不是单帧。"}, {"cmd": "perfetto -t 20s -o /tmp/jank.pftrace # 复现场景", "expect": "各阶段切片（名称随实现变化）。", "note": "交 M14 分析的原始数据。"}, {"cmd": "git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m1 \"RenderProxy::syncAndDrawFrame\"", "expect": "命中 syncAndDrawFrame（181）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}]}], "terms": ["graphic-buffer", "fence", "render-node", "render-thread"]}, {"id": "m12-c08", "title": "批处理/调度策略（为什么不是每帧都干活）", "lead": "调度决定“什么时候不必做事”：跳过无变化的帧、把工作合并，能省电省带宽，但跳过错了就会丢更新。", "blocks": [{"kind": "conclusion", "text": "系统不会每帧都做同样的工作：无内容变化时渲染可以跳过，SF 侧可以把多次请求合并成一次合成，帧回调只在有任务时才有意义。策略的判据是“这一帧有没有必须发生的事”。跳过的收益是 CPU/GPU/带宽，跳过的风险是漏掉本该出现的变化。"}, {"kind": "why", "text": "移动设备的 CPU/GPU/带宽与电量都有限，无差别每帧干活会让待机时间与发热明显变差。代价是策略本身有复杂度，且“跳过”的判断错误时表现为画面滞后而不是崩溃，更难被发现。"}, {"kind": "chain", "intro": "从需求到执行或跳过（定位视角）：需求/请求 → 调度判断 → 执行或跳过 → 提交。", "steps": [{"anchor": "scheduler.Scheduler", "note": "Scheduler.cpp:63 构造（SF 侧调度，决定合成时机）。→ Scheduler.cpp"}, {"anchor": "renderthread.RenderThread", "note": "RenderThread.cpp:168 构造（渲染线程，决定是否产生新帧）。→ RenderThread.cpp"}, {"anchor": "timelord.TimeLord", "note": "TimeLord.cpp:24 构造（时间基准，跳过时机的依据之一）。→ TimeLord.cpp"}, {"anchor": "frame.Frame", "note": "Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp"}, {"anchor": "canvascontext.CanvasContext", "note": "CanvasContext.cpp:127 构造（渲染上下文，无变化时可直接返回）。→ CanvasContext.cpp"}, {"anchor": "renderproxy.syncAndDrawFrame", "note": "RenderProxy.cpp:181 syncAndDrawFrame（提交入口，跳过时无提交）。→ RenderProxy.cpp"}, {"anchor": "choreographer.Choreographer", "note": "Choreographer.java:90 类定义（无任务时不派发帧回调）。→ Choreographer.java"}, {"anchor": "bufferqueueproducer.dequeueBuffer", "note": "BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（无新内容时不取缓冲）。→ BufferQueueProducer.cpp"}]}, {"kind": "data", "text": "调度决策的输入与结果：", "rows": [["输入", "含义", "影响", "风险"], ["是否有脏内容", "需不需要重画", "决定是否出帧", "脏标记漏置会滞后"], ["是否有新缓冲", "生产侧是否提交", "决定是否合成", "等太久会掉帧"], ["截止时间", "还剩多少预算", "决定是否提前", "过早提交会抖动"], ["批次边界", "合并多少请求", "效率 vs 时延", "过大则延迟"]]}, {"kind": "mistakes", "items": [{"claim": "越勤越流畅", "truth": "无变化时多做是浪费，且可能挤占预算。", "why": "成本与抖动都会上升。"}, {"claim": "跳过帧说明出错了", "truth": "跳过常常是正确的优化结果。", "why": "要判断是不是漏掉本该发生的变化。"}, {"claim": "批处理总是能提性能", "truth": "批次过大会增加延迟。", "why": "效率与时延要平衡。"}]}, {"kind": "hands", "text": "看跳过与批处理的效果：", "items": [{"cmd": "perfetto -t 15s -o /tmp/sched.pftrace # 静止界面与滚动各一次", "expect": "出帧与跳过的差异片段（名称随实现变化）。", "note": "对比静止与滚动的帧数。"}, {"cmd": "adb shell dumpsys gfxinfo <pkg> framestats | head -12", "expect": "帧时间线（把 <pkg> 换成实际包名）。", "note": "判读静止时是否真的少出帧。"}, {"cmd": "adb shell dumpsys SurfaceFlinger | grep -i -m10 \"frame\\|present\"", "expect": "合成帧相关输出（以实际输出为准）。", "note": "看合成侧是否也跳过。"}, {"cmd": "git -C F:/AOSP/frameworks/base cat-file -p HEAD:core/java/android/view/Choreographer.java | grep -n -F -m1 \"public final class Choreographer\"", "expect": "命中类定义（90）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}]}], "terms": ["graphic-buffer", "fence", "render-node", "render-thread"]}, {"id": "m12-c09", "title": "帧调度与功耗/电池（方向）", "lead": "本章不深入：只列“哪些调度选择影响功耗”的方向与交界，量化在 M14 与其他章。", "blocks": [{"kind": "conclusion", "text": "本章不深入：影响功耗的调度选择有三类——出帧频率（每秒出多少帧）、每帧工作量（CPU/GPU 占用）、空闲时的活跃程度（有没有定时器/心跳）。选择越激进，功耗越高；但具体倍数无法在本章给出，因为它随设备、内容与实现变化，需要实测。"}, {"kind": "why", "text": "功耗是跨硬件、跨策略的系统问题，把量化结论放在单模块里会失真。分章让 M12 讲清机制，让 M14 与其他章负责测量与归因。"}, {"kind": "chain", "intro": "本章不写因果链，只列方向：", "steps": [{"anchor": "renderthread.RenderThread", "note": "RenderThread.cpp:168 构造（渲染线程活跃度）。→ RenderThread.cpp"}, {"anchor": "timelord.TimeLord", "note": "TimeLord.cpp:24 构造（时基，唤醒节奏的参考）。→ TimeLord.cpp"}, {"anchor": "frame.Frame", "note": "Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp"}, {"anchor": "renderproxy.syncAndDrawFrame", "note": "RenderProxy.cpp:181 syncAndDrawFrame（每帧提交成本）。→ RenderProxy.cpp"}, {"anchor": "scheduler.Scheduler", "note": "Scheduler.cpp:63 构造（合成侧调度节奏）。→ Scheduler.cpp"}, {"anchor": "choreographer.Choreographer", "note": "Choreographer.java:90 类定义（App 侧回调频率）。→ Choreographer.java"}, {"anchor": "canvascontext.CanvasContext", "note": "CanvasContext.cpp:127 构造（渲染上下文状态）。→ CanvasContext.cpp"}, {"anchor": "bufferqueueproducer.dequeueBuffer", "note": "BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（缓冲等待带来的活跃时间）。→ BufferQueueProducer.cpp"}]}, {"kind": "data", "text": "方向与归属：", "rows": [["因素", "影响", "深入章节", "如何看"], ["出帧频率", "GPU 活跃时间", "M12 / M14", "帧统计"], ["每帧工作量", "CPU/GPU 占用", "M5 / M6 / M14", "trace slice"], ["空闲活跃度", "唤醒次数", "M12 / M14", "唤醒统计"], ["合成路径", "带宽与功耗", "M9 / M10", "合成类型"]]}, {"kind": "mistakes", "items": [{"claim": "帧率越高效率越高", "truth": "每帧都有固定成本，高帧率往往更费电。", "why": "收益与成本要一起算。"}, {"claim": "本章能给出功耗倍数", "truth": "不能，量化需要实测与具体设备。", "why": "差异来自实现与硬件。"}, {"claim": "省电只靠降低刷新率", "truth": "空闲活跃度与每帧工作量同样重要。", "why": "调度策略影响多个维度。"}]}, {"kind": "hands", "text": "看调度相关的功耗线索：", "items": [{"cmd": "adb shell dumpsys batterystats --charged | grep -i -m10 \"wake\\|screen\"", "expect": "唤醒/屏幕相关统计（以实际输出为准）。", "note": "判读空闲时的活跃程度。"}, {"cmd": "adb shell dumpsys gfxinfo <pkg> framestats | head -12", "expect": "帧时间线（把 <pkg> 换成实际包名）。", "note": "判读出帧频率。"}, {"cmd": "perfetto -t 20s -o /tmp/power.pftrace # 典型使用场景", "expect": "各阶段耗时片段（名称随实现变化）。", "note": "算每帧成本，供 M14 量化。"}, {"cmd": "git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderThread.cpp | grep -n -F -m1 \"RenderThread::RenderThread\"", "expect": "命中构造（168）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}]}], "terms": ["graphic-buffer", "fence", "render-node", "render-thread"]}, {"id": "m12-c10", "title": "调度边界与演进", "lead": "本章不深入：把调度的当前边界与可能的演进方向列出来，不展开实现。", "blocks": [{"kind": "conclusion", "text": "本章不深入：当前边界是——显示侧提供时间基准与刷新节奏，SF 侧决定合成时机，App 侧在帧回调里决定做什么。演进方向主要是更细的帧率粒度、跨应用更一致的调度策略、以及对合成与渲染时序更强的协同。这些是观察，不是本树的既定事实。"}, {"kind": "why", "text": "调度是全链路最易变动的部分之一，把趋势当现状会误导读者。分章让 M12 聚焦当前可验证的机制，方向部分明确标注为观察项，并给出核实路径。"}, {"kind": "chain", "intro": "本章不写因果链，只列边界与方向位置：", "steps": [{"anchor": "scheduler.Scheduler", "note": "Scheduler.cpp:63 构造（SF 侧调度，边界内侧）。→ Scheduler.cpp"}, {"anchor": "renderthread.RenderThread", "note": "RenderThread.cpp:168 构造（渲染线程，边界另一侧）。→ RenderThread.cpp"}, {"anchor": "timelord.TimeLord", "note": "TimeLord.cpp:24 构造（时基，边界最上层的时间来源）。→ TimeLord.cpp"}, {"anchor": "frame.Frame", "note": "Frame.cpp:24 Frame::map（帧信息映射）。→ Frame.cpp"}, {"anchor": "canvascontext.CanvasContext", "note": "CanvasContext.cpp:127 构造（渲染上下文）。→ CanvasContext.cpp"}, {"anchor": "renderproxy.syncAndDrawFrame", "note": "RenderProxy.cpp:181 syncAndDrawFrame（App 与渲染侧的接口）。→ RenderProxy.cpp"}, {"anchor": "choreographer.Choreographer", "note": "Choreographer.java:90 类定义（App 侧节拍接口）。→ Choreographer.java"}, {"anchor": "bufferqueueproducer.dequeueBuffer", "note": "BufferQueueProducer.cpp:473 BufferQueueProducer::dequeueBuffer（缓冲侧节奏）。→ BufferQueueProducer.cpp"}]}, {"kind": "data", "text": "边界与方向：", "rows": [["方向", "影响", "对应章", "备注"], ["更细帧率粒度", "整除约束放宽", "M12 c06", "按版本核实"], ["跨应用调度一致性", "帧节奏协调", "M12 / M9", "实现细节在 SF"], ["渲染合成协同", "提交时点更准", "M9 / M10", "影响延迟"], ["预测式调度", "提前准备", "M12 c04", "实现细节在渲染侧"]]}, {"kind": "mistakes", "items": [{"claim": "演进方向就是当前实现", "truth": "方向是观察，当前行为以本树代码与实测为准。", "why": "版本差异会让结论失效。"}, {"claim": "边界固定不变", "truth": "边界随接口版本与厂商实现移动。", "why": "每版都要重新核实。"}, {"claim": "方向章不需要证据", "truth": "要指明判断依据来自哪一版代码。", "why": "否则无法复核。"}]}, {"kind": "hands", "text": "按版本核实方向：", "items": [{"cmd": "git -C F:/AOSP/frameworks/native log --oneline -20 -- services/surfaceflinger/Scheduler | head -20", "expect": "调度相关近期提交（若本地克隆有历史）。", "note": "看实际改动方向。"}, {"cmd": "git -C F:/AOSP/frameworks/base log --oneline -20 -- libs/hwui/renderthread | head -20", "expect": "渲染线程相关提交（若本地克隆有历史）。", "note": "看渲染侧调度演进。"}, {"cmd": "git -C F:/AOSP/frameworks/base cat-file -p HEAD:core/java/android/view/Choreographer.java | grep -n -F -m1 \"public final class Choreographer\"", "expect": "命中类定义（90）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}, {"cmd": "git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Scheduler/Scheduler.cpp | grep -n -F -m1 \"Scheduler::Scheduler\"", "expect": "命中构造（63）。", "note": "cat-file 取 blob 后定位，工作区缺失也能查。"}]}], "terms": ["graphic-buffer", "fence", "render-node", "render-thread"]}], "terms": [], "expected_chapters": 10}]
+</script>
+
+<!-- 图形引擎 -->
+<script>
+/* ============================================================
+   course-diagram.js — 交互式技术图形引擎
+   ------------------------------------------------------------
+   设计目标（针对第一轮评审的每一条意见）：
+   1. 连线不交叉 —— 自动选端口 + 正交折线
+   2. 箭头够大 —— 9×9 marker，独立于线宽
+   3. 标签不遮挡 —— 放在连线的水平/垂直段之外，带白底衬板
+   4. 图例完整 —— 每种节点类型和连线类型都有
+   5. 状态不只靠颜色 —— 形状区分（虚线边框 / 圆角 / 双线）
+   6. 悬停高亮 —— 相关节点/连线加亮，其余淡出
+   7. 点击展开 —— 侧栏显示详细文字
+   8. 线程边界用虚线 —— 且图例里明确说明
+   ============================================================ */
+(function (global) {
+  'use strict';
+
+  /* ── 节点类型 → 配色 ────────────────────────────────────── */
+  const NODE_KINDS = {
+    proc:   { bg: '#eef2f7', stroke: '#8a97a8', label: '进程 / 容器',    shape: 'box' },
+    call:   { bg: '#e4effc', stroke: '#0b62d0', label: 'App 进程内组件', shape: 'box' },
+    thread: { bg: '#fbeaf3', stroke: '#a8386e', label: '线程',            shape: 'pill' },
+    buffer: { bg: '#e3f5e9', stroke: '#16713b', label: '缓冲 / 数据',     shape: 'box' },
+    gpu:    { bg: '#fff4d6', stroke: '#8a5b00', label: 'GPU / 图形库',    shape: 'box' },
+    hal:    { bg: '#f0e8fb', stroke: '#6b3fa0', label: 'HAL / 接口边界',  shape: 'box' },
+    remote: { bg: '#e0f2f7', stroke: '#0d6a8a', label: '系统服务进程',    shape: 'box' },
+    hw:     { bg: '#f4ece4', stroke: '#8a5a2b', label: '硬件 / 内核',     shape: 'box' },
+    /* 三类 Fence 各自一种颜色 —— 它们在语义上方向不同，
+       共用一种颜色会让读者分不清哪条是哪条。 */
+    fence_acquire:  { bg: '#e4effc', stroke: '#0b62d0', label: 'acquireFence（生产者→消费者）', shape: 'box' },
+    fence_release:  { bg: '#fdf0e0', stroke: '#b0640a', label: 'releaseFence（消费者→生产者）', shape: 'box' },
+    fence_present:  { bg: '#eaf3ea', stroke: '#2c6b34', label: 'presentFence（HWC→生产者，兼图层 releaseFence）', shape: 'box' }
+  };
+
+  /* ── 连线类型 → 配色 + 线型 ───────────────────────────────
+     线型区分语义，不只靠颜色：
+       call   实线 = 同线程函数调用
+       async  长虚线 = 跨线程提交
+       binder 点划线 = Binder IPC（跨进程）
+       buffer 长虚线+方头 = Buffer 传递
+       fence  细虚线 = 同步信号
+  */
+  const EDGE_KINDS = {
+    call:   { stroke: '#0b62d0', label: '调用（同线程）',       dash: null,       w: 2.2 },
+    async:  { stroke: '#a8386e', label: '跨线程提交',           dash: '9 5',      w: 2.4 },
+    binder: { stroke: '#0d6a8a', label: 'Binder IPC（跨进程）', dash: '14 5 3 5', w: 2.4 },
+    hal:    { stroke: '#6b3fa0', label: 'HAL / 内核接口调用',   dash: '2 3',      w: 2.2 },
+    buffer: { stroke: '#16713b', label: 'Buffer 传递',         dash: '7 4',      w: 2.4 },
+    fence:  { stroke: '#8a5b00', label: 'Fence 同步信号',      dash: '2 4',      w: 2.0 }
+  };
+  /* 暴露给新图种渲染器 —— 颜色表只有一份，
+     否则同一个概念在时序图里会是另一个颜色。 */
+  global.COURSE_NODE_KINDS = NODE_KINDS;
+  global.COURSE_EDGE_KINDS = EDGE_KINDS;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ── 端口锚点 ──────────────────────────────────────────── */
+  function anchor(node, side) {
+    const n = node;
+    switch (side) {
+      case 'top':    return [n.x + n.w / 2, n.y];
+      case 'bottom': return [n.x + n.w / 2, n.y + n.h];
+      case 'left':   return [n.x, n.y + n.h / 2];
+      default:       return [n.x + n.w, n.y + n.h / 2];
+    }
+  }
+
+  /* ── 自动选端口：让连线从彼此背离的一侧出发 ────────────── */
+  function autoPorts(a, b) {
+    const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+    const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+    const dx = bcx - acx, dy = bcy - acy;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      return dx >= 0 ? ['right', 'left'] : ['left', 'right'];
+    }
+    return dy >= 0 ? ['bottom', 'top'] : ['top', 'bottom'];
+  }
+
+  /* ── 正交折线路径 ──────────────────────────────────────── */
+  function orthPath(x1, y1, x2, y2, fromSide, viaY) {
+    /* viaY：指定绕行的高度。
+       有些边必须从中间节点上方或下方绕过去 ——
+       比如 HWC → 屏幕，中间夹着 presentFence 节点，
+       直线会从节点身上穿过去，视觉上像那两个节点相连。
+       这种情况在边数据里写 "viaY"，这里就走 L 形绕行。 */
+    if (viaY !== undefined && viaY !== null) {
+      const startSide = x1 <= x2 ? 'left' : 'right';
+      return `M${x1},${y1} L${x1},${viaY} L${x2},${viaY} L${x2},${y2}`;
+    }
+    if (fromSide === 'right' || fromSide === 'left') {
+      const mid = (x1 + x2) / 2;
+      return `M${x1},${y1} L${mid},${y1} L${mid},${y2} L${x2},${y2}`;
+    }
+    const mid = (y1 + y2) / 2;
+    return `M${x1},${y1} L${x1},${mid} L${x2},${mid} L${x2},${y2}`;
+  }
+
+  /* ── 标签位置：落在连线的水平段上方 / 垂直段右侧，
+        绝不放在几何中点（那里常常正好卡在两个节点之间） ── */
+  function labelSpot(x1, y1, x2, y2, fromSide) {
+    if (fromSide === 'right' || fromSide === 'left') {
+      /* 标签落在水平段的中点正上方，线在标签处断开 */
+      return { x: (x1 + x2) / 2, y: y1 - 12, anchor: 'middle' };
+    }
+    /* 垂直段：标签落在中点右侧 */
+    return { x: x1 + 12, y: (y1 + y2) / 2, anchor: 'start' };
+  }
+
+  /* ── 估算标签宽度：CJK 全角、拉丁半角 ──────────────────── */
+  function measureLabel(s, fontSize) {
+    let units = 0;
+    for (const ch of String(s)) {
+      const c = ch.codePointAt(0);
+      /* CJK 统一表意文字、全角标点、日文假名 → 全角 */
+      const wide = (c >= 0x2E80 && c <= 0x9FFF) ||
+                   (c >= 0xAC00 && c <= 0xD7AF) ||
+                   (c >= 0xF900 && c <= 0xFAFF) ||
+                   (c >= 0xFF00 && c <= 0xFF60) ||
+                   (c >= 0x3000 && c <= 0x303F);
+      units += wide ? 1 : 0.56;
+    }
+    return units * fontSize;
+  }
+
+  /* ============================================================
+     主渲染器
+     ============================================================ */
+  function renderSVG(fig) {
+    const W = fig.width || 1000;
+    const H = fig.height || 460;
+    const byId = {};
+    (fig.nodes || []).forEach(n => { byId[n.id] = n; });
+
+    const kinds = Object.keys(EDGE_KINDS);
+    const defs = kinds.map(k => `
+      <marker id="ah-${fig.id}-${k}" viewBox="0 0 12 12" refX="11" refY="6"
+              markerWidth="9" markerHeight="9" orient="auto-start-reverse"
+              markerUnits="strokeWidth">
+        <path d="M1,1 L11,6 L1,11 z" fill="${EDGE_KINDS[k].stroke}"/>
+      </marker>`).join('');
+
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"
+         role="img" aria-label="${esc(fig.title || '架构图')}"
+         class="course-svg" data-fig="${esc(fig.id)}">
+      <defs>${defs}</defs>`;
+
+    /* ── 泳道 / 边界（可选）── */
+    (fig.lanes || []).forEach(l => {
+      const label = l[0], x = l[1], y = l[2], w = l[3], h = l[4];
+      const dashed = l[5] !== false;
+      s += `<g class="arch-lane">
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12"
+              fill="#f4f6f8" stroke="${dashed ? '#a8b2bf' : 'none'}"
+              stroke-width="1.2" ${dashed ? 'stroke-dasharray="7 5"' : ''}/>
+        <text class="arch-lane-title" x="${x + 18}" y="${y + 26}" fill="#2b3542"
+              font-family="var(--font-mono)" font-size="15" font-weight="800"
+              letter-spacing=".05em">${esc(label)}</text>
+      </g>`;
+    });
+
+    /* ── 连线（先画，压在节点下）── */
+    (fig.edges || []).forEach(e => {
+      const a = byId[e.from], b = byId[e.to];
+      if (!a || !b) return;
+      const kind = EDGE_KINDS[e.kind] ? e.kind : 'call';
+      const col = EDGE_KINDS[kind].stroke;
+      const auto = autoPorts(a, b);
+      const fs = e.fromPort || auto[0];
+      const ts = e.toPort || auto[1];
+
+      const [x1, y1] = anchor(a, fs);
+      const [x2, y2] = anchor(b, ts);
+      const dash = EDGE_KINDS[kind].dash
+        ? ` stroke-dasharray="${EDGE_KINDS[kind].dash}"` : '';
+      const estep = e.step ? ` data-step="${e.step}"` : '';
+      const isMain = !!e.stepNo;
+      const hasMain = (fig.edges || []).some(x => x.stepNo);
+      const mainCls = isMain ? ' main-path' : '';
+      const dimCls = (hasMain && !isMain) ? ' side-path' : '';
+
+      const LBL_FS = 14;
+      const hasLabel = !!e.label;
+      let tw = 0, lx = 0, ly = 0, anchorMode = 'middle';
+      /* 标签放不下时的退路：抬到节点上方，绝不压住节点 */
+      let lift = false;
+
+      if (hasLabel) {
+        tw = measureLabel(e.label, LBL_FS) + 16;
+
+        if (fs === 'right' || fs === 'left') {
+          /* 标签必须完全避开节点所在的纵向区间。
+             连线走在节点的中线高度，所以「线上方 14px」仍在节点带内 ——
+             必须抬到节点顶边之上。
+
+             放置顺序：
+               1. 节点行**下方**的间隙（首选，间隙总是够宽）
+               2. 节点行**上方**（但必须避开泳道标题带）
+               3. 侧向偏移（水平线旁边，代价是标签不居中于线）
+
+             曾经的一个 bug：上方回落只判了 tgtTop，没有判
+             「上方是不是泳道标题的高度」—— 结果第 1、2 行的标签
+             压在分区标题上，屏幕上看得出、布局审计却报 0
+             （审计只查 label×node，不查 label×lane 标题）。 */
+          const mid = (x1 + x2) / 2;
+
+          /* 候选纵向位置，从最优先到最次要。
+             每一个候选都要同时满足：
+               - 不压节点（源节点、目标节点、同行其他节点）
+               - 不压泳道标题
+             泳道之间是有 72px 间隙的，那才是标签真正该待的地方。 */
+          const cands = [];
+          const push = y => cands.push(y);
+
+          /* 1) 节点行下方、下一条泳道标题之上 */
+          push(a.y + a.h + 10);
+          /* 2) 节点行上方、本泳道标题之下 */
+          push(a.y - 34);
+          /* 3) 线上方（水平线的正上方，与节点行错开） */
+          push(a.y - 20);
+          /* 4) 更下方 */
+          push(a.y + a.h + 28);
+
+          const banned = labelBands(a.y);
+          let placed = false;
+          for (const cy of cands) {
+            const lb = { y: cy, h: 24 };
+            if (!hitsAny(lb, banned)) { ly = cy; placed = true; break; }
+          }
+          if (!placed) {
+            /* 全部候选都被占 —— 往下再找几档 */
+            for (let k = 1; k <= 6 && !placed; k++) {
+              const cy = a.y + a.h + 10 + k * 26;
+              if (!hitsAny({ y: cy, h: 24 }, banned)) { ly = cy; placed = true; }
+            }
+          }
+          if (!placed) ly = a.y + a.h + 10;
+
+          lx = mid - tw / 2;
+          anchorMode = 'middle';
+        } else {
+          /* 垂直段：标签放在线的侧面。
+             右侧被节点占了就放左侧 —— 宁可窄一点也不压节点。 */
+          const mid = (y1 + y2) / 2;
+          ly = mid - 12;
+          const rightRoom = b.x - (x1 + 12);
+          const leftRoom = (x1 - 12) - a.x;
+          if (rightRoom >= tw + 6) {
+            lx = x1 + 12;
+          } else if (leftRoom >= tw + 6) {
+            lx = x1 - 12 - tw;
+          } else {
+            /* 两侧都不够 —— 放到线的下方 */
+            lx = x1 - tw / 2;
+            ly = y2 + 6;
+          }
+        }
+      }
+
+      /* 带标签的连线：在标签处断开，让文字完全独立于线。
+         两段路径：线 → (缺口) → 标签 → (缺口) → 线。 */
+      const seg = (d1, d2) =>
+        `<path class="arch-edge${mainCls}${dimCls}" data-kind="${kind}" data-from="${esc(e.from)}"
+           data-to="${esc(e.to)}"${estep} d="${d1}" fill="none" stroke="${col}"
+           stroke-width="${e.stepNo ? EDGE_KINDS[kind].w + 1.1 : EDGE_KINDS[kind].w}" stroke-linejoin="round"${dash}/>`;
+
+      /* 主路径编号：边中点的带序号小圆。
+         位置由 resolveCollisions 统一分配 —— 它和边标签是同一类问题：
+         都要在节点、泳道标题、连线、彼此之间找到空位。
+         这里只给出理想位置。 */
+      if (e.stepNo) {
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        const isH = (fs === 'right' || fs === 'left');
+        const cx = mx + (isH ? 0 : 17);
+        const cy = my + (isH ? -23 : 0);
+        s += `<g class="arch-stepno" data-stepno="${e.stepNo}"
+             data-ix="${cx - 10.5}" data-iy="${cy - 10.5}">
+          <circle cx="${cx}" cy="${cy}" r="10.5" fill="#ffffff" stroke="${col}" stroke-width="1.5"/>
+          <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="${col}"
+                font-family="var(--font-mono)" font-size="11.5" font-weight="700"
+                >${e.stepNo}</text>
+        </g>`;
+      }
+
+      if (!hasLabel || lift) {
+        const d = orthPath(x1, y1, x2, y2, fs, e.viaY);
+        s += `<path class="arch-edge${mainCls}${dimCls}" data-kind="${kind}" data-from="${esc(e.from)}"
+               data-to="${esc(e.to)}"${estep} d="${d}" fill="none" stroke="${col}"
+               stroke-width="${e.stepNo ? EDGE_KINDS[kind].w + 1.1 : EDGE_KINDS[kind].w}" stroke-linejoin="round"${dash}
+               marker-end="url(#ah-${fig.id}-${kind})"/>`;
+        if (hasLabel && lift) {
+          s += `<g class="arch-elabel">
+            <rect x="${lx}" y="${ly}" width="${tw}" height="24" rx="5"
+                  fill="#ffffff" stroke="${col}" stroke-width="1.2"/>
+            <text x="${lx + tw / 2}" y="${ly + 16.5}" text-anchor="middle"
+                  fill="${col}" font-family="var(--font-body)" font-size="${LBL_FS}"
+                  font-weight="600">${esc(e.label)}</text>
+          </g>`;
+        }
+      } else {
+        /* 水平段：线在标签正下方经过 —— 标签抬到线上方 14px，
+           所以线其实不需要断开；只有垂直段才需要断开避免压字。 */
+        if (fs === 'right' || fs === 'left') {
+          const d = orthPath(x1, y1, x2, y2, fs, e.viaY);
+          s += `<path class="arch-edge${mainCls}${dimCls}" data-kind="${kind}" data-from="${esc(e.from)}"
+                 data-to="${esc(e.to)}"${estep} d="${d}" fill="none" stroke="${col}"
+                 stroke-width="${e.stepNo ? EDGE_KINDS[kind].w + 1.1 : EDGE_KINDS[kind].w}" stroke-linejoin="round"${dash}
+                 marker-end="url(#ah-${fig.id}-${kind})"/>`;
+        } else {
+          /* 垂直段：标签在右侧，线在标签高度处断开 */
+          const mid = (y1 + y2) / 2;
+          const gapT = mid - 14;
+          const gapB = mid + 14;
+          const d1 = `M${x1},${y1} L${x1},${gapT}`;
+          const d2 = `M${x1},${gapB} L${x2},${y2}`;
+          s += seg(d1);
+          /* 末段带箭头 */
+          s += `<path class="arch-edge${mainCls}${dimCls}" data-kind="${kind}" data-from="${esc(e.from)}"
+                 data-to="${esc(e.to)}"${estep} d="${d2}" fill="none" stroke="${col}"
+                 stroke-width="${e.stepNo ? EDGE_KINDS[kind].w + 1.1 : EDGE_KINDS[kind].w}" stroke-linejoin="round"${dash}
+                 marker-end="url(#ah-${fig.id}-${kind})"/>`;
+        }
+
+        s += `<g class="arch-elabel">
+          <rect x="${lx}" y="${ly}" width="${tw}" height="24" rx="5"
+                fill="#ffffff" stroke="${col}" stroke-width="1.2"/>
+          <text x="${lx + tw / 2}" y="${ly + 16.5}" text-anchor="middle"
+                fill="${col}" font-family="var(--font-body)" font-size="${LBL_FS}"
+                font-weight="600">${esc(e.label)}</text>
+        </g>`;
+        /* 竖排变体：框已在上面改过位置，这里不用再动 */
+      }
+    });
+
+  
+  /* 泳道标题的文字带 —— 标签绝不能落在这些带里。
+     标题在泳道顶部（lane.y+26 为基线，15px 字高），
+     所以标题带约为 [lane.y+10, lane.y+38]。 */
+  function laneTitleBands() {
+    const out = [];
+    (fig.lanes || []).forEach(l => {
+      const [, , ly0, , lh] = l;
+      out.push({ y0: ly0 + 8, y1: ly0 + 40, why: 'lane title' });
+    });
+    return out;
+  }
+
+  /* 节点带的上下沿 —— 标签不能压任何节点 */
+  function nodeBands() {
+    const out = [];
+    (fig.nodes || []).forEach(n => {
+      out.push({ y0: n.y - 4, y1: n.y + n.h + 4, why: 'node ' + n.id });
+    });
+    return out;
+  }
+
+  /* 给定纵向位置，是否与任何禁区相交 */
+  function hitsAny(lb, bands) {
+    return bands.some(bd => lb.y < bd.y1 && lb.y + lb.h > bd.y0);
+  }
+
+  /* 某一行节点附近的全部禁区 */
+  function labelBands(nodeY) {
+    const bands = laneTitleBands().concat(nodeBands());
+    /* 只保留与本行附近有关的禁区（上下 120px），否则候选会被远处节点否掉 */
+    return bands.filter(bd => bd.y1 > nodeY - 140 && bd.y0 < nodeY + 160);
+  }
+
+  /* ── 节点 ── */
+    /* ── 标题必须放得进框里 ──
+       标题是居中的，框太窄时它会从两边溢出；右边那一截
+       会正好撞上框外的步骤徽标（实测最小间距只剩 2.6px）。
+       与其事后调徽标位置，不如一开始就让框能容纳标题。
+       mono 16px 的字符宽约 9.6px，两侧各留 12px 内边距。 */
+    const TITLE_CH_W = 9.6, TITLE_PAD = 13;
+    (fig.nodes || []).forEach(n => {
+      const k = NODE_KINDS[n.kind] || NODE_KINDS.call;
+      const isPill = k.shape === 'pill';
+      const rx = isPill ? n.h / 2 : 10;
+      /* 需要的最小宽度 */
+      const need = (n.title || n.id).length * TITLE_CH_W + TITLE_PAD * 2;
+      if (need > n.w) {
+        /* 往右扩，左边界不动 —— 这样不会撞左边的节点。
+           但右边可能已经有邻居，所以先看一行里最靠右的邻居在哪，
+           再决定是扩宽还是缩小字号。 */
+        const canvasW = fig.w || 1000;
+        /* 同一水平带上的节点（会互相挤）*/
+        const rowPeers = (fig.nodes || []).filter(m =>
+          m !== n && Math.abs(m.y - n.y) < (n.h + m.h) / 2);
+        let room = canvasW - 8 - n.x;
+        for (const m of rowPeers) {
+          if (m.x > n.x) room = Math.min(room, m.x - n.x - 12);
+        }
+        if (need <= room) {
+          n.w = Math.ceil(need);
+        } else {
+          n._titleScale = Math.max(0.68, n.w / need);
+        }
+      }
+      const sub = n.sub ? `<text x="${n.x + n.w / 2}" y="${n.y + n.h / 2 + 16}"
+            text-anchor="middle" fill="#7b8694"
+            font-family="var(--font-body)" font-size="13.5">${esc(n.sub)}</text>` : '';
+      const ty = n.sub ? n.y + n.h / 2 - 4 : n.y + n.h / 2 + 5;
+      const nstep = n.step ? ` data-step="${n.step}"` : '';
+      const onMain = (fig.edges || []).some(e =>
+        e.stepNo && (e.from === n.id || e.to === n.id));
+      const figHasMain = (fig.edges || []).some(e => e.stepNo);
+      const nCls = figHasMain ? (onMain ? ' main-node' : ' side-node') : '';
+      /* 有没有说明，决定这个节点是不是一个「按钮」。
+         之前所有节点都带 role="button" + tabindex，
+         但点击没说明的节点时回调什么都不做 —— 侧栏留着上一次的内容，
+         用户看到的是另一个组件的说明，还以为就是这个节点的。
+
+         所以：没有说明的节点不假装是按钮（不加 tabindex/role，
+         也不给 pointer 光标）。有说明的才声明为可激活。 */
+      const hasDetail = !!(fig.details && fig.details[n.id]);
+      const nodeRole = hasDetail
+        ? ' tabindex="0" role="button"'
+        : '';
+      const nodeAria = hasDetail
+        ? ` aria-label="${esc(n.title || n.id)}，按回车查看详细说明"`
+        : ` aria-label="${esc(n.title || n.id)}"`;
+      s += `<g class="arch-node${nCls}${hasDetail ? '' : ' no-detail'}" data-id="${esc(n.id)}" data-kind="${esc(n.kind || 'call')}"
+             ${nstep}${nodeRole}${nodeAria}>
+        <rect class="arch-box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}"
+              rx="${rx}" fill="${k.bg}" stroke="${k.stroke}" stroke-width="1.8"/>
+        <text x="${n.x + n.w / 2}" y="${ty}"
+              text-anchor="middle" fill="#14181f"
+              font-family="var(--font-mono)" font-size="${(16 * (n._titleScale || 1)).toFixed(2)}" font-weight="600"
+              >${esc(n.title || n.id)}</text>
+        ${sub}
+        ${n.step ? `<g class="arch-node-step">
+          <circle cx="${n.x + n.w + 13}" cy="${n.y + 11}" r="11"
+                  fill="${k.stroke}" stroke="#ffffff" stroke-width="1.5"/>
+          <text x="${n.x + n.w + 13}" y="${n.y + 15}" text-anchor="middle"
+                fill="#ffffff" font-family="var(--font-mono)" font-size="11.5"
+                font-weight="700">${n.step}</text>
+        </g>` : ''}
+      </g>`;
+    });
+
+    s += '</svg>';
+    return s;
+  }
+
+  /* ── 图例：每种出现过的节点类型与连线类型都列出 ── */
+  function renderLegend(fig) {
+    const nodeKinds = [];
+    (fig.nodes || []).forEach(n => {
+      const k = n.kind || 'call';
+      if (!nodeKinds.includes(k)) nodeKinds.push(k);
+    });
+    const edgeKinds = [];
+    (fig.edges || []).forEach(e => {
+      const k = e.kind || 'call';
+      if (!edgeKinds.includes(k)) edgeKinds.push(k);
+    });
+
+    let h = '<div class="arch-legend">';
+    h += '<span class="lg-title">节点</span>';
+
+    nodeKinds.forEach(k => {
+      // 未知类型不能让它崩在这里。
+      //
+      // 崩在这里的后果特别隐蔽：renderLegend 是在 mount() 里调的，
+      // 一旦抛异常，mount() 整个中断 —— 节点画出来了，但**点击事件
+      // 根本没绑定**。页面看起来完全正常（7 张图、82 个节点都在），
+      // 但点任何节点都没有反应。
+      //
+      // 这就是「图能显示但不能点」的根因。
+      // 未知类型退回到 call 的配色，图例里照实标出这个名字。
+      const info = NODE_KINDS[k] || NODE_KINDS.call;
+      const label = NODE_KINDS[k] ? info.label : (k + '（未知类型）');
+      h += `<span class="item"><span class="swatch box" style="background:${info.bg};`
+         + `border-color:${info.stroke}"></span>${esc(label)}</span>`;
+    });
+    h += '<span class="lg-title">连线</span>';
+    edgeKinds.forEach(k => {
+      const info = EDGE_KINDS[k] || EDGE_KINDS.call;
+      const label = EDGE_KINDS[k] ? info.label : (k + '（未知类型）');
+      const style = info.dash
+        ? `border-top-style:dashed;` : '';
+      h += `<span class="item"><span class="swatch" style="border-top-color:${info.stroke};${style}"></span>`
+         + `${esc(label)}</span>`;
+    });
+    h += '<span class="item lg-note">箭头表示命令或数据的流向</span>';
+    h += '</div>';
+    return h;
+  }
+
+  /* ============================================================
+     碰撞避让扫描
+     ------------------------------------------------------------
+     渲染器的几何规则已经处理了绝大多数情况，但总有边角。
+     这一遍把仍然压住节点的标签竖直挪开 —— 宁可标签离连线远一点，
+     也不能压在节点上。
+     ============================================================ */
+  function resolveCollisions(container, fig) {
+    const svg = container.querySelector('.course-svg');
+    if (!svg) return;
+
+    /* ────────────────────────────────────────────────────────────
+       全局标签分配：一次算完，不做逐个贪心
+
+       逐个贪心的问题：标签 A 让开后，占了标签 B 原本的槽位，
+       B 再让，又可能压到 C……最后互相挤成一团（实测会新造出
+       label_over_node）。所以这里改成：
+
+         1. 收集所有标签，按「理想位置 → 候选位置」排好
+         2. 对每个标签，从理想位置开始向外找第一个**空位**
+         3. 空位 = 不与任何节点、泳道标题、已放置标签相交
+
+       标签之间不相交是硬约束，所以先放的会挡住后放的 ——
+       但因为每个标签的候选集是按「离理想位置多近」排序的，
+       结果是整体位移最小，而不是互相推挤。
+       ──────────────────────────────────────────────────────────── */
+
+    const VB = svg.getAttribute('viewBox').split(/[ ,]+/).map(Number);
+    const VW = VB[2], VH = VB[3];
+
+    const nodeBoxes = Array.from(svg.querySelectorAll('.arch-node .arch-box'))
+      .map(el => ({
+        x: parseFloat(el.getAttribute('x')),
+        y: parseFloat(el.getAttribute('y')),
+        w: parseFloat(el.getAttribute('width')),
+        h: parseFloat(el.getAttribute('height')),
+      }));
+
+    const laneBands = (fig.lanes || []).map(l => ({
+      x: l[1], y: l[2] + 8, w: l[3], h: 32,
+    }));
+
+    /* 新图种（时序/状态/对比）多两类会占地方的标记：
+       时序图的生命线（一条竖线），状态图的初始标记（一个小圆）。
+       它们不在 fig.lanes 里，也不在 .arch-node 里 ——
+       不加进来的话，标签就可能压到生命线上，
+       而碰撞审计同样查不到（审计只认 lane 标题和节点框）。 */
+    const extraBands = [];
+    /* 生命线是**竖线**，不是矩形。
+       整条线当矩形禁区是错的：它贯穿全图，
+       标签无论上下挪都还在里面，水平挪又跳不出
+       两条生命线之间的间距（参与者间距 290px，
+       而一个标签可能就有 300px 宽）。
+
+       正确的禁区是「竖线与标签垂直区间的那一小段」——
+       标签只要不压到**自己那一段**生命线就行，
+       跨过上方或下方的生命线不算压线。
+
+       所以这里不预生成矩形，而是记下线的位置，
+       在检查每个标签时按标签的 y 区间算相交。 */
+    const lifelines = [];
+    svg.querySelectorAll('.arch-lifeline').forEach(el => {
+      const x1 = parseFloat(el.getAttribute('x1'));
+      const x2 = parseFloat(el.getAttribute('x2'));
+      const y1 = parseFloat(el.getAttribute('y1'));
+      const y2 = parseFloat(el.getAttribute('y2'));
+      if (!isNaN(x1) && !isNaN(y1)) {
+        lifelines.push({ x: (x1 + x2) / 2, y0: Math.min(y1, y2), y1: Math.max(y1, y2) });
+      }
+    });
+
+    /* 标签是否压到生命线：竖线与标签矩形相交 */
+    const hitsLifeline = (x, y, w, h) => lifelines.some(l =>
+      l.x >= x - 3 && l.x <= x + w + 3 &&
+      l.y0 < y + h && l.y1 > y);
+    svg.querySelectorAll('.arch-initial').forEach(el => {
+      const cx = parseFloat(el.getAttribute('cx'));
+      const cy = parseFloat(el.getAttribute('cy'));
+      const r = parseFloat(el.getAttribute('r')) || 7;
+      if (!isNaN(cx) && !isNaN(cy)) {
+        extraBands.push({ x: cx - r - 3, y: cy - r - 3, w: r * 2 + 6, h: r * 2 + 6 });
+      }
+    });
+
+    /* 连线路径也是禁区 —— 标签压在连线上一样是缺陷。
+       只避开节点和泳道标题，标签挪完就压线了。 */
+    const edgeSegs = Array.from(svg.querySelectorAll('.arch-edge'))
+      .flatMap(p => samplePath(p.getAttribute('d') || ''))
+      .map(([px, py]) => ({ x: px - 3, y: py - 3, w: 6, h: 6 }));
+
+    const overlaps = (a, b) =>
+      a.x < b.x + b.w && a.x + a.w > b.x &&
+      a.y < b.y + b.h && a.y + a.h > b.y;
+
+    const labelEls = Array.from(svg.querySelectorAll('.arch-elabel'));
+
+    /* 每条边的标签的理想位置：由渲染器已经算好（rect 的 x/y 属性） */
+    const items = labelEls.map((g, i) => {
+      const r = g.querySelector('rect');
+      const tx = g.querySelector('text');
+      return {
+        i, g, r, tx,
+        W: parseFloat(r.getAttribute('width')),
+        H: parseFloat(r.getAttribute('height')) || 24,
+        idealX: parseFloat(r.getAttribute('x')),
+        idealY: parseFloat(r.getAttribute('y')),
+      };
+    });
+
+    /* 主路径的序号圆点 —— 和边标签是同一类问题：
+       边中点常常正好落在节点上，圆点会压住节点标题。
+       所以它们一起参加分配，不是各算各的。 */
+    const stepEls = Array.from(svg.querySelectorAll('.arch-stepno'));
+    stepEls.forEach((g, k) => {
+      const c = g.querySelector('circle');
+      const tx = g.querySelector('text');
+      if (!c || !tx) return;
+      items.push({
+        i: items.length, g, r: c, tx,
+        isCircle: true,
+        W: 21, H: 21,
+        idealX: parseFloat(g.getAttribute('data-ix')),
+        idealY: parseFloat(g.getAttribute('data-iy')),
+      });
+    });
+
+    /* 候选槽位：横向偏移 × 纵向偏移，按「离理想位置的距离」排序 */
+    const slots = [];
+    const OFFX = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 3, -3, 4, -4];
+    const OFFY = [0, 1, -1, 2, -2, 3, -3, 4, -4];
+
+    items.forEach(it => {
+      const cands = [];
+      OFFY.forEach(dy => {
+        OFFX.forEach(dx => {
+          const x = it.idealX + dx * (it.W + 8);
+          const y = it.idealY + dy * (it.H + 6);
+          cands.push({ x, y, d: Math.abs(dx) * 2 + Math.abs(dy) });
+        });
+      });
+      cands.sort((a, b) => a.d - b.d);
+      it.cands = cands;
+    });
+
+    const placed = [];
+
+    items.forEach(it => {
+      let chosen = null;
+      for (const c of it.cands) {
+        if (c.x < 2 || c.y < 2 || c.x + it.W > VW - 2 || c.y + it.H > VH - 2) continue;
+        const box = { x: c.x, y: c.y, w: it.W, h: it.H };
+        if (nodeBoxes.some(nb => overlaps(box, nb))) continue;
+        if (laneBands.some(lb => overlaps(box, lb))) continue;
+        if (hitsLifeline(box.x, box.y, box.w, box.h)) continue;
+        if (extraBands.some(eb => overlaps(box, eb))) continue;
+        if (edgeSegs.some(es => overlaps(box, es))) continue;
+        if (placed.some(pb => overlaps(box, pb))) continue;
+        chosen = c;
+        break;
+      }
+      if (!chosen) {
+        /* 实在找不到空位 —— 保留原位，交给审计报告 */
+        chosen = { x: it.idealX, y: it.idealY };
+      }
+      if (it.isCircle) {
+        it.r.setAttribute('cx', chosen.x + it.W / 2);
+        it.r.setAttribute('cy', chosen.y + it.H / 2);
+        it.tx.setAttribute('x', chosen.x + it.W / 2);
+        it.tx.setAttribute('y', chosen.y + it.H / 2 + 4);
+      } else {
+        it.r.setAttribute('x', chosen.x);
+        it.r.setAttribute('y', chosen.y);
+        it.tx.setAttribute('x', chosen.x + it.W / 2);
+        it.tx.setAttribute('y', chosen.y + 16.5);
+      }
+      placed.push({ x: chosen.x, y: chosen.y, w: it.W, h: it.H });
+    });
+  }
+
+  /* ============================================================
+     几何自检：标签框是否与任何连线相交？
+     ------------------------------------------------------------
+     这是排版质量的第一道自动化检查 —— 比目视可靠。
+     结果挂到 window.__courseFigAudit，浏览器端或离线都能读。
+     ============================================================ */
+  function auditFigure(container, fig) {
+    const svg = container.querySelector('.course-svg');
+    if (!svg) return null;
+
+    const problems = [];
+
+    /* 1. 标签框 vs 连线路径 */
+    const labels = Array.from(svg.querySelectorAll('.arch-elabel rect'));
+    const paths = Array.from(svg.querySelectorAll('.arch-edge'));
+    const nodeBoxes = Array.from(svg.querySelectorAll('.arch-node .arch-box'));
+
+    /* 泳道标题的文字带 —— 标签压到分区标题上，肉眼很明显，
+       但之前的审计只查 label×node，查不到它。这里补上。 */
+    const laneTitleBands = Array.from(
+      svg.querySelectorAll('.arch-lane-title, .lane-title, .arch-lane text'))
+      .map(el => {
+        const b = el.getBoundingClientRect();
+        const sb = svg.getBoundingClientRect();
+        const vb = svg.getAttribute('viewBox').split(/[ ,]+/).map(Number);
+        const sc = sb.width / vb[2] || 1;
+        return { x: (b.x - sb.x) / sc, y: (b.y - sb.y) / sc,
+                 w: b.width / sc, h: b.height / sc,
+                 txt: (el.textContent || '').trim().slice(0, 24) };
+      })
+      .filter(b => b.w > 0 && b.h > 0);
+
+    /* ────────────────────────────────────────────────────────────
+       全部在 viewBox 坐标里量。
+
+       之前用的是 getBoundingClientRect()（屏幕像素），而避让器改的是
+       SVG 的 x/y 属性（viewBox 单位）。两者是不同坐标系：屏幕上量到的是
+       **旧位置**，于是避让器明明避开了，审计却读出 9 处重叠并报 0。
+       scale=0.9 的时候偏移小到看不出来 —— 这类 bug 最坏的地方
+       就是「差一点发现不了」。
+       ──────────────────────────────────────────────────────────── */
+    const rectOf = el => {
+      const x = parseFloat(el.getAttribute('x'));
+      const y = parseFloat(el.getAttribute('y'));
+      const w = parseFloat(el.getAttribute('width'));
+      const h = parseFloat(el.getAttribute('height'));
+      if (!isNaN(x) && !isNaN(y) && !isNaN(w) && !isNaN(h)) {
+        return { x, y, w, h };
+      }
+      const b = el.getBoundingClientRect();
+      return { x: b.x, y: b.y, w: b.width, h: b.height };
+    };
+
+    labels.forEach((lr, li) => {
+      const lb = rectOf(lr);
+
+      /* 1a. 标签 vs 泳道标题 */
+      laneTitleBands.forEach(lt => {
+        if (lb.x < lt.x + lt.w && lb.x + lb.w > lt.x &&
+            lb.y < lt.y + lt.h && lb.y + lb.h > lt.y) {
+          problems.push({
+            type: 'label_on_lane_title',
+            label: (lr.textContent || '').trim().slice(0, 20),
+            detail: 'label overlaps lane title: ' + lt.txt,
+          });
+        }
+      });
+      const txt = lr.parentElement.querySelector('text');
+      const label = txt ? txt.textContent : ('#' + li);
+
+      /* 标签框内不应有线 */
+      paths.forEach(p => {
+        const d = p.getAttribute('d') || '';
+        /* 取路径上的采样点，落在标签框内即算相交 */
+        const pts = samplePath(d);
+        for (const [px, py] of pts) {
+          if (px >= lb.x && px <= lb.x + lb.w && py >= lb.y && py <= lb.y + lb.h) {
+            problems.push({ type: 'label_on_edge', label, detail: d.slice(0, 40) });
+            return;
+          }
+        }
+      });
+
+      /* 标签框不应压住生命线 / 初始标记 ——
+         新图种特有的禁区。审计不查的话，避让器一旦失效
+         这里就是静默的盲区。 */
+      /* 生命线：竖线与标签矩形相交才算压线。
+         标签跨过**上方或下方**的生命线不算 —— 那是别的时点的消息。
+         （整条线当矩形会误报：标签在任何位置都"在"它里面。） */
+      Array.from(svg.querySelectorAll('.arch-lifeline')).forEach(el => {
+        const lx = (parseFloat(el.getAttribute('x1')) + parseFloat(el.getAttribute('x2'))) / 2;
+        const ly0 = Math.min(parseFloat(el.getAttribute('y1')), parseFloat(el.getAttribute('y2')));
+        const ly1 = Math.max(parseFloat(el.getAttribute('y1')), parseFloat(el.getAttribute('y2')));
+        if (lx >= lb.x - 3 && lx <= lb.x + lb.w + 3 &&
+            ly0 < lb.y + lb.h && ly1 > lb.y) {
+          problems.push({ type: 'label_on_mark', label,
+                          detail: 'label overlaps lifeline' });
+        }
+      });
+
+      /* 初始状态标记（小圆）—— 是个真正的矩形禁区 */
+      Array.from(svg.querySelectorAll('.arch-initial')).forEach(el => {
+        const cx = parseFloat(el.getAttribute('cx'));
+        const cy = parseFloat(el.getAttribute('cy'));
+        const r = parseFloat(el.getAttribute('r')) || 7;
+        if (lb.x < cx + r + 3 && lb.x + lb.w > cx - r - 3 &&
+            lb.y < cy + r + 3 && lb.y + lb.h > cy - r - 3) {
+          problems.push({ type: 'label_on_mark', label,
+                          detail: 'label overlaps initial marker' });
+        }
+      });
+
+      /* 标签框不应压住节点 */
+      nodeBoxes.forEach(nb => {
+        const b = rectOf(nb);
+        const overlap = lb.x < b.x + b.w && lb.x + lb.w > b.x &&
+                        lb.y < b.y + b.h && lb.y + lb.h > b.y;
+        if (overlap) {
+          problems.push({ type: 'label_over_node', label });
+        }
+      });
+
+      /* 1b. 标签之间也不应互相压住 ——
+         这是第三个盲点。前两个（lane title、node）补上之后，
+         审计依然报 0，而四张图里其实有二十处标签重叠。 */
+      for (let lj = li + 1; lj < labels.length; lj++) {
+        const ob = rectOf(labels[lj]);
+        const ox = Math.min(lb.x + lb.w, ob.x + ob.w) - Math.max(lb.x, ob.x);
+        const oy = Math.min(lb.y + lb.h, ob.y + ob.h) - Math.max(lb.y, ob.y);
+        if (ox > 2 && oy > 2) {
+          const ot = labels[lj].parentElement.querySelector('text');
+          problems.push({
+            type: 'label_over_label',
+            label,
+            detail: (ot ? ot.textContent : '#' + lj).trim().slice(0, 20),
+          });
+        }
+      }
+    });
+
+    /* 1c. 主路径的序号圆点 vs 节点 / 标签
+       圆点和边标签是同一类东西 —— 都得找空位。
+       之前它不在审计范围内，所以压住节点标题也没人报。 */
+    const stepCircles = Array.from(svg.querySelectorAll('.arch-stepno circle'));
+    stepCircles.forEach(c => {
+      const cx = parseFloat(c.getAttribute('cx'));
+      const cy = parseFloat(c.getAttribute('cy'));
+      const R = parseFloat(c.getAttribute('r')) || 10.5;
+      const box = { x: cx - R, y: cy - R, w: R * 2, h: R * 2 };
+      const num = c.parentElement.getAttribute('data-stepno');
+      nodeBoxes.forEach(nb => {
+        const b = rectOf(nb);
+        if (box.x < b.x + b.w && box.x + box.w > b.x &&
+            box.y < b.y + b.h && box.y + box.h > b.y) {
+          problems.push({ type: 'stepno_over_node', label: num });
+        }
+      });
+      labels.forEach(lr => {
+        const lb = rectOf(lr);
+        if (box.x < lb.x + lb.w && box.x + box.w > lb.x &&
+            box.y < lb.y + lb.h && box.y + box.h > lb.y) {
+          problems.push({ type: 'stepno_over_label', label: num });
+        }
+      });
+    });
+
+    /* 2. 节点框之间不应重叠 */
+    for (let i = 0; i < nodeBoxes.length; i++) {
+      for (let j = i + 1; j < nodeBoxes.length; j++) {
+        const a = rectOf(nodeBoxes[i]), b = rectOf(nodeBoxes[j]);
+        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        if (ox > 2 && oy > 2) {
+          problems.push({ type: 'node_overlap',
+            detail: (nodeBoxes[i].parentElement.getAttribute('data-id') || '?') +
+                     ' × ' + (nodeBoxes[j].parentElement.getAttribute('data-id') || '?') });
+        }
+      }
+    }
+
+    /* 3. 画布溢出 */
+    const vb = svg.getAttribute('viewBox').split(/[ ,]+/).map(Number);
+    const sb = rectOf(svg);
+    const scale = sb.width / vb[2];
+    const over = [];
+    nodeBoxes.forEach(nb => {
+      const b = rectOf(nb);
+      const x0 = (b.x - sb.x) / scale + vb[0];
+      const y0 = (b.y - sb.y) / scale + vb[1];
+      if (x0 < vb[0] - 1 || y0 < vb[1] - 1 ||
+          x0 + b.width / scale > vb[0] + vb[2] + 1 ||
+          y0 + b.height / scale > vb[1] + vb[3] + 1) {
+        over.push(nb.parentElement.getAttribute('data-id'));
+      }
+    });
+    if (over.length) {
+      problems.push({ type: 'canvas_overflow', detail: over.join(',') });
+    }
+
+    return { figure: fig.id, problems };
+  }
+
+  /* 从 path 的 d 里采样点（M/L/Z），够用即可 */
+  function samplePath(d) {
+    const pts = [];
+    const nums = d.match(/-?\d+(\.\d+)?/g);
+    if (!nums) return pts;
+    const v = nums.map(Number);
+    /* 简化：M/L 交替取点对 */
+    for (let i = 0; i + 1 < v.length; i += 2) {
+      pts.push([v[i], v[i + 1]]);
+    }
+    return pts;
+  }
+
+  /* ============================================================
+     详情侧栏
+     ============================================================ */
+  let panel, scrim, lastFocus;
+
+  function ensurePanel() {
+    if (panel) return;
+    panel = document.createElement('aside');
+    panel.className = 'detail-panel';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'false');
+    panel.innerHTML =
+      '<button class="dp-close" aria-label="关闭详情">&times;</button>' +
+      '<header><div class="dp-title"></div><div class="dp-sub"></div></header>' +
+      '<div class="dp-body"></div>';
+    scrim = document.createElement('div');
+    scrim.className = 'scrim';
+    document.body.appendChild(scrim);
+    document.body.appendChild(panel);
+    panel.querySelector('.dp-close').addEventListener('click', closePanel);
+    scrim.addEventListener('click', closePanel);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && panel.classList.contains('open')) closePanel();
+    });
+  }
+
+  function closePanel() {
+    if (!panel) return;
+    panel.classList.remove('open');
+    scrim.classList.remove('open');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  function openDetail(detail, trigger) {
+    ensurePanel();
+    lastFocus = trigger || null;
+    panel.querySelector('.dp-title').textContent = detail.title || '';
+    panel.querySelector('.dp-sub').textContent = detail.sub || '';
+    const body = panel.querySelector('.dp-body');
+    body.innerHTML = '';
+
+    /* 两种正文格式都支持：
+       - fields: [["标签", "内容"], ...]  —— 结构化的键值对
+       - body:   "一段长文本"            —— 自由段落
+
+       只支持 fields 的时候，长文本只能被拆成一堆单键的 fields，
+       写起来啰嗦，而且新图种（时序/状态/对比）天然更适合 body。
+       两种都渲染，fields 在前、body 在后。 */
+    (detail.fields || []).forEach(f => {
+      const wrap = document.createElement('dl');
+      wrap.className = 'dp-field';
+      const dt = document.createElement('dt');
+      dt.textContent = f[0];
+      const dd = document.createElement('dd');
+      dd.innerHTML = f[1];
+      wrap.appendChild(dt); wrap.appendChild(dd);
+      body.appendChild(wrap);
+    });
+
+    if (detail.body) {
+      const div = document.createElement('div');
+      div.className = 'dp-text';
+      /* 段落：空行分段，段内换行用 <br> */
+      div.innerHTML = String(detail.body)
+        .split(/\n\s*\n/)
+        .map(par => '<p>' + par.replace(/\n/g, '<br>') + '</p>')
+        .join('');
+      body.appendChild(div);
+    }
+    panel.classList.add('open');
+    scrim.classList.add('open');
+    panel.querySelector('.dp-close').focus();
+  }
+
+  /* ============================================================
+     挂载
+     ============================================================ */
+  function mount(container, fig) {
+    /* 幂等标记：autoMount 可能被调用两次 ——
+       引擎自己在 DOMContentLoaded 时调一次，页面底部又显式调一次。
+       两次都重建 SVG，于是播放器变成两套，上面那套还指向已被
+       remove 的游离 SVG，点了没反应。
+
+       标记放在容器上（不是 fig 上），因为同一张图可能被渲染到
+       多个容器里 —— 每个容器都应该独立挂载一次。 */
+    container.dataset.mounted = '1';
+
+    const old = container.querySelector('.course-svg');
+    if (old) old.remove();
+    const legend = container.querySelector('.arch-legend');
+    if (legend) legend.remove();
+
+    /* 播放器也要清掉。
+       旧 SVG 被 remove 时，SVG 里的 [data-step] 元素一起消失，
+       但 .stepper 是 SVG **外面**的一个 div —— 它留在容器里。
+       第二次 mount 又建一个新的，于是容器里有两个播放器：
+       旧的那个仍然能改自己的计数，但它 apply() 里捕获的 svg
+       已经被 remove 掉了，所以点按钮数字在变、图却不动 ——
+       一个看起来完全正常、实际失效的控件。
+
+       教训：凡是 mount 生成的、**不在 .course-svg 里面**的兄弟节点，
+       都要在这里一并清理。只 remove SVG 是不够的。 */
+    container.querySelectorAll('.stepper').forEach(el => el.remove());
+
+    /* 新图种（时序 / 状态流转 / 对比）有自己的渲染器 ——
+       它们的几何模型和节点-连线图不同，塞进 renderSVG 会让那套
+       1000 行逻辑里长出第二种模型，以后改一处忘一处。
+       但渲染之外的一切（侧栏、悬停高亮、碰撞审计）全部复用，
+       所以新图种自动进入已有的质量门禁。 */
+    const custom = global.CourseFigRender && global.CourseFigRender(fig);
+    container.insertAdjacentHTML('afterbegin',
+      custom || renderSVG(fig));
+
+    /* 图例插在 SVG 之后、caption 之前 —— 无论 caption 在哪都能对上 */
+    const svg0 = container.querySelector('.course-svg');
+    if (svg0) {
+      svg0.insertAdjacentHTML('afterend', renderLegend(fig));
+    }
+
+    const svg = container.querySelector('.course-svg');
+    const nodes = svg.querySelectorAll('.arch-node');
+    const edges = svg.querySelectorAll('.arch-edge');
+
+    const reset = () => {
+      nodes.forEach(n => n.classList.remove('dim', 'hot'));
+      edges.forEach(e => e.classList.remove('dim', 'hot'));
+    };
+
+    const focusOn = id => {
+      reset();
+      const link = fig.edges || [];
+      nodes.forEach(n => {
+        const nid = n.getAttribute('data-id');
+        if (nid === id) { n.classList.add('hot'); return; }
+        const connected = link.some(e =>
+          (e.from === id && e.to === nid) || (e.to === id && e.from === nid));
+        if (!connected) n.classList.add('dim');
+      });
+      edges.forEach(el => {
+        const f = el.getAttribute('data-from');
+        const t = el.getAttribute('data-to');
+        if ((f === id && t) || (t === id && f)) el.classList.add('hot');
+        else el.classList.add('dim');
+      });
+    };
+
+    nodes.forEach(g => {
+      const id = g.getAttribute('data-id');
+      const open = () => {
+        const d = (fig.details || {})[id];
+        /* 没有说明时也要打开面板 —— 但内容要说清楚「这里没有说明」，
+           而不是留着上一个节点的文字。
+           静默不做事是最坏的一种：界面看起来正常，内容却是错的。 */
+        if (d) openDetail(d, g);
+        else openDetail({
+          title: (g.querySelector('text') || {}).textContent || id,
+          sub: '（这个节点还没有单独的说明）',
+          body: '本节点在图上出现是为了说明它在链路中的位置，' +
+                '但课程正文没有为它单独展开。\n\n' +
+                '如果想了解它，去正文里对应的章节；' +
+                '也可以在图上悬停，看它和其它节点的关系。'
+        }, g);
+      };
+      g.addEventListener('click', open);
+      g.addEventListener('mouseenter', () => focusOn(id));
+      g.addEventListener('focus', () => focusOn(id));
+      g.addEventListener('mouseleave', reset);
+      g.addEventListener('blur', reset);
+      g.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); }
+      });
+    });
+    svg.addEventListener('mouseleave', reset);
+
+    buildStepper(fig, container);
+
+    /* 布局完成后：先做一次避让扫描，再审计。
+       等字体就绪 —— 否则 measureLabel 用的是回退字体的宽度，
+       字体换上后标签实际变宽，重叠就出现了。
+       这也是「同一份图重复加载得到不同结果」的来源之一。 */
+    const runAudit = () => {
+      /* 这里的任何异常都会静默地废掉整个审计门禁 ——
+         曾经真的发生过：resolveCollisions 引用了一个不在作用域里的变量，
+         抛 ReferenceError，审计结果停在 undefined，
+         而页面看起来完全正常。失败必须响，不能哑。 */
+      let count = -1;
+      try {
+        resolveCollisions(container, fig);
+        const a = auditFigure(container, fig);
+        const arr = window.__courseFigAudit || (window.__courseFigAudit = []);
+        /* 重跑时**替换**而不是追加 —— 否则同一张图会在数组里出现两次，
+           「图数」和「问题总数」都会翻倍。 */
+        const at = arr.findIndex(x => x && x.figure === a.figure);
+        if (at >= 0) arr[at] = a; else arr.push(a);
+        count = a.problems.length;
+      } catch (err) {
+        console.error('[course-diagram] 布局审计失败:', err);
+        const arr = window.__courseFigAudit || (window.__courseFigAudit = []);
+        const bad = {
+          figure: (fig && fig.id) || 'unknown',
+          problems: [{ type: 'audit_crashed', detail: String(err && err.message || err) }],
+        };
+        const at = arr.findIndex(x => x && x.figure === bad.figure);
+        if (at >= 0) arr[at] = bad; else arr.push(bad);
+        count = 1;
+      }
+      /* -1 = 审计根本没跑成。null 会让读它的人以为「0 个问题」，
+         而实际上什么都没检查过 —— 这正是当初那个 bug 藏了这么久的原因。 */
+      container.setAttribute('data-audit-problems', String(count));
+    };
+
+    setTimeout(() => {
+      runAudit();
+      /* 字体换上后重跑一次 —— 那时标签宽度才是最终值 */
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => setTimeout(runAudit, 30)).catch(() => {});
+      }
+    }, 60);
+  }
+
+  /* ── 视口变化 → 重跑审计 ──
+     审计结果会随缩放变化（viewBox 是固定的，但屏幕像素不是），
+     所以视口变了要重算。防抖，避免拖动窗口时狂跑。 */
+  let resizeTimer = null;
+  function scheduleReAudit() {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      Object.keys(global.COURSE_FIGURES || {}).forEach(id => {
+        const el = document.querySelector('.course-diagram[data-fig="' + id + '"]');
+        if (!el) return;
+        const fig = global.COURSE_FIGURES[id];
+        try {
+          resolveCollisions(el, fig);
+          const a = auditFigure(el, fig);
+          const arr = global.__courseFigAudit || (global.__courseFigAudit = []);
+          const i = arr.findIndex(x => x && x.figure === id);
+          if (i >= 0) arr[i] = a; else arr.push(a);
+          el.setAttribute('data-audit-problems', String(a.problems.length));
+        } catch (err) {
+          console.error('[course-diagram] 复审失败:', err);
+        }
+      });
+    }, 220);
+  }
+  global.addEventListener('resize', scheduleReAudit);
+
+  /* ── 页面自动挂载：<div class="course-diagram" data-fig="id"> ── */
+  function autoMount(root) {
+    const scope = root || document;
+    scope.querySelectorAll('.course-diagram').forEach(el => {
+      const id = el.getAttribute('data-fig');
+      const fig = (global.COURSE_FIGURES || {})[id];
+      if (!fig) {
+        console.warn('[course-diagram] 找不到图数据:', id);
+        return;
+      }
+      /* 已经挂载过就跳过 —— autoMount 会被调用不止一次，
+         每次都重建会把上一套交互控件留在页面上变成死 UI。 */
+      if (el.dataset.mounted === '1') return;
+      mount(el, fig);
+    });
+  }
+
+  /* ============================================================
+     逐步展开播放器
+     ------------------------------------------------------------
+     机制：每个带 data-step 的节点/边，只在当前步（或之后）可见。
+     第 1 步只显示第 1 步的东西，播放器前进时逐步补齐。
+     ============================================================ */
+  function buildStepper(fig, container) {
+    if (!fig.steps || !fig.steps.length) return;
+
+    const total = fig.steps.length;
+    const bar = document.createElement('div');
+    bar.className = 'stepper';
+    bar.innerHTML =
+      '<button class="st-btn" data-dir="-1" aria-label="上一步">&#8592;</button>' +
+      '<button class="st-btn play" data-play aria-label="播放">&#9654;</button>' +
+      '<input type="range" min="1" max="' + total + '" value="' + total + '" ' +
+      'aria-label="步骤进度">' +
+      '<button class="st-btn" data-dir="1" aria-label="下一步">&#8594;</button>' +
+      '<span class="st-count"><b>1</b>/' + total + '</span>' +
+      '<ol class="st-cap"></ol>';
+
+    const ol = bar.querySelector('.st-cap');
+    fig.steps.forEach((s, i) => {
+      const li = document.createElement('li');
+      li.dataset.n = String(s.n != null ? s.n : i + 1);
+      li.textContent = s.caption;
+      ol.appendChild(li);
+    });
+
+    const svg = container.querySelector('.course-svg');
+    const range = bar.querySelector('input[type=range]');
+    const count = bar.querySelector('.st-count b');
+    const caps = Array.from(ol.children);
+    let cur = total;
+    let timer = null;
+
+    function apply(step) {
+      cur = Math.max(1, Math.min(total, step));
+      range.value = cur;
+      count.textContent = cur;
+      caps.forEach((li, i) => {
+        li.classList.toggle('on', i === cur - 1);
+      });
+      svg.querySelectorAll('[data-step]').forEach(el => {
+        const s = parseInt(el.getAttribute('data-step'), 10);
+        el.classList.toggle('step-on', s <= cur);
+        el.classList.toggle('step-cur', s === cur);
+      });
+      svg.classList.toggle('stepping', true);
+    }
+
+    bar.querySelector('[data-dir="-1"]').addEventListener('click', () => apply(cur - 1));
+    bar.querySelector('[data-dir="1"]').addEventListener('click', () => apply(cur + 1));
+    range.addEventListener('input', () => apply(parseInt(range.value, 10)));
+
+    const playBtn = bar.querySelector('[data-play]');
+    playBtn.addEventListener('click', () => {
+      if (timer) {
+        clearInterval(timer); timer = null;
+        playBtn.innerHTML = '&#9654;';
+        return;
+      }
+      if (cur >= total) apply(1);
+      playBtn.innerHTML = '&#10073;&#10073;';
+      timer = setInterval(() => {
+        if (cur >= total) {
+          clearInterval(timer); timer = null;
+          playBtn.innerHTML = '&#9654;';
+          return;
+        }
+        apply(cur + 1);
+      }, 1600);
+    });
+
+    container.insertAdjacentHTML('beforeend', '');
+    container.appendChild(bar);
+    apply(total);
+  }
+
+  /* 审计数组从页面加载就存在 —— 读它的人不该靠「如果成功的话」来判断 */
+  global.__courseFigAudit = global.__courseFigAudit || [];
+
+  global.CourseDiagram = { mount, autoMount, renderSVG, renderLegend,
+                            buildStepper, auditFigure, resolveCollisions, NODE_KINDS, EDGE_KINDS };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => autoMount());
+  } else {
+    autoMount();
+  }
+})(window);
+
+
+/* ============================================================================
+   course-diagram-seq.js —— 时序图 / 状态流转图 / 对比图 渲染器
+
+   为什么单独一个文件：
+   主引擎（course-diagram.js）的 renderSVG 是按「节点-连线」写的，
+   把时序图塞进去会让那套 1000 多行的逻辑里长出第二种几何模型，
+   以后改一处忘一处 —— 和当初两个构建器各写一套锚点解析是同一种病。
+
+   所以新图种独立渲染，但**复用主引擎的类名约定**：
+     .arch-node / .arch-box / .arch-edge / .arch-elabel / .arch-lane
+   这样 auditFigure() 不用改一行就能审计新图种 ——
+   节点重叠、标签压线、标签压标签、标签压泳道标题，全都会被查出来。
+   这是「让新图种自动进入已有质量门禁」的关键。
+
+   三种图种：
+     sequence —— 时序图：生命线 + 消息箭头 + 时间轴
+     state    —— 状态流转图：状态节点 + 迁移箭头 + 守卫条件
+     compare  —— 对比图：两条路径并列 + 分叉点
+
+   数据格式见 references/figure-data.md。
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const esc = s => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  /* ── 配色：沿用主引擎的语义色 ──
+     同一个概念在不同图种里必须同色，否则读者要在脑子里做一次翻译。
+     这里刻意不复制主引擎的 NODE_KINDS（避免第二份真值），
+     而是从全局取；取不到时退到一个中性的默认表。 */
+  const FALLBACK_NODE = {
+    proc:   { bg: '#eef2f7', stroke: '#8a97a8', label: '进程 / 容器' },
+    call:   { bg: '#e4effc', stroke: '#0b62d0', label: 'App 进程内组件' },
+    thread: { bg: '#fbeaf3', stroke: '#a8386e', label: '线程' },
+    buffer: { bg: '#e3f5e9', stroke: '#16713b', label: '缓冲 / 数据' },
+    gpu:    { bg: '#fff4d6', stroke: '#8a5b00', label: 'GPU / 图形库' },
+    hal:    { bg: '#f0e8fb', stroke: '#6b3fa0', label: 'HAL / 接口边界' },
+    remote: { bg: '#e0f2f7', stroke: '#0d6a8a', label: '系统服务进程' },
+    hw:     { bg: '#f4ece4', stroke: '#8a5a2b', label: '硬件 / 内核' },
+  };
+  const FALLBACK_EDGE = {
+    call:   { stroke: '#0b62d0', label: '调用（同线程）',       dash: null },
+    async:  { stroke: '#a8386e', label: '跨线程提交',           dash: '9 5' },
+    binder: { stroke: '#0d6a8a', label: 'Binder IPC（跨进程）', dash: '14 5 3 5' },
+    hal:    { stroke: '#6b3fa0', label: 'HAL / 内核接口调用',   dash: '2 3' },
+    buffer: { stroke: '#16713b', label: 'Buffer 传递',         dash: '7 4' },
+    fence:  { stroke: '#2c6b34', label: 'Fence 同步信号',      dash: '2 4' },
+  };
+
+  const NODE_KINDS = (global.COURSE_NODE_KINDS) || FALLBACK_NODE;
+  const EDGE_KINDS = (global.COURSE_EDGE_KINDS) || FALLBACK_EDGE;
+
+  /* 主引擎把 NODE_KINDS / EDGE_KINDS 挂在 window 上吗？
+     不一定 —— 公开的 API 只有 mount / autoMount / renderSVG 之类。
+     如果拿不到，就用上面的兜底表；两者颜色一致，不会造成困扰。 */
+  function kinds() {
+    const nk = global.COURSE_NODE_KINDS || NODE_KINDS;
+    const ek = global.COURSE_EDGE_KINDS || EDGE_KINDS;
+    return { nk, ek };
+  }
+
+  /* ── 公共工具 ── */
+
+  function markerDefs(fig, ek) {
+    return Object.keys(ek).map(k => `
+      <marker id="ah-${esc(fig.id)}-${k}" viewBox="0 0 12 12" refX="11" refY="6"
+              markerWidth="9" markerHeight="9" orient="auto-start-reverse"
+              markerUnits="strokeWidth">
+        <path d="M1,1 L11,6 L1,11 z" fill="${ek[k].stroke}"/>
+      </marker>`).join('');
+  }
+
+  /* 粗略文本宽度 —— 中文按全宽算，ASCII 按 0.6 字宽算。
+     主引擎用 measureLabel 精确测量（依赖 DOM），这里是估算，
+     用于给状态/生命线标签预留空间。 */
+  function textW(s, fs) {
+    let w = 0;
+    for (const ch of String(s || '')) {
+      w += (ch.charCodeAt(0) > 0x2e80) ? fs : fs * 0.6;
+    }
+    return w;
+  }
+
+
+  /* ── 标签宽度上限 ────────────────────────────────────────────
+     时序图上很容易出现超长标签（一个方法名 + 一句解释）。
+     标签一旦比两个参与者之间的间距还宽，就必然压到
+     下一条生命线 —— 而且避让器救不了：
+     它只能水平偏移有限几个身位，躲不出那条线。
+
+     所以在渲染阶段就把标签截到可用宽度，
+     完整文本放进 <title>，鼠标悬停能看到，
+     节点侧栏里也有完整说明。 */
+  const MAX_LBL_W = 190;
+
+  function fitLabel(text) {
+    const s = String(text == null ? '' : text);
+    if (textW(s, 14) + 16 <= MAX_LBL_W) return { text: s, full: s, cut: false };
+    /* 逐字裁到刚好塞下 */
+    let out = '';
+    for (const ch of s) {
+      if (textW(out + ch + '…', 14) + 16 > MAX_LBL_W) break;
+      out += ch;
+    }
+    return { text: out + '…', full: s, cut: true };
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     时序图
+     ──────────────────────────────────────────────────────────────
+     参与者（participants）横排在顶部，每条生命线垂直向下。
+     消息（messages）按 order 依次画，y 由消息的序号决定。
+
+       {
+         "type": "sequence",
+         "participants": [
+           {"id":"ui", "title":"UI 线程", "sub":"ViewRootImpl", "kind":"thread"},
+           {"id":"rt", "title":"RenderThread", "kind":"thread"}
+         ],
+         "messages": [
+           {"from":"ui", "to":"rt", "label":"syncAndDrawFrame", "kind":"async"},
+           {"from":"rt", "to":"ui", "label":"返回 syncResult", "kind":"call", "note":"同步返回"}
+         ],
+         "selfCalls": [{"id":"ui", "label":"performDraw", "y":120}]
+       }
+     ══════════════════════════════════════════════════════════════ */
+  function renderSequence(fig) {
+    const W = fig.width || 1100;
+    const H = fig.height || 520;
+    const { nk, ek } = kinds();
+    const parts = fig.participants || [];
+    const byId = {};
+    parts.forEach(p => { byId[p.id] = p; });
+
+    const headH = 54;           // 参与者头部高度
+    const top = 96;             // 第一条消息的 y
+    const rowH = fig.rowHeight || 62;
+
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"
+         role="img" aria-label="${esc(fig.title || '时序图')}"
+         class="course-svg" data-fig="${esc(fig.id)}" data-figtype="sequence">
+      <defs>${markerDefs(fig, ek)}</defs>`;
+
+    /* 泳道背景（可选） */
+    (fig.lanes || []).forEach(l => {
+      const label = l[0], x = l[1], y = l[2], w = l[3], h = l[4];
+      s += `<g class="arch-lane">
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12"
+              fill="#f4f6f8" stroke="#a8b2bf" stroke-width="1.2" stroke-dasharray="7 5"/>
+        <text class="arch-lane-title" x="${x + 18}" y="${y + 26}" fill="#2b3542"
+              font-family="var(--font-mono)" font-size="15" font-weight="800"
+              letter-spacing=".05em">${esc(label)}</text>
+      </g>`;
+    });
+
+    /* 参与者生命线 —— 先画，压在消息下面 */
+    parts.forEach(p => {
+      const k = nk[p.kind] || nk.call || FALLBACK_NODE.call;
+      const pw = p.w || Math.max(130, textW(p.title, 15) + 34);
+      const ph = p.h || 44;
+      const px = p.x;
+      /* role/tabindex 只在该节点**确实有说明**时才声明。
+         声明了却点不出东西，等于骗辅助技术 —— 键盘用户 Tab 到这里，
+         以为能看说明，回车却只得到一句「没有单独的说明」。
+         主引擎已经是这个规则，这里三处要统一。 */
+      const pHasDetail = !!(fig.details && fig.details[p.id]);
+      s += `<g class="arch-node${pHasDetail ? '' : ' no-detail'}" data-id="${esc(p.id)}" data-kind="${esc(p.kind || 'call')}"
+             ${pHasDetail ? 'tabindex="0" role="button"' : ''}
+             aria-label="${esc(p.title || p.id)}${pHasDetail ? '，按回车查看详细说明' : '，暂无详细说明'}">
+        <rect class="arch-box" x="${px}" y="20" width="${pw}" height="${ph}" rx="10"
+              fill="${k.bg}" stroke="${k.stroke}" stroke-width="1.8"/>
+        <text x="${px + pw / 2}" y="${20 + (p.sub ? ph / 2 - 4 : ph / 2 + 5)}"
+              text-anchor="middle" fill="#1d2733"
+              font-family="var(--font-body)" font-size="15" font-weight="700">${esc(p.title || p.id)}</text>
+        ${p.sub ? `<text x="${px + pw / 2}" y="${20 + ph / 2 + 15}" text-anchor="middle"
+              fill="#5f6b78" font-family="var(--font-body)" font-size="13">${esc(p.sub)}</text>` : ''}
+      </g>
+      <line class="arch-lifeline" x1="${px + pw / 2}" y1="${20 + ph}" x2="${px + pw / 2}"
+            y2="${H - 24}" stroke="${k.stroke}" stroke-width="1.4" stroke-dasharray="4 5"
+            opacity=".55"/>`;
+    });
+
+    /* 消息 —— 按 order 排序，逐条往下 */
+    const msgs = (fig.messages || []).slice().sort((a, b) =>
+      (a.order || 0) - (b.order || 0));
+    let row = 0;
+
+    msgs.forEach(m => {
+      const a = byId[m.from], b = byId[m.to];
+      if (!a || !b) return;
+      row++;
+      const y = (m.y != null) ? m.y : (top + (row - 1) * rowH);
+      const aw = a.w || Math.max(130, textW(a.title, 15) + 34);
+      const bw = b.w || Math.max(130, textW(b.title, 15) + 34);
+      const x1 = a.x + aw / 2;
+      const x2 = b.x + bw / 2;
+      const kind = ek[m.kind] ? m.kind : 'call';
+      const col = ek[kind].stroke;
+      const dash = ek[kind].dash ? ` stroke-dasharray="${ek[kind].dash}"` : '';
+
+      /* 自调用：画一个小回环 */
+      if (m.from === m.to) {
+        const w = 46, h = 34;
+        s += `<path class="arch-edge" data-from="${esc(m.from)}" data-to="${esc(m.to)}"
+               d="M${x1},${y} h${w} v${h} h${-w}" fill="none" stroke="${col}"
+               stroke-width="2.2"${dash} marker-end="url(#ah-${esc(fig.id)}-${kind})"/>`;
+        /* 自调用标签放在回环的**上方**，与回环错开一行。
+
+           为什么不能放在同一行的右侧：
+           回环从生命线出发，如果标签横向延展，就会压到
+           下一条生命线 —— 而两个参与者之间的间距
+           （290px）常常比一个标签还窄，避让器也躲不开。
+
+           放到回环上方就没有这个问题：那一行是空的，
+           标签横向延展多远都碰不到别人。 */
+        s += labelChip(fig, m.label, x1 + w + 14, y - 14, kind, 'above');
+        return;
+      }
+
+      const dir = x2 > x1 ? 1 : -1;
+      s += `<path class="arch-edge" data-from="${esc(m.from)}" data-to="${esc(m.to)}"
+             d="M${x1},${y} L${x2},${y}" fill="none" stroke="${col}"
+             stroke-width="2.2"${dash} marker-end="url(#ah-${esc(fig.id)}-${kind})"/>`;
+
+      /* 消息标签：放在箭头上方，靠**起点一侧**而不是正中央。
+
+         正中央的问题：两个参与者挨得近时，标签宽到会横跨
+         两条生命线 —— 视觉上像是"从生命线里长出来"。
+         靠起点一侧放，标签就落在源参与者的正上方，
+         宽度再大也不会跨到别的生命线。
+
+         （碰撞审计能抓到这种压线，但避让器挪不动：
+         生命线是全高竖条，标签只能水平躲，而间距不够。
+         所以要在渲染阶段就摆对，不是指望事后修。） */
+      const lb = fitLabel(m.label);
+      const lw = textW(lb.text, 14) + 16;
+      /* 起点再往里挪 10px，避开生命线本身那条竖线 */
+      const lx = dir > 0 ? x1 + 10 : x2 - lw - 10;
+      const ly = y - 26;
+      s += `<g class="arch-elabel">
+        <rect x="${lx}" y="${ly}" width="${lw}" height="24" rx="5"
+              fill="#ffffff" stroke="${col}" stroke-width="1"/>
+        <text x="${lx + lw / 2}" y="${ly + 16.5}" text-anchor="middle" fill="#1d2733"
+              font-family="var(--font-body)" font-size="14">${esc(lb.text)}</text>
+        ${lb.cut ? `<title>${esc(lb.full)}</title>` : ''}
+      </g>`;
+    });
+
+    s += `</svg>`;
+    return s;
+  }
+
+  /* 消息标签（自调用用）
+     mode='above'：标签底边贴 y（放在回环上方）
+     mode='below'：标签顶边贴 y（放在回环下方） */
+  function labelChip(fig, label, x, y, kind, mode) {
+    if (!label) return '';
+    const lb = fitLabel(label);
+    const lw = textW(lb.text, 14) + 16;
+    const col = (EDGE_KINDS[kind] || FALLBACK_EDGE.call).stroke;
+    const top = mode === 'above' ? y - 26 : y - 12;
+    return `<g class="arch-elabel">
+      <rect x="${x}" y="${top}" width="${lw}" height="24" rx="5"
+            fill="#ffffff" stroke="${col}" stroke-width="1"/>
+      <text x="${x + lw / 2}" y="${top + 16.5}" text-anchor="middle" fill="#1d2733"
+            font-family="var(--font-body)" font-size="14">${esc(lb.text)}</text>
+      ${lb.cut ? `<title>${esc(lb.full)}</title>` : ''}
+    </g>`;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     状态流转图
+     ──────────────────────────────────────────────────────────────
+       {
+         "type": "state",
+         "states": [
+           {"id":"free", "x":40, "y":60, "w":150, "h":54, "title":"空闲",
+            "kind":"buffer", "sub":"slot 未被占用", "initial":true},
+           {"id":"owned", "x":40, "y":180, "w":150, "h":54, "title":"生产者持有"}
+         ],
+         "transitions": [
+           {"from":"free", "to":"owned", "label":"dequeueBuffer", "kind":"call",
+            "guard":"有空闲 slot"}
+         ]
+       }
+     ══════════════════════════════════════════════════════════════ */
+  function renderState(fig) {
+    const W = fig.width || 1100;
+    const H = fig.height || 520;
+    const { nk, ek } = kinds();
+    const byId = {};
+    (fig.states || []).forEach(n => { byId[n.id] = n; });
+
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"
+         role="img" aria-label="${esc(fig.title || '状态流转图')}"
+         class="course-svg" data-fig="${esc(fig.id)}" data-figtype="state">
+      <defs>${markerDefs(fig, ek)}</defs>`;
+
+    (fig.lanes || []).forEach(l => {
+      const label = l[0], x = l[1], y = l[2], w = l[3], h = l[4];
+      s += `<g class="arch-lane">
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12"
+              fill="#f4f6f8" stroke="#a8b2bf" stroke-width="1.2" stroke-dasharray="7 5"/>
+        <text class="arch-lane-title" x="${x + 18}" y="${y + 26}" fill="#2b3542"
+              font-family="var(--font-mono)" font-size="15" font-weight="800"
+              letter-spacing=".05em">${esc(label)}</text>
+      </g>`;
+    });
+
+    /* 迁移箭头 —— 先画，压在节点下
+
+       路由规则：正交折线，起点和终点都在**状态框的边上**，
+       不用贝塞尔曲线糊过去。
+
+       之前用贝塞尔连两个框，结果是：起点选在框的左边缘
+       （而框在右边），线看起来"从框里长出来"；终点同理。
+       视觉模型的批评抓得很准：箭头端点不明确，读者无法追踪
+       哪条箭头连哪两个状态。
+
+       碰撞审计抓不到这类缺陷 —— 它只查「标签 vs 框」，
+       不查「箭头是否真的连到了框」。这是另一类问题：
+       **语义错位，不是重叠。** */
+    (fig.transitions || []).forEach(tr => {
+      const a = byId[tr.from], b = byId[tr.to];
+      if (!a || !b) return;
+      const kind = ek[tr.kind] ? tr.kind : 'call';
+      const col = ek[kind].stroke;
+      const dash = ek[kind].dash ? ` stroke-dasharray="${ek[kind].dash}"` : '';
+
+      const aw = a.w || 150, bw = b.w || 150;
+      const ah = a.h || 54, bh = b.h || 54;
+      const acx = a.x + aw / 2, acy = a.y + ah / 2;
+      const bcx = b.x + bw / 2, bcy = b.y + bh / 2;
+      const dx = bcx - acx, dy = bcy - acy;
+
+      let x1, y1, x2, y2, d, midX, midY;
+
+      if (Math.abs(dy) < 8) {
+        /* 同一行：从右框的右边缘出，走上方折线，进左框的左边缘。
+           —— 反向迁移（从左到右）走下方，避免两条线重叠。 */
+        const goRight = dx > 0;
+        const lane = 34;   /* 折线的抬升量 */
+        if (goRight) {
+          x1 = a.x + aw; y1 = acy;
+          x2 = b.x;      y2 = bcy;
+          const upY = Math.min(a.y, b.y) - lane;
+          d = `M${x1},${y1} L${x1 + 26},${y1} L${x1 + 26},${upY} L${x2 - 26},${upY} L${x2 - 26},${y2} L${x2},${y2}`;
+          midX = (x1 + x2) / 2; midY = upY;
+        } else {
+          x1 = a.x;      y1 = acy;
+          x2 = b.x + bw; y2 = bcy;
+          const dnY = Math.max(a.y + ah, b.y + bh) + lane;
+          d = `M${x1},${y1} L${x1 - 26},${y1} L${x1 - 26},${dnY} L${x2 + 26},${dnY} L${x2 + 26},${y2} L${x2},${y2}`;
+          midX = (x1 + x2) / 2; midY = dnY;
+        }
+      } else if (Math.abs(dx) < 8) {
+        /* 同一列：垂直连接。 */
+        const goDown = dy > 0;
+        x1 = acx; y1 = goDown ? a.y + ah : a.y;
+        x2 = bcx; y2 = goDown ? b.y : b.y + bh;
+        d = `M${x1},${y1} L${x2},${y2}`;
+        midX = acx; midY = (y1 + y2) / 2;
+      } else {
+        /* 斜向：正交折线。水平段贴着源框的边，垂直段在中列，
+           再水平进入目标框的边。 */
+        const goRight = dx > 0;
+        const goDown = dy > 0;
+        const outX = goRight ? a.x + aw : a.x;
+        const inX = goRight ? b.x : b.x + bw;
+        const colX = (outX + inX) / 2;
+        x1 = outX; y1 = acy;
+        x2 = inX;  y2 = bcy;
+        d = `M${x1},${y1} L${colX},${y1} L${colX},${y2} L${x2},${y2}`;
+        midX = colX; midY = (y1 + y2) / 2;
+      }
+
+      s += `<path class="arch-edge" data-from="${esc(tr.from)}" data-to="${esc(tr.to)}"
+             d="${d}" fill="none" stroke="${col}" stroke-width="2.2"${dash}
+             marker-end="url(#ah-${esc(fig.id)}-${kind})"/>`;
+
+      /* 标签：动作名贴着箭头中段，守卫条件另起一行小字。
+         之前把两者塞进一个长标签框，既挡住箭头路径，
+         又让标签宽度和别的标签完全不在一个节奏上。 */
+      if (tr.label) {
+        const lw = textW(tr.label, 14) + 16;
+        const lx = midX - lw / 2;
+        const ly = midY - (tr.guard ? 40 : 28);
+        s += `<g class="arch-elabel">
+          <rect x="${lx}" y="${ly}" width="${lw}" height="24" rx="5"
+                fill="#ffffff" stroke="${col}" stroke-width="1"/>
+          <text x="${lx + lw / 2}" y="${ly + 16.5}" text-anchor="middle" fill="#1d2733"
+                font-family="var(--font-body)" font-size="14">${esc(tr.label)}</text>
+        </g>`;
+      }
+      if (tr.guard) {
+        const gw = textW(tr.guard, 12.5) + 10;
+        const gx = midX - gw / 2;
+        const gy = midY - 13;
+        s += `<g class="arch-elabel">
+          <rect x="${gx}" y="${gy}" width="${gw}" height="19" rx="4"
+                fill="#f7f9fb" stroke="${col}" stroke-width=".8" stroke-dasharray="3 2"/>
+          <text x="${gx + gw / 2}" y="${gy + 13.5}" text-anchor="middle" fill="#5a6673"
+                font-family="var(--font-body)" font-size="12.5">${esc(tr.guard)}</text>
+        </g>`;
+      }
+    });
+
+    /* 图例 —— 线的颜色/线型是有含义的，不解释就等于没画。
+
+       这张图里蓝色实线是普通调用、虚线是缓冲区交接、点线是 fence、
+       另一种颜色是跨进程接口。四种线型同时出现，
+       读者不知道颜色代表什么，就只能把它们当成装饰。
+
+       教训：**编码了信息但没给解码表，读者拿到的就是噪声。**
+       凡是「同一种视觉属性承载了语义」的地方，都必须有图例。 */
+    if (fig.legend && fig.legend.length) {
+      const ly = fig.legendY || (H - 34);
+      s += `<g class="arch-legend">`;
+      let lx = fig.legendX || 40;
+      fig.legend.forEach(item => {
+        const k = ek[item.kind] || ek.call;
+        const dash = k.dash ? ` stroke-dasharray="${k.dash}"` : '';
+        /* 线段要够长、够粗 —— 图例的作用就是让读者
+           一眼分辨「实线 / 长虚线 / 点线 / 点划线」。
+           线段只有 30px 时，缩到页面实际尺寸后
+           虚实差别基本看不出来，图例就成了摆设。 */
+        const LW = 46;
+        s += `<g>
+          <line x1="${lx}" y1="${ly}" x2="${lx + LW}" y2="${ly}"
+                stroke="${k.stroke}" stroke-width="3"${dash}/>
+          <path d="M${lx + LW},${ly} l-7,-4.6 l0,9.2 z" fill="${k.stroke}"/>
+          <text x="${lx + LW + 12}" y="${ly + 5}" fill="#4d5765"
+                font-family="var(--font-body)" font-size="14">${esc(item.label)}</text>
+        </g>`;
+        lx += LW + 12 + textW(item.label, 14) + 40;
+      });
+      s += `</g>`;
+    }
+
+    /* 状态节点 */
+    (fig.states || []).forEach(n => {
+      const k = nk[n.kind] || nk.call || FALLBACK_NODE.call;
+
+      /* flag：不是一个状态，是叠加在状态之上的标志。
+         它必须**看起来就不像**平级方框 ——
+         虚线边框 + 斜纹底 + 比状态框小的字号。
+         之前 SHARED 和 FREE 并排画成同样大小的框，
+         读者第一眼就是「五个状态」，
+         而图注和正文都写着「四态 + 一个叠加标志」——
+         图形和文字打架，正好是这节课要澄清的那件事。
+
+         这类问题的教训：**文字说对了，图画错了，一样是错的。**
+         读者看图比读文字快。 */
+      if (n.kind === 'flag') {
+        const fw = n.w || 340, fh = n.h || 46;
+        const fHasDetail = !!(fig.details && fig.details[n.id]);
+        s += `<g class="arch-node arch-flag${fHasDetail ? '' : ' no-detail'}" data-id="${esc(n.id)}" data-kind="flag"
+             ${fHasDetail ? 'tabindex="0" role="button"' : ''}
+             aria-label="${esc(n.title || n.id)}${fHasDetail ? '，按回车查看详细说明' : '，暂无详细说明'}">
+          <defs>
+            <pattern id="hatch-${esc(n.id)}" width="9" height="9" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+              <rect width="9" height="9" fill="#fffdf6"/>
+              <line x1="0" y1="0" x2="0" y2="9" stroke="#e8cf94" stroke-width="1.6"/>
+            </pattern>
+          </defs>
+          <rect class="arch-box" x="${n.x}" y="${n.y}" width="${fw}" height="${fh}" rx="8"
+                fill="url(#hatch-${esc(n.id)})" stroke="#c9a253" stroke-width="1.4" stroke-dasharray="6 4"/>
+          <text x="${n.x + fw / 2}" y="${n.y + (n.sub ? fh / 2 - 4 : fh / 2 + 5)}"
+                text-anchor="middle" fill="#8a5a00"
+                font-family="var(--font-mono)" font-size="13.5" font-weight="700"
+                letter-spacing=".03em">${esc(n.title || n.id)}</text>
+          ${n.sub ? `<text x="${n.x + fw / 2}" y="${n.y + fh / 2 + 15}" text-anchor="middle"
+                fill="#9a8040" font-family="var(--font-body)" font-size="12">${esc(n.sub)}</text>` : ''}
+        </g>`;
+        return;
+      }
+
+      const isPill = (k.shape === 'pill');
+      const rx = isPill ? n.h / 2 : 10;
+      const need = textW(n.title || n.id, 16) + 26;
+      const w = Math.max(n.w || 150, need);
+      const hasDetail = !!(fig.details && fig.details[n.id]);
+      s += `<g class="arch-node${hasDetail ? '' : ' no-detail'}" data-id="${esc(n.id)}" data-kind="${esc(n.kind || 'call')}"
+             ${hasDetail ? 'tabindex="0" role="button"' : ''}
+             aria-label="${esc(n.title || n.id)}${hasDetail ? '，按回车查看详细说明' : ''}">
+        <rect class="arch-box" x="${n.x}" y="${n.y}" width="${w}" height="${n.h || 54}" rx="${rx}"
+              fill="${k.bg}" stroke="${k.stroke}" stroke-width="1.8"/>
+        <text x="${n.x + w / 2}" y="${n.y + (n.sub ? (n.h || 54) / 2 - 4 : (n.h || 54) / 2 + 5)}"
+              text-anchor="middle" fill="#1d2733"
+              font-family="var(--font-body)" font-size="16" font-weight="700">${esc(n.title || n.id)}</text>
+        ${n.sub ? `<text x="${n.x + w / 2}" y="${n.y + (n.h || 54) / 2 + 16}" text-anchor="middle"
+              fill="#5f6b78" font-family="var(--font-body)" font-size="13.5">${esc(n.sub)}</text>` : ''}
+      </g>`;
+      /* 初始状态标记 */
+      if (n.initial) {
+        s += `<circle class="arch-initial" cx="${n.x - 22}" cy="${n.y + (n.h || 54) / 2}" r="7"
+               fill="none" stroke="${k.stroke}" stroke-width="2"/>`;
+      }
+    });
+
+    s += `</svg>`;
+    return s;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     对比图 —— 两条路径并列
+     ──────────────────────────────────────────────────────────────
+       {
+         "type": "compare",
+         "branches": [
+           {"id":"gles", "title":"GLES 路径", "sub":"OpenGL ES 2.0",
+            "nodes":[{"id":"g1","title":"eglMakeCurrent","kind":"call"}],
+            "color":"#0b62d0"},
+           {"id":"vk", "title":"Vulkan 路径", "nodes":[...], "color":"#8a5b00"}
+         ],
+         "shared": [{"id":"s1","title":"dequeueBuffer","kind":"buffer"}]
+       }
+     ══════════════════════════════════════════════════════════════ */
+  function renderCompare(fig) {
+    const W = fig.width || 1100;
+    const H = fig.height || 520;
+    const { nk, ek } = kinds();
+    const branches = fig.branches || [];
+
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"
+         role="img" aria-label="${esc(fig.title || '对比图')}"
+         class="course-svg" data-fig="${esc(fig.id)}" data-figtype="compare">
+      <defs>${markerDefs(fig, ek)}</defs>`;
+
+    /* 分支泳道 */
+    branches.forEach(b => {
+      const x = b.x, w = b.w || 400;
+      const col = b.color || '#0b62d0';
+      /* 分支标题本身可以带 details（比如「EGL 路径：App 不碰 queueBuffer」
+         这段说明挂的是分支 id，不是某个节点 id）。
+         所以标题要渲染成可点击元素 —— 否则那段精心写就的说明
+         在页面上永远打不开，是死内容。 */
+      const bHasDetail = !!(fig.details && fig.details[b.id]);
+      s += `<g class="arch-lane">
+        <rect x="${x}" y="16" width="${w}" height="${H - 44}" rx="12"
+              fill="#f4f6f8" stroke="${col}" stroke-width="1.4" stroke-dasharray="7 5"/>
+        <text class="arch-lane-title${bHasDetail ? ' arch-node' : ''}"
+              ${bHasDetail ? `data-id="${esc(b.id)}" tabindex="0" role="button"
+               aria-label="${esc(b.title || b.id)}，按回车查看详细说明"` : ''}
+              x="${x + 18}" y="${42}" fill="${col}"
+              font-family="var(--font-mono)" font-size="15" font-weight="800"
+              letter-spacing=".05em">${esc(b.title || '')}</text>
+        ${b.sub ? `<text x="${x + 18}" y="${62}" fill="#5f6b78"
+              font-family="var(--font-body)" font-size="13">${esc(b.sub)}</text>` : ''}
+      </g>`;
+    });
+
+    /* 分支内的节点与连线 */
+    branches.forEach(b => {
+      const byId = {};
+      (b.nodes || []).forEach(n => { byId[n.id] = n; });
+
+      (b.edges || []).forEach(e => {
+        const a = byId[e.from], c = byId[e.to];
+        if (!a || !c) return;
+        const kind = ek[e.kind] ? e.kind : 'call';
+        const col = ek[kind].stroke;
+        const dash = ek[kind].dash ? ` stroke-dasharray="${ek[kind].dash}"` : '';
+        const x1 = a.x + a.w / 2, y1 = a.y + a.h;
+        const x2 = c.x + c.w / 2, y2 = c.y;
+        const midY = (y1 + y2) / 2;
+        s += `<path class="arch-edge" data-from="${esc(e.from)}" data-to="${esc(e.to)}"
+               d="M${x1},${y1} L${x1},${midY} L${x2},${midY} L${x2},${y2}"
+               fill="none" stroke="${col}" stroke-width="2.2"${dash}
+               marker-end="url(#ah-${esc(fig.id)}-${kind})"/>`;
+        if (e.label) {
+          const lw = textW(e.label, 14) + 16;
+          const lx = (x1 + x2) / 2 - lw / 2, ly = midY - 30;
+          s += `<g class="arch-elabel">
+            <rect x="${lx}" y="${ly}" width="${lw}" height="24" rx="5"
+                  fill="#ffffff" stroke="${col}" stroke-width="1"/>
+            <text x="${lx + lw / 2}" y="${ly + 16.5}" text-anchor="middle" fill="#1d2733"
+                  font-family="var(--font-body)" font-size="14">${esc(e.label)}</text>
+          </g>`;
+        }
+      });
+
+      (b.nodes || []).forEach(n => {
+        const k = nk[n.kind] || nk.call || FALLBACK_NODE.call;
+        const need = textW(n.title || n.id, 16) + 26;
+        const w = Math.max(n.w || 160, need);
+        const nHasDetail = !!(fig.details && fig.details[n.id]);
+        s += `<g class="arch-node${nHasDetail ? '' : ' no-detail'}" data-id="${esc(n.id)}" data-kind="${esc(n.kind || 'call')}"
+               ${nHasDetail ? 'tabindex="0" role="button"' : ''}
+               aria-label="${esc(n.title || n.id)}${nHasDetail ? '，按回车查看详细说明' : '，暂无详细说明'}">
+          <rect class="arch-box" x="${n.x}" y="${n.y}" width="${w}" height="${n.h || 54}" rx="10"
+                fill="${k.bg}" stroke="${k.stroke}" stroke-width="1.8"/>
+          <text x="${n.x + w / 2}" y="${n.y + (n.sub ? 23 : 32)}" text-anchor="middle"
+                fill="#1d2733" font-family="var(--font-body)" font-size="16"
+                font-weight="700">${esc(n.title || n.id)}</text>
+          ${n.sub ? `<text x="${n.x + w / 2}" y="${n.y + 43}" text-anchor="middle"
+                fill="#5f6b78" font-family="var(--font-body)" font-size="13">${esc(n.sub)}</text>` : ''}
+        </g>`;
+      });
+    });
+
+    s += `</svg>`;
+    return s;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     分派
+     ══════════════════════════════════════════════════════════════ */
+  const RENDERERS = {
+    sequence: renderSequence,
+    state: renderState,
+    compare: renderCompare,
+  };
+
+  function render(fig) {
+    const fn = RENDERERS[fig.type];
+    if (!fn) return null;
+    return fn(fig);
+  }
+
+  /* 主引擎的 mount 会调 renderSVG —— 新图种走自己的入口。
+     交互（点击开侧栏、悬停高亮、审计）复用主引擎，
+     所以这里只负责「把 SVG 塞进去」，其余交给主引擎。 */
+  global.CourseFigTypes = global.CourseFigTypes || {};
+  Object.keys(RENDERERS).forEach(k => { global.CourseFigTypes[k] = RENDERERS[k]; });
+
+  global.CourseFigRender = render;
+
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+(function () {
+  var raw = document.getElementById('course-figures').textContent;
+  var figs = {};
+  (JSON.parse(raw) || []).forEach(function (f) { figs[f.id] = f; });
+  /* the engine's autoMount reads window.COURSE_FIGURES */
+  window.COURSE_FIGURES = figs;
+  if (window.CourseDiagram && window.CourseDiagram.autoMount) {
+    window.CourseDiagram.autoMount(document);
+  }
+})();
+</script>
+</body>
+</html>
