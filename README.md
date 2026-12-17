@@ -21,7 +21,7 @@
 | | |
 |---|---|
 | 总纲页 | [`courses/index.html`](courses/index.html) —— 模块树 + 概念索引（34 词条）+ 进度清单 |
-| 已发布模块 | M1–M9，共 105 章；每模块一页，章为页内锚点，如 `courses/m09-surfaceflinger/index.html#m09-c07` |
+| 已发布模块 | M1–M15，共 165 章；每模块一页，章为页内锚点，如 `courses/m09-surfaceflinger/index.html#m09-c07` |
 | 每章结构 | 结论 / 为什么 / 调用链 / 数据结构 / 三段式误解 / 动手观测，全部锚点按 `文件:行号` 对 `android-16.0.0_r1` 校验 |
 | 构建 | 私有工作区构建并过门禁后，把发布件推到本仓库 `courses/`（本仓库只放发布件） |
 
