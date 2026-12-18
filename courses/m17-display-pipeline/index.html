@@ -1,0 +1,3233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Display Pipeline 与可变刷新</title>
+<style>
+/* ============================================================
+   Course Deck · 统一视觉规范
+   register: instrument（浅色、可读性优先）
+   ------------------------------------------------------------
+   这套 token 是「课程阅读」场景的定制：
+   - 浅色系，长时间阅读不刺眼
+   - 正文 18px（比常规大 2 号），行高 1.75
+   - 一个强调色，只用在必须看的地方
+   - 所有间距来自同一套 scale
+   ============================================================ */
+
+:root {
+  /* ── 表面 ── */
+  --bg:        #f7f8fa;
+  --bg-1:      #ffffff;
+  --bg-2:      #f0f2f5;
+  --bg-3:      #e4e8ed;
+  --surface:   #ffffff;
+  --surface-2: #f4f6f8;
+
+  /* ── 文字 ── */
+  --text:      #14181f;
+  --text-dim:  #4d5765;
+  --text-mute: #7b8694;
+
+  /* ── 强调（单一）── */
+  --accent:      #0b62d0;
+  --accent-dim:  #084a9e;
+  --accent-soft: #e4effc;
+  --accent-ink:  #ffffff;
+
+  /* ── 语义色（只用于状态）── */
+  --ok:   #16713b;   --ok-soft:   #e3f5e9;
+  --warn: #8a5b00;   --warn-soft: #fff4d6;
+  --risk: #b42318;   --risk-soft: #fde8e6;
+  --info: #0d6a8a;   --info-soft: #e0f2f7;
+
+  /* ── 边框 ── */
+  --border:       #dde2e8;
+  --border-bright:#a8b2bf;
+
+  /* ── 字体 ── */
+  --font-body: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC",
+               "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", Consolas, "SF Mono", "JetBrains Mono", monospace;
+  --font-head: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+
+  /* ── 字号（比常规大 2 号）── */
+  --t-hero:   40px;
+  --t-h1:     30px;
+  --t-h2:     24px;
+  --t-h3:     20px;
+  --t-body:   18px;      /* 正文 */
+  --t-lead:   20px;
+  --t-small:  15px;
+  --t-label:  13px;
+  --t-tiny:   12px;
+
+  /* ── 行高 ── */
+  --lh-body:  1.75;
+  --lh-tight: 1.35;
+
+  /* ── 间距 scale ── */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px;
+
+  /* ── 圆角（只用两级）── */
+  --r-1: 6px;    /* chip / button / inline */
+  --r-2: 10px;   /* frame / panel / card */
+
+  /* ── 阴影 ── */
+  --lift: 0 1px 2px rgba(16,24,40,.05), 0 4px 14px rgba(16,24,40,.06);
+  --lift-strong: 0 8px 30px rgba(16,24,40,.14);
+
+  /* ── 动效 ── */
+  --fast: 120ms;
+  --med:  240ms;
+  --slow: 520ms;
+  --ease: cubic-bezier(.2,.7,.3,1);
+}
+
+/* ── 架构图专用：按语义分类的节点配色 ── */
+:root {
+  --n-proc:    { --n-bg: #eef2f7; --n-st: #8a97a8; };  /* 进程 / 容器 */
+  --n-call:    { --n-bg: #e4effc; --n-st: #0b62d0; };  /* 调用 / 函数 */
+  --n-thread:  { --n-bg: #fbeaf3; --n-st: #a8386e; };  /* 线程 */
+  --n-buffer:  { --n-bg: #e3f5e9; --n-st: #16713b; };  /* 缓冲 / 数据 */
+  --n-gpu:     { --n-bg: #fff4d6; --n-st: #8a5b00; };  /* GPU / 硬件 */
+  --n-remote:  { --n-bg: #e0f2f7; --n-st: #0d6a8a; };  /* 跨进程 */
+}
+
+/* ============================================================
+   基础排版
+   ============================================================ */
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-head);
+  font-weight: 700;
+  line-height: var(--lh-tight);
+  margin: 0;
+  letter-spacing: -.01em;
+}
+h1 { font-size: var(--t-h1); }
+h2 { font-size: var(--t-h2); }
+h3 { font-size: var(--t-h3); }
+
+p { margin: 0 0 var(--s-4); }
+
+a { color: var(--accent); text-underline-offset: 3px; }
+
+code, pre, .mono { font-family: var(--font-mono); }
+
+code {
+  font-size: 0.92em;
+  background: var(--bg-2);
+  padding: 2px 6px;
+  border-radius: var(--r-1);
+  overflow-wrap: anywhere;
+}
+
+pre {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-4);
+  overflow-x: auto;
+  font-size: var(--t-small);
+  line-height: 1.6;
+  margin: 0 0 var(--s-4);
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+
+ul, ol { margin: 0 0 var(--s-4); padding-left: 1.4em; }
+li { margin-bottom: var(--s-2); }
+
+strong { font-weight: 700; }
+
+/* ============================================================
+   页面骨架
+   ============================================================ */
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s-8) var(--s-6) var(--s-9);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 var(--s-2);
+}
+
+.lead {
+  font-size: var(--t-lead);
+  line-height: 1.6;
+  color: var(--text-dim);
+  max-width: 68ch;
+  margin: var(--s-3) 0 0;
+}
+
+section { margin-top: var(--s-8); }
+
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+  padding-bottom: var(--s-2);
+  border-bottom: 1px solid var(--border);
+}
+.sec-head h2 { margin: 0; }
+.sec-head .ve-label,
+.sec-label {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  color: var(--text-mute);
+  white-space: nowrap;
+}
+
+/* 字距只对拉丁字母有意义。
+   中文标签加了 letter-spacing 会出现人为的缝隙（「全 局」），
+   uppercase 对中文也是空操作 —— 所以只在纯 ASCII 时才启用。 */
+.sec-head .ve-label:only-child,
+.sec-label:only-child {
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.sec-label[data-ascii],
+.sec-head .ve-label[data-ascii] {
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   卡片 / 面板
+   ============================================================ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-5);
+}
+.card + .card { margin-top: var(--s-4); }
+
+.card-title {
+  font-size: var(--t-h3);
+  font-weight: 700;
+  margin-bottom: var(--s-2);
+}
+
+.grid {
+  display: grid;
+  gap: var(--s-4);
+}
+.grid.cols-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.grid.cols-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+/* ============================================================
+   架构图
+   ============================================================ */
+.arch-figure {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-5);
+  margin: 0 0 var(--s-5);
+}
+
+.arch-figure svg { width: 100%; height: auto; display: block; }
+
+.arch-caption {
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px dashed var(--border);
+  color: var(--text-dim);
+  font-size: var(--t-small);
+}
+
+/* 节点 */
+.arch-node { cursor: pointer; }
+.arch-node .arch-box { transition: stroke-width var(--fast) var(--ease); }
+.arch-node:hover .arch-box,
+.arch-node:focus-visible .arch-box,
+.arch-node.hot .arch-box {
+  stroke-width: 2.6;
+}
+.arch-node:focus { outline: none; }
+.arch-node:focus-visible .arch-box { stroke-dasharray: 5 3; }
+.arch-node.dim { opacity: .3; }
+
+/* 连线 */
+.arch-edge { transition: opacity var(--fast) var(--ease); }
+.arch-edge.dim { opacity: .14; }
+.arch-edge.hot { stroke-width: 3; }
+
+/* 标签 */
+.arch-elabel text { user-select: none; }
+
+/* 图例 */
+.arch-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px dashed var(--border);
+  font-size: var(--t-small);
+  color: var(--text-dim);
+}
+.arch-legend .item { display: inline-flex; align-items: center; gap: var(--s-2); }
+.arch-legend .swatch {
+  width: 26px; height: 0; border-top-width: 2.5px; border-top-style: solid;
+  display: inline-block;
+}
+.arch-legend .swatch.box {
+  width: 18px; height: 14px; border: 1.6px solid; border-radius: 4px;
+  border-top-width: 1.6px;
+}
+.arch-legend .swatch.dash { border-top-style: dashed; }
+
+/* ============================================================
+   交互详情侧栏
+   ============================================================ */
+.detail-panel {
+  position: fixed;
+  top: 0; right: 0;
+  width: min(460px, 92vw);
+  height: 100vh;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: var(--lift-strong);
+  transform: translateX(102%);
+  transition: transform var(--med) var(--ease);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+}
+.detail-panel.open { transform: translateX(0); }
+
+.detail-panel header {
+  padding: var(--s-5) var(--s-5) var(--s-3);
+  border-bottom: 1px solid var(--border);
+}
+.detail-panel .dp-title { font-size: var(--t-h3); font-weight: 700; }
+.detail-panel .dp-sub {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--text-mute);
+  margin-top: var(--s-1);
+}
+.detail-panel .dp-body { padding: var(--s-5); overflow-y: auto; flex: 1; }
+.detail-panel .dp-close {
+  position: absolute; top: var(--s-4); right: var(--s-4);
+  width: 32px; height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  font-size: 18px; line-height: 1;
+  cursor: pointer; color: var(--text-dim);
+}
+.detail-panel .dp-close:hover { background: var(--bg-2); }
+
+.dp-field { margin-bottom: var(--s-4); }
+.dp-field dt {
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: var(--s-1);
+}
+.dp-field dd { margin: 0; color: var(--text); }
+
+/* 遮罩 */
+.scrim {
+  position: fixed; inset: 0;
+  background: rgba(16,24,40,.32);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--med) var(--ease);
+  z-index: 80;
+}
+.scrim.open { opacity: 1; pointer-events: auto; }
+
+/* ============================================================
+   工具条
+   ============================================================ */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-5);
+  background: rgba(247,248,250,.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.toolbar .brand {
+  font-weight: 700;
+  font-size: var(--t-h3);
+  margin-right: auto;
+  display: flex; align-items: center; gap: var(--s-2);
+}
+.toolbar .brand .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent);
+}
+
+.btn {
+  font-family: var(--font-body);
+  font-size: var(--t-small);
+  font-weight: 600;
+  padding: 6px 14px;
+  border: 1px solid var(--border-bright);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease);
+}
+.btn:hover { background: var(--bg-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-dim); }
+
+/* ============================================================
+   源码引用块
+   ============================================================ */
+.src-ref {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--text-dim);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r-1);
+  padding: var(--s-2) var(--s-3);
+  display: inline-block;
+  margin: var(--s-1) 0;
+  overflow-wrap: anywhere;
+}
+.src-ref a { text-decoration: underline; text-underline-offset: 2px; }
+.src-ref a:hover { color: var(--accent-2, var(--accent)); }
+
+/* 伪代码 */
+.pseudo {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  overflow: hidden;
+  margin-bottom: var(--s-4);
+}
+.pseudo header {
+  padding: var(--s-2) var(--s-4);
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  color: var(--text-dim);
+  display: flex; justify-content: space-between; gap: var(--s-3);
+}
+.pseudo pre { border: 0; border-radius: 0; margin: 0; background: var(--surface-2); }
+
+/* ============================================================
+   提示条 / 强调框
+   ============================================================ */
+.callout {
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--s-4) var(--s-5);
+  background: var(--surface);
+  margin-bottom: var(--s-4);
+}
+.callout .callout-title {
+  font-weight: 700;
+  font-size: var(--t-h3);
+  margin-bottom: var(--s-2);
+  display: flex; align-items: center; gap: var(--s-2);
+}
+.callout.key     { background: var(--accent-soft); border-color: #bcd9f7; }
+.callout.warn    { background: var(--warn-soft);   border-color: #f0d999; }
+.callout.risk    { background: var(--risk-soft);   border-color: #f4c2bd; }
+.callout.ok      { background: var(--ok-soft);     border-color: #b6dfc5; }
+
+.chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--t-label);
+  padding: 2px 8px;
+  border-radius: var(--r-1);
+  background: var(--bg-2);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+}
+.chip.call   { background: var(--accent-soft); color: var(--accent-dim); border-color: #bcd9f7; }
+.chip.thread { background: #fbeaf3; color: #8e2f5c; border-color: #f0c4da; }
+.chip.buffer { background: var(--ok-soft); color: #125c31; border-color: #b6dfc5; }
+.chip.gpu    { background: var(--warn-soft); color: #6b4700; border-color: #f0d999; }
+.chip.remote { background: var(--info-soft); color: #0a546e; border-color: #b8dde9; }
+
+/* ============================================================
+   表格
+   ============================================================ */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+  margin-bottom: var(--s-4);
+}
+th, td {
+  text-align: left;
+  padding: var(--s-3);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th { font-weight: 700; color: var(--text-dim); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   打印 / PDF 导出
+   ============================================================ */
+/* ============================================================
+   打印 / PDF 导出
+   ------------------------------------------------------------
+   目标：导出后仍是一份可读的讲义，而不是一张缩小的网页截图。
+   - 横向 A4，让宽图有足够宽度
+   - 图和它的标题、图注锁在同一页
+   - 去掉装饰性的抬升阴影与粘性工具条
+   ============================================================ */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm 10mm;
+  }
+
+  html, body {
+    background: #fff !important;
+    font-size: 11pt;
+  }
+
+  .toolbar, .detail-panel, .scrim, .no-print { display: none !important; }
+
+  .page { max-width: none; padding: 0; margin: 0; }
+
+  header { margin-bottom: 6mm; }
+  h1 { font-size: 22pt; }
+  h2 { font-size: 15pt; }
+  .lead { font-size: 12pt; }
+  p, li { font-size: 11pt; line-height: 1.55; }
+
+  section { margin-top: 6mm; break-inside: avoid; page-break-inside: avoid; }
+
+  .arch-figure, .card, .callout, .pseudo, .table-wrap {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* 图不被压扁 */
+  .course-svg { max-height: 150mm; }
+  .arch-figure { padding: 4mm; box-shadow: none; }
+  .card { box-shadow: none; padding: 4mm; }
+
+  /* 打印时把辅助文字和浅色线加粗加深 ——
+     屏幕上 13px/浅灰够用，印在 A4 上会吃力 */
+  .arch-node .arch-sub { font-size: 13.5px; fill: #3b4654; }
+  .arch-node .arch-title { font-size: 15.5px; }
+  .arch-edge-label { font-size: 13px; fill: #2c3542; }
+  .arch-legend { font-size: 12px; }
+  .arch-legend .lg-title { font-size: 12.5px; fill: #3b4654; }
+  .arch-lane-title { font-size: 13.5px; fill: #46505e; }
+  .arch-stepno text { font-size: 13px; }
+
+  /* 浅色连线在纸上容易丢 */
+  .arch-edge[data-kind="fence"],
+  .arch-edge[data-kind="hal"] { stroke-width: 2.6; }
+  .arch-edge { opacity: 1; }
+  .arch-edge.side-path { opacity: .62; }
+
+  /* 悬停态在打印时不该残留 */
+  .arch-node.dim, .arch-edge.dim { opacity: 1 !important; }
+  .arch-node.hot .arch-box, .arch-edge.hot { stroke-width: inherit; }
+
+  a { color: var(--text); text-decoration: none; }
+  code, pre { font-size: 9.5pt; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ============================================================
+   逐步展开播放器
+   ============================================================ */
+.stepper {
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px dashed var(--border);
+  display: grid;
+  grid-template-columns: auto auto auto auto auto;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.st-btn {
+  width: 36px; height: 36px;
+  border: 1px solid var(--border-bright);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background var(--fast) var(--ease);
+}
+.st-btn:hover { background: var(--bg-2); }
+.st-btn.play { background: var(--accent); border-color: var(--accent); color: #fff; }
+.st-btn.play:hover { background: var(--accent-dim); }
+
+.stepper input[type=range] {
+  flex: 1;
+  min-width: 140px;
+  accent-color: var(--accent);
+  height: 24px;
+}
+
+.st-count {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.st-count b { color: var(--accent); font-size: var(--t-body); }
+
+.st-cap {
+  grid-column: 1 / -1;
+  list-style: none;
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  min-height: 3.2em;
+}
+.st-cap li {
+  margin: 0;
+  padding: var(--s-2) 0 var(--s-2) var(--s-4);
+  border-left: 3px solid var(--border);
+  color: var(--text-mute);
+  font-size: var(--t-small);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity var(--med) var(--ease), transform var(--med) var(--ease);
+}
+.st-cap li.on {
+  opacity: 1;
+  transform: none;
+  border-left-color: var(--accent);
+  color: var(--text);
+}
+.st-cap li::before {
+  content: attr(data-n);
+  font-family: var(--font-mono);
+  color: var(--accent);
+  margin-right: var(--s-2);
+}
+
+/* 步骤态：未到步骤的元素隐藏（不是淡化——淡化会看起来像坏了） */
+.course-svg.stepping [data-step] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--med) var(--ease);
+}
+.course-svg.stepping [data-step].step-on { opacity: 1; pointer-events: auto; }
+.course-svg.stepping [data-step].step-cur .arch-box {
+  stroke-width: 3;
+  filter: drop-shadow(0 3px 10px rgba(11,98,208,.28));
+}
+.course-svg.stepping [data-step].step-cur { pointer-events: auto; }
+
+.arch-legend .lg-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  padding-right: 4px;
+  border-right: 1px solid var(--border);
+  margin-right: 4px;
+}
+.arch-legend .lg-note {
+  font-style: italic;
+  color: var(--text-mute);
+  margin-left: var(--s-2);
+}
+
+/* ============================================================
+   主路径强调：声明了 stepNo 的图，辅助路径降权
+   ============================================================ */
+.arch-edge.side-path { opacity: .40; }
+.arch-edge.main-path { opacity: 1; }
+
+.arch-node.side-node .arch-box { opacity: .58; }
+.arch-node.main-node .arch-box { stroke-width: 2.2; }
+
+.arch-stepno circle {
+  filter: drop-shadow(0 1px 3px rgba(16,24,40,.20));
+}
+
+/* 步骤编号徽章：让「这一步是第几步」在图上直接看得见 */
+.arch-node-step circle { filter: drop-shadow(0 1px 2px rgba(16,24,40,.22)); }
+.arch-node-step text { pointer-events: none; }
+
+/* 侧栏自由文本正文（details.body） */
+.detail-panel .dp-text { margin-top: 10px; }
+.detail-panel .dp-text p { margin: 0 0 10px; line-height: 1.62; }
+.detail-panel .dp-text p:last-child { margin-bottom: 0; }
+.detail-panel .dp-text code {
+  font-family: var(--font-mono); font-size: 12.5px;
+  background: #eef2f7; padding: 1px 4px; border-radius: 3px;
+}
+
+/* ── 课程目录 ─────────────────────────────────────
+   17 节的课程没有导航就没法用 —— 读者只能滚。
+   目录跟着内容一起排版，打印时隐藏（纸质版不需要目录页，
+   因为纸上的页码是连续的）。 */
+.toc {
+  margin: 0 0 34px;
+  padding: 18px 22px 16px;
+  background: #f6f8fa;
+  border: 1px solid #dde3ea;
+  border-radius: 12px;
+}
+.toc-head {
+  font-family: var(--font-mono);
+  font-size: 12.5px; font-weight: 800;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: #6b7684;
+  margin-bottom: 12px;
+}
+.toc ol {
+  list-style: none; margin: 0; padding: 0;
+  columns: 2; column-gap: 40px;
+  /* 栏间一条淡分隔线 —— 17 条连续流下来，
+     没有分隔时读者容易跨栏误读成两栏配对。 */
+  column-rule: 1px solid #dde3ea;
+}
+.toc li { break-inside: avoid; margin: 0 0 7px; }
+.toc a {
+  display: flex; gap: 12px; align-items: baseline;
+  color: #1d2733; text-decoration: none;
+  padding: 3px 6px; margin-left: -6px;
+  border-radius: 5px;
+}
+.toc a:hover { background: #e9eef4; }
+.toc a:hover .toc-title { color: #0b62d0; }
+.toc-label {
+  /* 固定宽度 —— 标签底色随文字长短变化的话，
+     纵向边界参差，读起来像没对齐。 */
+  flex: 0 0 68px;
+  text-align: center;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  color: #5c6773;
+  background: #e4eaf0;
+  padding: 1px 0; border-radius: 4px;
+}
+.toc-title { font-size: 14.5px; line-height: 1.45; }
+
+@media (max-width: 760px) {
+  .toc ol { columns: 1; column-rule: none; }
+  .toc-label { flex: 0 0 62px; }
+}
+
+@media print {
+  .toc { display: none; }
+}
+
+/* 没有单独说明的节点：看起来仍然是图的一部分，但不假装是按钮。
+   光标不变成 pointer —— 让「能不能点」和外观一致。 */
+.arch-node.no-detail { cursor: default; }
+.arch-node.no-detail .arch-box { stroke-dasharray: none; }
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   多章模块的新内容块（tools/render_chapters.py）
+
+   设计原则：每种块有固定的视觉标识，读者扫一眼就知道这一段是什么。
+   标签色与语义对应 —— 结论=强调、数据=中性、误解=警示、动手=工具。
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* 模块级导航 */
+.modnav {
+  display: flex;
+  gap: var(--s-3);
+  align-items: center;
+  margin: 0 0 var(--s-4);
+  padding: var(--s-2) var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  font-size: var(--t-small);
+}
+.modnav a { color: var(--accent); text-decoration: none; }
+.modnav a:hover { text-decoration: underline; }
+.modnav .mn-hub { font-weight: 600; }
+.modnav .mn-prev { margin-left: auto; color: var(--text-dim); }
+.modnav .mn-next { color: var(--accent); }
+
+/* 内容块通用 */
+.blk {
+  margin: var(--s-4) 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-bright);
+  border-radius: var(--r-1);
+  background: var(--surface);
+}
+.blk > p { margin: var(--s-2) 0 0; }
+.blk-k {
+  display: inline-block;
+  font-size: var(--t-label);
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--text-mute);
+  text-transform: none;
+}
+
+.blk-conclusion { background: var(--accent-soft); border-left-color: var(--accent); }
+.blk-conclusion .blk-k { color: var(--accent-dim); }
+.blk-conclusion p { font-size: var(--t-lead); line-height: var(--lh-tight); font-weight: 600; color: var(--text); }
+
+.blk-why { background: var(--surface-2); }
+.blk-data { background: var(--surface); }
+
+.blk-chain { background: var(--surface); }
+.blk-intro { color: var(--text-dim); font-size: var(--t-small); }
+
+.chain { margin: var(--s-3) 0 0; padding-left: var(--s-5); }
+.chain li { margin-bottom: var(--s-3); }
+.chain-ref {
+  font-family: var(--font-mono);
+  font-size: var(--t-small);
+  color: var(--accent);
+  font-weight: 600;
+}
+.chain-sym {
+  display: block;
+  margin-top: var(--s-1);
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--bg-3);
+  font-family: var(--font-mono);
+  font-size: var(--t-tiny);
+  color: var(--text-dim);
+  overflow-x: auto;
+  white-space: pre;
+}
+.chain-note { margin: var(--s-1) 0 0; font-size: var(--t-small); color: var(--text-dim); }
+
+.blk-table {
+  margin-top: var(--s-3);
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+}
+.blk-table th, .blk-table td {
+  border: 1px solid var(--border);
+  padding: var(--s-2) var(--s-3);
+  text-align: left;
+  vertical-align: top;
+}
+.blk-table th { background: var(--bg-2); font-weight: 600; }
+
+.mistakes, .hands { margin: var(--s-3) 0 0; padding-left: var(--s-5); }
+.mistakes li, .hands li { margin-bottom: var(--s-3); }
+.m-claim, .m-truth { margin: 0 0 var(--s-1); font-size: var(--t-small); }
+.m-tag {
+  display: inline-block;
+  min-width: 2.4em;
+  margin-right: var(--s-2);
+  padding: 0 var(--s-2);
+  border-radius: var(--r-1);
+  font-size: var(--t-tiny);
+  font-weight: 700;
+  text-align: center;
+}
+.m-claim .m-tag { background: var(--risk-soft); color: var(--risk); }
+.m-truth .m-tag { background: var(--ok-soft); color: var(--ok); }
+.m-why { margin: 0; font-size: var(--t-small); color: var(--text-mute); }
+
+.hands-cmd {
+  margin: 0 0 var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  font-family: var(--font-mono);
+  font-size: var(--t-tiny);
+  overflow-x: auto;
+}
+.hands-exp { margin: 0; font-size: var(--t-small); color: var(--text-dim); }
+.h-tag {
+  display: inline-block;
+  margin-right: var(--s-2);
+  padding: 0 var(--s-2);
+  border-radius: var(--r-1);
+  background: var(--info-soft);
+  color: var(--info);
+  font-size: var(--t-tiny);
+  font-weight: 700;
+}
+.hands-note { margin: var(--s-1) 0 0; font-size: var(--t-tiny); color: var(--text-mute); }
+
+/* 章尾：概念词条与延伸 */
+.chap-foot {
+  margin-top: var(--s-5);
+  padding-top: var(--s-3);
+  border-top: 1px dashed var(--border);
+  font-size: var(--t-small);
+}
+.cf-k {
+  display: inline-block;
+  margin-right: var(--s-2);
+  font-size: var(--t-label);
+  font-weight: 700;
+  color: var(--text-mute);
+}
+.chap-terms, .chap-refs { margin-bottom: var(--s-2); }
+.term, .ref {
+  display: inline-block;
+  margin-right: var(--s-2);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: var(--t-tiny);
+  text-decoration: none;
+}
+.term:hover, .ref:hover { background: var(--accent-soft); }
+
+</style>
+</head>
+<body>
+<div class="page">
+<header class="page-head">
+  <div>
+    <h1>Display Pipeline 与可变刷新</h1>
+    
+    
+  </div>
+  <div class="toolbar no-print">
+    <button onclick="window.print()">打印 / 导出 PDF</button>
+  </div>
+</header>
+<nav class="toc" aria-label="章节目录">
+  <div class="toc-head">目录</div>
+  <ol>
+    <li><a href="#m17-c01"><span class="toc-label">第 1 章</span><span class="toc-title">Display mode 与刷新率选择：`RefreshRateSelector` 的输入与打分</span></a></li>
+    <li><a href="#m17-c02"><span class="toc-label">第 2 章</span><span class="toc-title">帧率请求怎么落地：`setFrameRate`、`FrameRateOverride` 与整除约束</span></a></li>
+    <li><a href="#m17-c03"><span class="toc-label">第 3 章</span><span class="toc-title">折叠屏与多屏：display 配置变更与合成目标重建</span></a></li>
+  </ol>
+</nav>
+<nav class="modnav no-print"><a class="mn-hub" href="../index.html">总纲</a><a class="mn-prev" href="../m16-vulkan-app-path/index.html">← m16-vulkan-app-path Vulkan 与 App 渲染路径</a></nav>
+<main>
+<section id="m17-c01" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 1 章</span><h2>Display mode 与刷新率选择：`RefreshRateSelector` 的输入与打分</h2></div>
+  <p class="lead">RefreshRateSelector 汇总 layer 需求与 display 模式，按策略打分选出目标刷新率。</p>
+  <div class="arch-figure">
+    <div class="course-diagram" data-fig="m17-c01"></div>
+    <div class="arch-caption">本章调用链的 8 个环节按正文列出的先后排布（上排从左到右，之后逐行折返）；节点取自本章 chain 块的锚点，连线只表示相邻两步，不代表因果或实测时序。点击节点看它的源码位置。</div>
+  </div>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>RefreshRateSelector 把各 layer 的 LayerRequirement 与 display 的 FrameRateMode 打分排序，选出一个模式；setPolicy 决定策略，isVrrDevice 决定候选约束。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>刷新率是全局共享资源，要同时满足触摸、视频、动画与功耗；所以由集中式 selector 打分，而不是每个 App 各自决定。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">从候选模式到选定模式：建模式 → 收需求 → 排序 → 定策略 → 切模式。</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">RefreshRateSelector.h:46</code>
+        <code class="chain-sym">class RefreshRateSelector {</code>
+        <p class="chain-note">RefreshRateSelector 类定义（刷新率决策器）。（类）→ RefreshRateSelector.h</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.h:46 | class RefreshRateSelector { -->
+      </li>
+      <li>
+        <code class="chain-ref">RefreshRateSelector.cpp:159</code>
+        <code class="chain-sym">auto RefreshRateSelector::createFrameRateModes(</code>
+        <p class="chain-note">RefreshRateSelector::createFrameRateModes 建候选 FrameRateMode。（候选模式）→ RefreshRateSelector.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:159 | auto RefreshRateSelector::createFrameRateModes( -->
+      </li>
+      <li>
+        <code class="chain-ref">RefreshRateSelector.cpp:476</code>
+        <code class="chain-sym">auto RefreshRateSelector::getRankedFrameRates(const std::vector&lt;LayerRequirement&gt;&amp; layers,</code>
+        <p class="chain-note">RefreshRateSelector::getRankedFrameRates 给候选排序。（打分排序）→ RefreshRateSelector.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:476 | auto RefreshRateSelector::getRankedFrameRates(const std::vector<LayerRequirement>& layers, -->
+      </li>
+      <li>
+        <code class="chain-ref">RefreshRateSelector.cpp:1379</code>
+        <code class="chain-sym">auto RefreshRateSelector::setPolicy(const PolicyVariant&amp; policy) -&gt; SetPolicyResult {</code>
+        <p class="chain-note">RefreshRateSelector::setPolicy 设置当前策略变体。（策略）→ RefreshRateSelector.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:1379 | auto RefreshRateSelector::setPolicy(const PolicyVariant& policy) -> SetPolicyResult { -->
+      </li>
+      <li>
+        <code class="chain-ref">RefreshRateSelector.cpp:1269</code>
+        <code class="chain-sym">void RefreshRateSelector::setActiveMode(DisplayModeId modeId, Fps renderFrameRate) {</code>
+        <p class="chain-note">RefreshRateSelector::setActiveMode 切到指定模式。（切换）→ RefreshRateSelector.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:1269 | void RefreshRateSelector::setActiveMode(DisplayModeId modeId, Fps renderFrameRate) { -->
+      </li>
+      <li>
+        <code class="chain-ref">RefreshRateSelector.cpp:1540</code>
+        <code class="chain-sym">bool RefreshRateSelector::isVrrDevice() const {</code>
+        <p class="chain-note">RefreshRateSelector::isVrrDevice 判断是否 VRR 设备。（VRR 判定）→ RefreshRateSelector.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:1540 | bool RefreshRateSelector::isVrrDevice() const { -->
+      </li>
+      <li>
+        <code class="chain-ref">RefreshRateSelector.cpp:134</code>
+        <code class="chain-sym">if (RefreshRateSelector::getFrameRateDivisor(mode1-&gt;getPeakFps(),</code>
+        <p class="chain-note">RefreshRateSelector::getFrameRateDivisor 算帧率整除关系。（整除约束）→ RefreshRateSelector.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:134 | if (RefreshRateSelector::getFrameRateDivisor(mode1->getPeakFps(), -->
+      </li>
+      <li>
+        <code class="chain-ref">RefreshRateSelector.cpp:1310</code>
+        <code class="chain-sym">void RefreshRateSelector::updateDisplayModes(DisplayModes modes, DisplayModeId activeModeId) {</code>
+        <p class="chain-note">RefreshRateSelector::updateDisplayModes 更新 display 模式集。（模式集更新）→ RefreshRateSelector.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:1310 | void RefreshRateSelector::updateDisplayModes(DisplayModes modes, DisplayModeId activeModeId) { -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>selector 的输入与输出：</p>
+    <table class="blk-table">
+      <thead><tr><th>输入</th><th>来自</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td>FrameRateMode</td><td>display 模式列表</td><td>候选集</td></tr>
+        <tr><td>LayerRequirement</td><td>各 layer 投票</td><td>打分输入</td></tr>
+        <tr><td>Policy</td><td>设定策略</td><td>约束排序倾向</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>刷新率就是 App 要多少给多少</p>
+        <p class="m-truth"><span class="m-tag">真相</span>要过打分与策略，还受候选模式限制</p>
+        <p class="m-why">App 的帧率只是 LayerRequirement 之一</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>VRR 设备就是不按模式选</p>
+        <p class="m-truth"><span class="m-tag">真相</span>isVrrDevice 只是判定，选择仍走 selector</p>
+        <p class="m-why">VRR 改候选与约束，不跳过打分</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>Policy 是固定的</p>
+        <p class="m-truth"><span class="m-tag">真相</span>setPolicy 可被设置，策略变体改变排序倾向</p>
+        <p class="m-why">看当前策略再解释选择结果</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys SurfaceFlinger | grep -i -m10 &quot;refresh\|mode&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>看到 display 的刷新率/模式信息（字段随版本）。</p>
+        <p class="hands-note">以设备输出为准。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Scheduler/RefreshRateSelector.cpp | grep -n -F -m1 &quot;RefreshRateSelector::getRankedFrameRates&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中 getRankedFrameRates（476 行附近）。</p>
+        <p class="hands-note">cat-file 取 blob。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Scheduler/RefreshRateSelector.cpp | grep -n -F -m1 &quot;RefreshRateSelector::isVrrDevice&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中 isVrrDevice（1540 行附近）。</p>
+        <p class="hands-note">VRR 判定只是开关。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-vsync">vsync</a> <a class="term" href="../index.html#term-surfaceflinger">surfaceflinger</a></div>
+  </div>
+</section>
+
+<section id="m17-c02" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 2 章</span><h2>帧率请求怎么落地：`setFrameRate`、`FrameRateOverride` 与整除约束</h2></div>
+  <p class="lead">App 的帧率请求从 Surface.setFrameRate 到 Layer，再经 selector 的覆盖与整除判断落地。</p>
+  <div class="arch-figure">
+    <div class="course-diagram" data-fig="m17-c02"></div>
+    <div class="arch-caption">本章调用链的 8 个环节按正文列出的先后排布（上排从左到右，之后逐行折返）；节点取自本章 chain 块的锚点，连线只表示相邻两步，不代表因果或实测时序。点击节点看它的源码位置。</div>
+  </div>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>setFrameRate 只是 hint：它变成 layer 需求，最终模式由 FrameRateOverride 映射与整除约束决定。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>一个 display 模式要服务多个 layer；应用只能表达意图，兼容与覆盖由 selector 处理。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">从 Java API 到 display 模式：设帧率 → Layer 帧率 → 覆盖映射 → 整除判据 → 切模式。</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">Surface.java:1042</code>
+        <code class="chain-sym">* Parameter object for {@link #setFrameRate(FrameRateParams)}, describing the intended frame</code>
+        <p class="chain-note">Surface.setFrameRate（Java 入口）。（API 入口）→ Surface.java</p>
+        <!-- source: frameworks/base/core/java/android/view/Surface.java:1042 | * Parameter object for {@link #setFrameRate(FrameRateParams)}, describing the intended frame -->
+      </li>
+      <li>
+        <code class="chain-ref">Surface.cpp:2929</code>
+        <code class="chain-sym">status_t Surface::setFrameRate(float frameRate, int8_t compatibility,</code>
+        <p class="chain-note">Surface::setFrameRate（native，转发给 SF）。（native 转发）→ Surface.cpp</p>
+        <!-- source: frameworks/native/libs/gui/Surface.cpp:2929 | status_t Surface::setFrameRate(float frameRate, int8_t compatibility, -->
+      </li>
+      <li>
+        <code class="chain-ref">Layer.cpp:538</code>
+        <code class="chain-sym">bool Layer::setFrameRateForLayerTree(FrameRate frameRate, const scheduler::LayerProps&amp; layerProps,</code>
+        <p class="chain-note">Layer::setFrameRateForLayerTree 把帧率设到 layer。（落到 layer）→ Layer.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Layer.cpp:538 | bool Layer::setFrameRateForLayerTree(FrameRate frameRate, const scheduler::LayerProps& layerProps, -->
+      </li>
+      <li>
+        <code class="chain-ref">RefreshRateSelector.cpp:960</code>
+        <code class="chain-sym">auto RefreshRateSelector::getFrameRateOverrides(const std::vector&lt;LayerRequirement&gt;&amp; layers,</code>
+        <p class="chain-note">RefreshRateSelector::getFrameRateOverrides 求覆盖映射。（覆盖）→ RefreshRateSelector.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:960 | auto RefreshRateSelector::getFrameRateOverrides(const std::vector<LayerRequirement>& layers, -->
+      </li>
+      <li>
+        <code class="chain-ref">RefreshRateSelector.cpp:134</code>
+        <code class="chain-sym">if (RefreshRateSelector::getFrameRateDivisor(mode1-&gt;getPeakFps(),</code>
+        <p class="chain-note">RefreshRateSelector::getFrameRateDivisor 判整除约束。（整除约束）→ RefreshRateSelector.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:134 | if (RefreshRateSelector::getFrameRateDivisor(mode1->getPeakFps(), -->
+      </li>
+      <li>
+        <code class="chain-ref">FrameRateOverrideMappings.h:30</code>
+        <code class="chain-sym">class FrameRateOverrideMappings {</code>
+        <p class="chain-note">FrameRateOverrideMappings 类（uid → 帧率 的映射表）。（映射表）→ FrameRateOverrideMappings.h</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/FrameRateOverrideMappings.h:30 | class FrameRateOverrideMappings { -->
+      </li>
+      <li>
+        <code class="chain-ref">Scheduler.cpp:291</code>
+        <code class="chain-sym">std::optional&lt;Fps&gt; Scheduler::getFrameRateOverride(uid_t uid) const {</code>
+        <p class="chain-note">Scheduler::getFrameRateOverride 查询某 uid 的覆盖帧率。（查询）→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:291 | std::optional<Fps> Scheduler::getFrameRateOverride(uid_t uid) const { -->
+      </li>
+      <li>
+        <code class="chain-ref">DisplayModeController.cpp:95</code>
+        <code class="chain-sym">auto DisplayModeController::setDesiredMode(PhysicalDisplayId displayId,</code>
+        <p class="chain-note">DisplayModeController::setDesiredMode 请求切到目标模式。（切模式）→ DisplayModeController.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Display/DisplayModeController.cpp:95 | auto DisplayModeController::setDesiredMode(PhysicalDisplayId displayId, -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>请求到模式的几个关口：</p>
+    <table class="blk-table">
+      <thead><tr><th>关口</th><th>作用</th></tr></thead>
+      <tbody>
+        <tr><td>setFrameRate</td><td>App 表达意图（hint）</td></tr>
+        <tr><td>Layer::setFrameRateForLayerTree</td><td>落到 layer 的 frameRate</td></tr>
+        <tr><td>getFrameRateOverrides</td><td>按 uid 覆盖</td></tr>
+        <tr><td>getFrameRateDivisor</td><td>整除约束判据</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>setFrameRate 是硬要求，系统必须照做</p>
+        <p class="m-truth"><span class="m-tag">真相</span>API 是 hint，系统可因策略或兼容性忽略</p>
+        <p class="m-why">最终以 selector 的结果为准</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>帧率覆盖能绕开整除约束</p>
+        <p class="m-truth"><span class="m-tag">真相</span>override 也要过 getFrameRateDivisor 的一致性判断</p>
+        <p class="m-why">覆盖改输入，约束还在</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>设了 90 就会切到 90</p>
+        <p class="m-truth"><span class="m-tag">真相</span>候选模式里未必有 90，或整除/覆盖让结果不同</p>
+        <p class="m-why">对比请求与实际模式再下结论</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys SurfaceFlinger | grep -i -m10 &quot;frameRate\|refresh&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>看到 layer 请求与 display 当前模式（字段随版本）。</p>
+        <p class="hands-note">看请求与结果的差。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Scheduler/RefreshRateSelector.cpp | grep -n -F -m1 &quot;RefreshRateSelector::getFrameRateOverrides&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中 getFrameRateOverrides（960 行附近）。</p>
+        <p class="hands-note">cat-file 取 blob。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Layer.cpp | grep -n -F -m1 &quot;Layer::setFrameRateForLayerTree&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中 setFrameRateForLayerTree（538 行附近）。</p>
+        <p class="hands-note">帧率落到 layer 的位置。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-choreographer">choreographer</a> <a class="term" href="../index.html#term-vsync">vsync</a> <a class="term" href="../index.html#term-frame-timeline">frame-timeline</a></div>
+  </div>
+</section>
+
+<section id="m17-c03" class="chapter">
+  <div class="sec-head"><span class="sec-label">第 3 章</span><h2>折叠屏与多屏：display 配置变更与合成目标重建</h2></div>
+  <p class="lead">折叠/多屏在 SF 侧是 display 的增删与模式集变化，会重建 display 注册与刷新率选择器。</p>
+  <div class="arch-figure">
+    <div class="course-diagram" data-fig="m17-c03"></div>
+    <div class="arch-caption">本章调用链的 8 个环节按正文列出的先后排布（上排从左到右，之后逐行折返）；节点取自本章 chain 块的锚点，连线只表示相邻两步，不代表因果或实测时序。点击节点看它的源码位置。</div>
+  </div>
+  <div class="blk blk-conclusion">
+    <span class="blk-k">结论</span>
+    <p>折叠屏与多屏在 SF 侧都是 display 拓扑变化：registerDisplay/unregisterDisplay 触发建 Display 对象与 RefreshRateSelector，模式集变化再 updateDisplayModes。</p>
+  </div>
+  <div class="blk blk-why">
+    <span class="blk-k">为什么存在</span>
+    <p>显示拓扑可变（折叠/展开、投屏、连接/断开）时，合成目标与刷新率策略必须跟着变。</p>
+  </div>
+  <div class="blk blk-chain">
+    <span class="blk-k">调用链</span>
+    <p class="blk-intro">从 display 上线到重建：注册 → 建 selector → 设模式；下线时注销。</p>
+    <ol class="chain">
+      <li>
+        <code class="chain-ref">DisplayModeController.h:45</code>
+        <code class="chain-sym">class DisplayModeController {</code>
+        <p class="chain-note">DisplayModeController 类定义（每 display 的管理者）。（类）→ DisplayModeController.h</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Display/DisplayModeController.h:45 | class DisplayModeController { -->
+      </li>
+      <li>
+        <code class="chain-ref">DisplayModeController.cpp:54</code>
+        <code class="chain-sym">void DisplayModeController::registerDisplay(PhysicalDisplayId displayId,</code>
+        <p class="chain-note">DisplayModeController::registerDisplay 注册 display 并建 Display 对象。（注册）→ DisplayModeController.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Display/DisplayModeController.cpp:54 | void DisplayModeController::registerDisplay(PhysicalDisplayId displayId, -->
+      </li>
+      <li>
+        <code class="chain-ref">DisplayModeController.cpp:81</code>
+        <code class="chain-sym">void DisplayModeController::unregisterDisplay(PhysicalDisplayId displayId) {</code>
+        <p class="chain-note">DisplayModeController::unregisterDisplay 注销 display。（注销）→ DisplayModeController.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Display/DisplayModeController.cpp:81 | void DisplayModeController::unregisterDisplay(PhysicalDisplayId displayId) { -->
+      </li>
+      <li>
+        <code class="chain-ref">DisplayModeController.cpp:95</code>
+        <code class="chain-sym">auto DisplayModeController::setDesiredMode(PhysicalDisplayId displayId,</code>
+        <p class="chain-note">DisplayModeController::setDesiredMode 设置期望模式。（设模式）→ DisplayModeController.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Display/DisplayModeController.cpp:95 | auto DisplayModeController::setDesiredMode(PhysicalDisplayId displayId, -->
+      </li>
+      <li>
+        <code class="chain-ref">DisplayModeController.cpp:143</code>
+        <code class="chain-sym">auto DisplayModeController::getDesiredMode(PhysicalDisplayId displayId) const</code>
+        <p class="chain-note">DisplayModeController::getDesiredMode 读取期望模式。（读模式）→ DisplayModeController.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Display/DisplayModeController.cpp:143 | auto DisplayModeController::getDesiredMode(PhysicalDisplayId displayId) const -->
+      </li>
+      <li>
+        <code class="chain-ref">DisplaySnapshot.h:32</code>
+        <code class="chain-sym">class DisplaySnapshot {</code>
+        <p class="chain-note">DisplaySnapshot 类（display 当前配置快照）。（快照）→ DisplaySnapshot.h</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Display/DisplaySnapshot.h:32 | class DisplaySnapshot { -->
+      </li>
+      <li>
+        <code class="chain-ref">PhysicalDisplay.h:35</code>
+        <code class="chain-sym">class PhysicalDisplay {</code>
+        <p class="chain-note">PhysicalDisplay 类（物理 display 抽象）。（物理屏）→ PhysicalDisplay.h</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Display/PhysicalDisplay.h:35 | class PhysicalDisplay { -->
+      </li>
+      <li>
+        <code class="chain-ref">Scheduler.cpp:134</code>
+        <code class="chain-sym">void Scheduler::registerDisplay(PhysicalDisplayId displayId, RefreshRateSelectorPtr selectorPtr,</code>
+        <p class="chain-note">Scheduler::registerDisplay 向调度器注册 display。（调度侧注册）→ Scheduler.cpp</p>
+        <!-- source: frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:134 | void Scheduler::registerDisplay(PhysicalDisplayId displayId, RefreshRateSelectorPtr selectorPtr, -->
+      </li>
+    </ol>
+  </div>
+  <div class="blk blk-data">
+    <span class="blk-k">数据结构</span>
+    <p>display 增删各层做什么：</p>
+    <table class="blk-table">
+      <thead><tr><th>层</th><th>动作</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr><td>DisplayModeController</td><td>registerDisplay / unregisterDisplay</td><td>每 display 一份 Display 对象</td></tr>
+        <tr><td>Scheduler</td><td>registerDisplay</td><td>建 Schedule 与 selector 引用</td></tr>
+        <tr><td>SF 合成</td><td>目标重建</td><td>按新拓扑合成</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="blk blk-mistakes">
+    <span class="blk-k">常见误解</span>
+    <ul class="mistakes">
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>折叠屏切形态只改分辨率，不影响刷新率</p>
+        <p class="m-truth"><span class="m-tag">真相</span>模式集变了，refresh selector 的候选也要更新</p>
+        <p class="m-why">形态切换是 display 配置变更</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>多屏就是两个独立 SF</p>
+        <p class="m-truth"><span class="m-tag">真相</span>SF 统一管理多 display（各自 selector，共享调度器）</p>
+        <p class="m-why">display 拓扑由同一 SF 管理</p>
+      </li>
+      <li>
+        <p class="m-claim"><span class="m-tag">误解</span>display 注册只是簿记</p>
+        <p class="m-truth"><span class="m-tag">真相</span>注册会连带建 selector 与调度对象，有重建代价</p>
+        <p class="m-why">切换有全局代价</p>
+      </li>
+    </ul>
+  </div>
+  <div class="blk blk-hands">
+    <span class="blk-k">动手观测</span>
+    <ul class="hands">
+      <li>
+        <pre class="hands-cmd">adb shell dumpsys SurfaceFlinger | grep -i -m10 &quot;display\|active mode&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>看到 display 数量与各 display 的模式（字段随版本）。</p>
+        <p class="hands-note">以设备输出为准。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Display/DisplayModeController.cpp | grep -n -F -m1 &quot;DisplayModeController::registerDisplay&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中 registerDisplay（54 或 66 行附近）。</p>
+        <p class="hands-note">cat-file 取 blob。</p>
+      </li>
+      <li>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Display/DisplayModeController.cpp | grep -n -F -m1 &quot;DisplayModeController::setDesiredMode&quot;</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>命中 setDesiredMode（95 行附近）。</p>
+        <p class="hands-note">切模式入口。</p>
+      </li>
+    </ul>
+  </div>
+  <div class="chap-foot">
+    <div class="chap-terms"><span class="cf-k">涉及概念</span><a class="term" href="../index.html#term-surfaceflinger">surfaceflinger</a> <a class="term" href="../index.html#term-layer">layer</a> <a class="term" href="../index.html#term-hwc">hwc</a></div>
+  </div>
+</section>
+</main>
+<footer class="page-foot">
+  <span>由 Course Deck 生成</span>
+</footer>
+</div>
+
+<!-- 图数据 -->
+<script type="application/json" id="course-figures">
+[{"id": "m17-c01", "title": "本章调用链：8 个环节", "caption": "本章调用链的 8 个环节按正文列出的先后排布（上排从左到右，之后逐行折返）；节点取自本章 chain 块的锚点，连线只表示相邻两步，不代表因果或实测时序。点击节点看它的源码位置。", "width": 1180, "height": 574, "lanes": [], "nodes": [{"id": "n1", "x": 30, "y": 64, "w": 346, "h": 84, "title": "RefreshRateSelector", "sub": "刷新率决策器", "kind": "call", "lane": null}, {"id": "n2", "x": 416, "y": 64, "w": 346, "h": 84, "title": "createFrameRateModes", "sub": "候选模式", "kind": "call", "lane": null}, {"id": "n3", "x": 802, "y": 64, "w": 346, "h": 84, "title": "getRankedFrameRates", "sub": "打分排序", "kind": "call", "lane": null}, {"id": "n4", "x": 802, "y": 240, "w": 346, "h": 84, "title": "RefreshRateSelector", "sub": "策略", "kind": "call", "lane": null}, {"id": "n5", "x": 416, "y": 240, "w": 346, "h": 84, "title": "RefreshRateSelector", "sub": "切换", "kind": "call", "lane": null}, {"id": "n6", "x": 30, "y": 240, "w": 346, "h": 84, "title": "RefreshRateSelector", "sub": "VRR 判定", "kind": "call", "lane": null}, {"id": "n7", "x": 30, "y": 416, "w": 346, "h": 84, "title": "getFrameRateDivisor", "sub": "整除约束", "kind": "call", "lane": null}, {"id": "n8", "x": 416, "y": 416, "w": 346, "h": 84, "title": "RefreshRateSelector", "sub": "模式集更新", "kind": "call", "lane": null}], "edges": [{"from": "n1", "to": "n2", "kind": "call", "label": ""}, {"from": "n2", "to": "n3", "kind": "call", "label": ""}, {"from": "n3", "to": "n4", "kind": "call", "label": ""}, {"from": "n4", "to": "n5", "kind": "call", "label": ""}, {"from": "n5", "to": "n6", "kind": "call", "label": ""}, {"from": "n6", "to": "n7", "kind": "call", "label": ""}, {"from": "n7", "to": "n8", "kind": "call", "label": ""}], "details": {"n1": {"title": "RefreshRateSelector", "sub": "刷新率决策器", "fields": [["在本章的位置", "RefreshRateSelector 类定义（刷新率决策器）。（类）"], ["锚点符号", "class_RefreshRateSelector"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.h:46"]]}, "n2": {"title": "createFrameRateModes", "sub": "候选模式", "fields": [["在本章的位置", "RefreshRateSelector::createFrameRateModes 建候选 FrameRateMode。（候选模式）"], ["锚点符号", "RefreshRateSelector_createFrameRateModes"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:159"]]}, "n3": {"title": "getRankedFrameRates", "sub": "打分排序", "fields": [["在本章的位置", "RefreshRateSelector::getRankedFrameRates 给候选排序。（打分排序）"], ["锚点符号", "RefreshRateSelector_getRankedFrameRates"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:476"]]}, "n4": {"title": "RefreshRateSelector", "sub": "策略", "fields": [["在本章的位置", "RefreshRateSelector::setPolicy 设置当前策略变体。（策略）"], ["锚点符号", "RefreshRateSelector_setPolicy"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:1379"]]}, "n5": {"title": "RefreshRateSelector", "sub": "切换", "fields": [["在本章的位置", "RefreshRateSelector::setActiveMode 切到指定模式。（切换）"], ["锚点符号", "RefreshRateSelector_setActiveMode"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:1269"]]}, "n6": {"title": "RefreshRateSelector", "sub": "VRR 判定", "fields": [["在本章的位置", "RefreshRateSelector::isVrrDevice 判断是否 VRR 设备。（VRR 判定）"], ["锚点符号", "RefreshRateSelector_isVrrDevice"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:1540"]]}, "n7": {"title": "getFrameRateDivisor", "sub": "整除约束", "fields": [["在本章的位置", "RefreshRateSelector::getFrameRateDivisor 算帧率整除关系。（整除约束）"], ["锚点符号", "RefreshRateSelector_getFrameRateDivisor"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:134"]]}, "n8": {"title": "RefreshRateSelector", "sub": "模式集更新", "fields": [["在本章的位置", "RefreshRateSelector::updateDisplayModes 更新 display 模式集。（模式集更新）"], ["锚点符号", "RefreshRateSelector_updateDisplayModes"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:1310"]]}}}, {"id": "m17-c02", "title": "本章调用链：8 个环节", "caption": "本章调用链的 8 个环节按正文列出的先后排布（上排从左到右，之后逐行折返）；节点取自本章 chain 块的锚点，连线只表示相邻两步，不代表因果或实测时序。点击节点看它的源码位置。", "width": 1180, "height": 574, "lanes": [], "nodes": [{"id": "n1", "x": 30, "y": 64, "w": 346, "h": 84, "title": "setFrameRate", "sub": "API 入口", "kind": "call", "lane": null}, {"id": "n2", "x": 416, "y": 64, "w": 346, "h": 84, "title": "Surface_setFrameRate", "sub": "native 转发", "kind": "call", "lane": null}, {"id": "n3", "x": 802, "y": 64, "w": 346, "h": 84, "title": "setFrameRateForLayerTree", "sub": "落到 layer", "kind": "remote", "lane": null}, {"id": "n4", "x": 802, "y": 240, "w": 346, "h": 84, "title": "getFrameRateOverrides", "sub": "覆盖", "kind": "call", "lane": null}, {"id": "n5", "x": 416, "y": 240, "w": 346, "h": 84, "title": "getFrameRateDivisor", "sub": "整除约束", "kind": "call", "lane": null}, {"id": "n6", "x": 30, "y": 240, "w": 346, "h": 84, "title": "FrameRateOverrideMappin…", "sub": "映射表", "kind": "call", "lane": null}, {"id": "n7", "x": 30, "y": 416, "w": 346, "h": 84, "title": "getFrameRateOverride", "sub": "查询", "kind": "remote", "lane": null}, {"id": "n8", "x": 416, "y": 416, "w": 346, "h": 84, "title": "DisplayModeController", "sub": "切模式", "kind": "call", "lane": null}], "edges": [{"from": "n1", "to": "n2", "kind": "call", "label": ""}, {"from": "n2", "to": "n3", "kind": "binder", "label": ""}, {"from": "n3", "to": "n4", "kind": "binder", "label": ""}, {"from": "n4", "to": "n5", "kind": "call", "label": ""}, {"from": "n5", "to": "n6", "kind": "call", "label": ""}, {"from": "n6", "to": "n7", "kind": "binder", "label": ""}, {"from": "n7", "to": "n8", "kind": "binder", "label": ""}], "details": {"n1": {"title": "setFrameRate", "sub": "API 入口", "fields": [["在本章的位置", "Surface.setFrameRate（Java 入口）。（API 入口）"], ["锚点符号", "setFrameRate"], ["源码", "frameworks/base/core/java/android/view/Surface.java:1042"]]}, "n2": {"title": "Surface_setFrameRate", "sub": "native 转发", "fields": [["在本章的位置", "Surface::setFrameRate（native，转发给 SF）。（native 转发）"], ["锚点符号", "Surface_setFrameRate"], ["源码", "frameworks/native/libs/gui/Surface.cpp:2929"]]}, "n3": {"title": "setFrameRateForLayerTree", "sub": "落到 layer", "fields": [["在本章的位置", "Layer::setFrameRateForLayerTree 把帧率设到 layer。（落到 layer）"], ["锚点符号", "Layer_setFrameRateForLayerTree"], ["源码", "frameworks/native/services/surfaceflinger/Layer.cpp:538"]]}, "n4": {"title": "getFrameRateOverrides", "sub": "覆盖", "fields": [["在本章的位置", "RefreshRateSelector::getFrameRateOverrides 求覆盖映射。（覆盖）"], ["锚点符号", "RefreshRateSelector_getFrameRateOverrides"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:960"]]}, "n5": {"title": "getFrameRateDivisor", "sub": "整除约束", "fields": [["在本章的位置", "RefreshRateSelector::getFrameRateDivisor 判整除约束。（整除约束）"], ["锚点符号", "RefreshRateSelector_getFrameRateDivisor"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp:134"]]}, "n6": {"title": "FrameRateOverrideMappin…", "sub": "映射表", "fields": [["在本章的位置", "FrameRateOverrideMappings 类（uid → 帧率 的映射表）。（映射表）"], ["锚点符号", "class_FrameRateOverrideMappings"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/FrameRateOverrideMappings.h:30"]]}, "n7": {"title": "getFrameRateOverride", "sub": "查询", "fields": [["在本章的位置", "Scheduler::getFrameRateOverride 查询某 uid 的覆盖帧率。（查询）"], ["锚点符号", "Scheduler_getFrameRateOverride"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:291"]]}, "n8": {"title": "DisplayModeController", "sub": "切模式", "fields": [["在本章的位置", "DisplayModeController::setDesiredMode 请求切到目标模式。（切模式）"], ["锚点符号", "DisplayModeController_setDesiredMode"], ["源码", "frameworks/native/services/surfaceflinger/Display/DisplayModeController.cpp:95"]]}}}, {"id": "m17-c03", "title": "本章调用链：8 个环节", "caption": "本章调用链的 8 个环节按正文列出的先后排布（上排从左到右，之后逐行折返）；节点取自本章 chain 块的锚点，连线只表示相邻两步，不代表因果或实测时序。点击节点看它的源码位置。", "width": 1180, "height": 574, "lanes": [], "nodes": [{"id": "n1", "x": 30, "y": 64, "w": 346, "h": 84, "title": "DisplayModeController", "sub": "每 display 的管理者", "kind": "call", "lane": null}, {"id": "n2", "x": 416, "y": 64, "w": 346, "h": 84, "title": "DisplayModeController", "sub": "注册", "kind": "call", "lane": null}, {"id": "n3", "x": 802, "y": 64, "w": 346, "h": 84, "title": "DisplayModeController", "sub": "注销", "kind": "call", "lane": null}, {"id": "n4", "x": 802, "y": 240, "w": 346, "h": 84, "title": "DisplayModeController", "sub": "设模式", "kind": "call", "lane": null}, {"id": "n5", "x": 416, "y": 240, "w": 346, "h": 84, "title": "DisplayModeController", "sub": "读模式", "kind": "call", "lane": null}, {"id": "n6", "x": 30, "y": 240, "w": 346, "h": 84, "title": "class_DisplaySnapshot", "sub": "快照", "kind": "call", "lane": null}, {"id": "n7", "x": 30, "y": 416, "w": 346, "h": 84, "title": "class_PhysicalDisplay", "sub": "物理屏", "kind": "call", "lane": null}, {"id": "n8", "x": 416, "y": 416, "w": 346, "h": 84, "title": "registerDisplay", "sub": "调度侧注册", "kind": "remote", "lane": null}], "edges": [{"from": "n1", "to": "n2", "kind": "call", "label": ""}, {"from": "n2", "to": "n3", "kind": "call", "label": ""}, {"from": "n3", "to": "n4", "kind": "call", "label": ""}, {"from": "n4", "to": "n5", "kind": "call", "label": ""}, {"from": "n5", "to": "n6", "kind": "call", "label": ""}, {"from": "n6", "to": "n7", "kind": "call", "label": ""}, {"from": "n7", "to": "n8", "kind": "binder", "label": ""}], "details": {"n1": {"title": "DisplayModeController", "sub": "每 display 的管理者", "fields": [["在本章的位置", "DisplayModeController 类定义（每 display 的管理者）。（类）"], ["锚点符号", "class_DisplayModeController"], ["源码", "frameworks/native/services/surfaceflinger/Display/DisplayModeController.h:45"]]}, "n2": {"title": "DisplayModeController", "sub": "注册", "fields": [["在本章的位置", "DisplayModeController::registerDisplay 注册 display 并建 Display 对象。（注册）"], ["锚点符号", "DisplayModeController_registerDisplay"], ["源码", "frameworks/native/services/surfaceflinger/Display/DisplayModeController.cpp:54"]]}, "n3": {"title": "DisplayModeController", "sub": "注销", "fields": [["在本章的位置", "DisplayModeController::unregisterDisplay 注销 display。（注销）"], ["锚点符号", "DisplayModeController_unregisterDisplay"], ["源码", "frameworks/native/services/surfaceflinger/Display/DisplayModeController.cpp:81"]]}, "n4": {"title": "DisplayModeController", "sub": "设模式", "fields": [["在本章的位置", "DisplayModeController::setDesiredMode 设置期望模式。（设模式）"], ["锚点符号", "DisplayModeController_setDesiredMode"], ["源码", "frameworks/native/services/surfaceflinger/Display/DisplayModeController.cpp:95"]]}, "n5": {"title": "DisplayModeController", "sub": "读模式", "fields": [["在本章的位置", "DisplayModeController::getDesiredMode 读取期望模式。（读模式）"], ["锚点符号", "DisplayModeController_getDesiredMode"], ["源码", "frameworks/native/services/surfaceflinger/Display/DisplayModeController.cpp:143"]]}, "n6": {"title": "class_DisplaySnapshot", "sub": "快照", "fields": [["在本章的位置", "DisplaySnapshot 类（display 当前配置快照）。（快照）"], ["锚点符号", "class_DisplaySnapshot"], ["源码", "frameworks/native/services/surfaceflinger/Display/DisplaySnapshot.h:32"]]}, "n7": {"title": "class_PhysicalDisplay", "sub": "物理屏", "fields": [["在本章的位置", "PhysicalDisplay 类（物理 display 抽象）。（物理屏）"], ["锚点符号", "class_PhysicalDisplay"], ["源码", "frameworks/native/services/surfaceflinger/Display/PhysicalDisplay.h:35"]]}, "n8": {"title": "registerDisplay", "sub": "调度侧注册", "fields": [["在本章的位置", "Scheduler::registerDisplay 向调度器注册 display。（调度侧注册）"], ["锚点符号", "Scheduler_registerDisplay"], ["源码", "frameworks/native/services/surfaceflinger/Scheduler/Scheduler.cpp:134"]]}}}]
+</script>
+
+<!-- 图形引擎 -->
+<script>
+/* ============================================================
+   course-diagram.js — 交互式技术图形引擎
+   ------------------------------------------------------------
+   设计目标（针对第一轮评审的每一条意见）：
+   1. 连线不交叉 —— 自动选端口 + 正交折线
+   2. 箭头够大 —— 9×9 marker，独立于线宽
+   3. 标签不遮挡 —— 放在连线的水平/垂直段之外，带白底衬板
+   4. 图例完整 —— 每种节点类型和连线类型都有
+   5. 状态不只靠颜色 —— 形状区分（虚线边框 / 圆角 / 双线）
+   6. 悬停高亮 —— 相关节点/连线加亮，其余淡出
+   7. 点击展开 —— 侧栏显示详细文字
+   8. 线程边界用虚线 —— 且图例里明确说明
+   ============================================================ */
+(function (global) {
+  'use strict';
+
+  /* ── 节点类型 → 配色 ────────────────────────────────────── */
+  const NODE_KINDS = {
+    proc:   { bg: '#eef2f7', stroke: '#8a97a8', label: '进程 / 容器',    shape: 'box' },
+    call:   { bg: '#e4effc', stroke: '#0b62d0', label: 'App 进程内组件', shape: 'box' },
+    thread: { bg: '#fbeaf3', stroke: '#a8386e', label: '线程',            shape: 'pill' },
+    buffer: { bg: '#e3f5e9', stroke: '#16713b', label: '缓冲 / 数据',     shape: 'box' },
+    gpu:    { bg: '#fff4d6', stroke: '#8a5b00', label: 'GPU / 图形库',    shape: 'box' },
+    hal:    { bg: '#f0e8fb', stroke: '#6b3fa0', label: 'HAL / 接口边界',  shape: 'box' },
+    remote: { bg: '#e0f2f7', stroke: '#0d6a8a', label: '系统服务进程',    shape: 'box' },
+    hw:     { bg: '#f4ece4', stroke: '#8a5a2b', label: '硬件 / 内核',     shape: 'box' },
+    /* 三类 Fence 各自一种颜色 —— 它们在语义上方向不同，
+       共用一种颜色会让读者分不清哪条是哪条。 */
+    fence_acquire:  { bg: '#e4effc', stroke: '#0b62d0', label: 'acquireFence（生产者→消费者）', shape: 'box' },
+    fence_release:  { bg: '#fdf0e0', stroke: '#b0640a', label: 'releaseFence（消费者→生产者）', shape: 'box' },
+    fence_present:  { bg: '#eaf3ea', stroke: '#2c6b34', label: 'presentFence（HWC→生产者，兼图层 releaseFence）', shape: 'box' }
+  };
+
+  /* ── 连线类型 → 配色 + 线型 ───────────────────────────────
+     线型区分语义，不只靠颜色：
+       call   实线 = 同线程函数调用
+       async  长虚线 = 跨线程提交
+       binder 点划线 = Binder IPC（跨进程）
+       buffer 长虚线+方头 = Buffer 传递
+       fence  细虚线 = 同步信号
+  */
+  const EDGE_KINDS = {
+    call:   { stroke: '#0b62d0', label: '调用（同线程）',       dash: null,       w: 2.2 },
+    async:  { stroke: '#a8386e', label: '跨线程提交',           dash: '9 5',      w: 2.4 },
+    binder: { stroke: '#0d6a8a', label: 'Binder IPC（跨进程）', dash: '14 5 3 5', w: 2.4 },
+    hal:    { stroke: '#6b3fa0', label: 'HAL / 内核接口调用',   dash: '2 3',      w: 2.2 },
+    buffer: { stroke: '#16713b', label: 'Buffer 传递',         dash: '7 4',      w: 2.4 },
+    fence:  { stroke: '#8a5b00', label: 'Fence 同步信号',      dash: '2 4',      w: 2.0 }
+  };
+  /* 暴露给新图种渲染器 —— 颜色表只有一份，
+     否则同一个概念在时序图里会是另一个颜色。 */
+  global.COURSE_NODE_KINDS = NODE_KINDS;
+  global.COURSE_EDGE_KINDS = EDGE_KINDS;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ── 端口锚点 ──────────────────────────────────────────── */
+  function anchor(node, side) {
+    const n = node;
+    switch (side) {
+      case 'top':    return [n.x + n.w / 2, n.y];
+      case 'bottom': return [n.x + n.w / 2, n.y + n.h];
+      case 'left':   return [n.x, n.y + n.h / 2];
+      default:       return [n.x + n.w, n.y + n.h / 2];
+    }
+  }
+
+  /* ── 自动选端口：让连线从彼此背离的一侧出发 ────────────── */
+  function autoPorts(a, b) {
+    const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+    const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+    const dx = bcx - acx, dy = bcy - acy;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      return dx >= 0 ? ['right', 'left'] : ['left', 'right'];
+    }
+    return dy >= 0 ? ['bottom', 'top'] : ['top', 'bottom'];
+  }
+
+  /* ── 正交折线路径 ──────────────────────────────────────── */
+  function orthPath(x1, y1, x2, y2, fromSide, viaY) {
+    /* viaY：指定绕行的高度。
+       有些边必须从中间节点上方或下方绕过去 ——
+       比如 HWC → 屏幕，中间夹着 presentFence 节点，
+       直线会从节点身上穿过去，视觉上像那两个节点相连。
+       这种情况在边数据里写 "viaY"，这里就走 L 形绕行。 */
+    if (viaY !== undefined && viaY !== null) {
+      const startSide = x1 <= x2 ? 'left' : 'right';
+      return `M${x1},${y1} L${x1},${viaY} L${x2},${viaY} L${x2},${y2}`;
+    }
+    if (fromSide === 'right' || fromSide === 'left') {
+      const mid = (x1 + x2) / 2;
+      return `M${x1},${y1} L${mid},${y1} L${mid},${y2} L${x2},${y2}`;
+    }
+    const mid = (y1 + y2) / 2;
+    return `M${x1},${y1} L${x1},${mid} L${x2},${mid} L${x2},${y2}`;
+  }
+
+  /* ── 标签位置：落在连线的水平段上方 / 垂直段右侧，
+        绝不放在几何中点（那里常常正好卡在两个节点之间） ── */
+  function labelSpot(x1, y1, x2, y2, fromSide) {
+    if (fromSide === 'right' || fromSide === 'left') {
+      /* 标签落在水平段的中点正上方，线在标签处断开 */
+      return { x: (x1 + x2) / 2, y: y1 - 12, anchor: 'middle' };
+    }
+    /* 垂直段：标签落在中点右侧 */
+    return { x: x1 + 12, y: (y1 + y2) / 2, anchor: 'start' };
+  }
+
+  /* ── 估算标签宽度：CJK 全角、拉丁半角 ──────────────────── */
+  function measureLabel(s, fontSize) {
+    let units = 0;
+    for (const ch of String(s)) {
+      const c = ch.codePointAt(0);
+      /* CJK 统一表意文字、全角标点、日文假名 → 全角 */
+      const wide = (c >= 0x2E80 && c <= 0x9FFF) ||
+                   (c >= 0xAC00 && c <= 0xD7AF) ||
+                   (c >= 0xF900 && c <= 0xFAFF) ||
+                   (c >= 0xFF00 && c <= 0xFF60) ||
+                   (c >= 0x3000 && c <= 0x303F);
+      units += wide ? 1 : 0.56;
+    }
+    return units * fontSize;
+  }
+
+  /* ============================================================
+     主渲染器
+     ============================================================ */
+  function renderSVG(fig) {
+    const W = fig.width || 1000;
+    const H = fig.height || 460;
+    const byId = {};
+    (fig.nodes || []).forEach(n => { byId[n.id] = n; });
+
+    const kinds = Object.keys(EDGE_KINDS);
+    const defs = kinds.map(k => `
+      <marker id="ah-${fig.id}-${k}" viewBox="0 0 12 12" refX="11" refY="6"
+              markerWidth="9" markerHeight="9" orient="auto-start-reverse"
+              markerUnits="strokeWidth">
+        <path d="M1,1 L11,6 L1,11 z" fill="${EDGE_KINDS[k].stroke}"/>
+      </marker>`).join('');
+
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"
+         role="img" aria-label="${esc(fig.title || '架构图')}"
+         class="course-svg" data-fig="${esc(fig.id)}">
+      <defs>${defs}</defs>`;
+
+    /* ── 泳道 / 边界（可选）── */
+    (fig.lanes || []).forEach(l => {
+      const label = l[0], x = l[1], y = l[2], w = l[3], h = l[4];
+      const dashed = l[5] !== false;
+      s += `<g class="arch-lane">
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12"
+              fill="#f4f6f8" stroke="${dashed ? '#a8b2bf' : 'none'}"
+              stroke-width="1.2" ${dashed ? 'stroke-dasharray="7 5"' : ''}/>
+        <text class="arch-lane-title" x="${x + 18}" y="${y + 26}" fill="#2b3542"
+              font-family="var(--font-mono)" font-size="15" font-weight="800"
+              letter-spacing=".05em">${esc(label)}</text>
+      </g>`;
+    });
+
+    /* ── 连线（先画，压在节点下）── */
+    (fig.edges || []).forEach(e => {
+      const a = byId[e.from], b = byId[e.to];
+      if (!a || !b) return;
+      const kind = EDGE_KINDS[e.kind] ? e.kind : 'call';
+      const col = EDGE_KINDS[kind].stroke;
+      const auto = autoPorts(a, b);
+      const fs = e.fromPort || auto[0];
+      const ts = e.toPort || auto[1];
+
+      const [x1, y1] = anchor(a, fs);
+      const [x2, y2] = anchor(b, ts);
+      const dash = EDGE_KINDS[kind].dash
+        ? ` stroke-dasharray="${EDGE_KINDS[kind].dash}"` : '';
+      const estep = e.step ? ` data-step="${e.step}"` : '';
+      const isMain = !!e.stepNo;
+      const hasMain = (fig.edges || []).some(x => x.stepNo);
+      const mainCls = isMain ? ' main-path' : '';
+      const dimCls = (hasMain && !isMain) ? ' side-path' : '';
+
+      const LBL_FS = 14;
+      const hasLabel = !!e.label;
+      let tw = 0, lx = 0, ly = 0, anchorMode = 'middle';
+      /* 标签放不下时的退路：抬到节点上方，绝不压住节点 */
+      let lift = false;
+
+      if (hasLabel) {
+        tw = measureLabel(e.label, LBL_FS) + 16;
+
+        if (fs === 'right' || fs === 'left') {
+          /* 标签必须完全避开节点所在的纵向区间。
+             连线走在节点的中线高度，所以「线上方 14px」仍在节点带内 ——
+             必须抬到节点顶边之上。
+
+             放置顺序：
+               1. 节点行**下方**的间隙（首选，间隙总是够宽）
+               2. 节点行**上方**（但必须避开泳道标题带）
+               3. 侧向偏移（水平线旁边，代价是标签不居中于线）
+
+             曾经的一个 bug：上方回落只判了 tgtTop，没有判
+             「上方是不是泳道标题的高度」—— 结果第 1、2 行的标签
+             压在分区标题上，屏幕上看得出、布局审计却报 0
+             （审计只查 label×node，不查 label×lane 标题）。 */
+          const mid = (x1 + x2) / 2;
+
+          /* 候选纵向位置，从最优先到最次要。
+             每一个候选都要同时满足：
+               - 不压节点（源节点、目标节点、同行其他节点）
+               - 不压泳道标题
+             泳道之间是有 72px 间隙的，那才是标签真正该待的地方。 */
+          const cands = [];
+          const push = y => cands.push(y);
+
+          /* 1) 节点行下方、下一条泳道标题之上 */
+          push(a.y + a.h + 10);
+          /* 2) 节点行上方、本泳道标题之下 */
+          push(a.y - 34);
+          /* 3) 线上方（水平线的正上方，与节点行错开） */
+          push(a.y - 20);
+          /* 4) 更下方 */
+          push(a.y + a.h + 28);
+
+          const banned = labelBands(a.y);
+          let placed = false;
+          for (const cy of cands) {
+            const lb = { y: cy, h: 24 };
+            if (!hitsAny(lb, banned)) { ly = cy; placed = true; break; }
+          }
+          if (!placed) {
+            /* 全部候选都被占 —— 往下再找几档 */
+            for (let k = 1; k <= 6 && !placed; k++) {
+              const cy = a.y + a.h + 10 + k * 26;
+              if (!hitsAny({ y: cy, h: 24 }, banned)) { ly = cy; placed = true; }
+            }
+          }
+          if (!placed) ly = a.y + a.h + 10;
+
+          lx = mid - tw / 2;
+          anchorMode = 'middle';
+        } else {
+          /* 垂直段：标签放在线的侧面。
+             右侧被节点占了就放左侧 —— 宁可窄一点也不压节点。 */
+          const mid = (y1 + y2) / 2;
+          ly = mid - 12;
+          const rightRoom = b.x - (x1 + 12);
+          const leftRoom = (x1 - 12) - a.x;
+          if (rightRoom >= tw + 6) {
+            lx = x1 + 12;
+          } else if (leftRoom >= tw + 6) {
+            lx = x1 - 12 - tw;
+          } else {
+            /* 两侧都不够 —— 放到线的下方 */
+            lx = x1 - tw / 2;
+            ly = y2 + 6;
+          }
+        }
+      }
+
+      /* 带标签的连线：在标签处断开，让文字完全独立于线。
+         两段路径：线 → (缺口) → 标签 → (缺口) → 线。 */
+      const seg = (d1, d2) =>
+        `<path class="arch-edge${mainCls}${dimCls}" data-kind="${kind}" data-from="${esc(e.from)}"
+           data-to="${esc(e.to)}"${estep} d="${d1}" fill="none" stroke="${col}"
+           stroke-width="${e.stepNo ? EDGE_KINDS[kind].w + 1.1 : EDGE_KINDS[kind].w}" stroke-linejoin="round"${dash}/>`;
+
+      /* 主路径编号：边中点的带序号小圆。
+         位置由 resolveCollisions 统一分配 —— 它和边标签是同一类问题：
+         都要在节点、泳道标题、连线、彼此之间找到空位。
+         这里只给出理想位置。 */
+      if (e.stepNo) {
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        const isH = (fs === 'right' || fs === 'left');
+        const cx = mx + (isH ? 0 : 17);
+        const cy = my + (isH ? -23 : 0);
+        s += `<g class="arch-stepno" data-stepno="${e.stepNo}"
+             data-ix="${cx - 10.5}" data-iy="${cy - 10.5}">
+          <circle cx="${cx}" cy="${cy}" r="10.5" fill="#ffffff" stroke="${col}" stroke-width="1.5"/>
+          <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="${col}"
+                font-family="var(--font-mono)" font-size="11.5" font-weight="700"
+                >${e.stepNo}</text>
+        </g>`;
+      }
+
+      if (!hasLabel || lift) {
+        const d = orthPath(x1, y1, x2, y2, fs, e.viaY);
+        s += `<path class="arch-edge${mainCls}${dimCls}" data-kind="${kind}" data-from="${esc(e.from)}"
+               data-to="${esc(e.to)}"${estep} d="${d}" fill="none" stroke="${col}"
+               stroke-width="${e.stepNo ? EDGE_KINDS[kind].w + 1.1 : EDGE_KINDS[kind].w}" stroke-linejoin="round"${dash}
+               marker-end="url(#ah-${fig.id}-${kind})"/>`;
+        if (hasLabel && lift) {
+          s += `<g class="arch-elabel">
+            <rect x="${lx}" y="${ly}" width="${tw}" height="24" rx="5"
+                  fill="#ffffff" stroke="${col}" stroke-width="1.2"/>
+            <text x="${lx + tw / 2}" y="${ly + 16.5}" text-anchor="middle"
+                  fill="${col}" font-family="var(--font-body)" font-size="${LBL_FS}"
+                  font-weight="600">${esc(e.label)}</text>
+          </g>`;
+        }
+      } else {
+        /* 水平段：线在标签正下方经过 —— 标签抬到线上方 14px，
+           所以线其实不需要断开；只有垂直段才需要断开避免压字。 */
+        if (fs === 'right' || fs === 'left') {
+          const d = orthPath(x1, y1, x2, y2, fs, e.viaY);
+          s += `<path class="arch-edge${mainCls}${dimCls}" data-kind="${kind}" data-from="${esc(e.from)}"
+                 data-to="${esc(e.to)}"${estep} d="${d}" fill="none" stroke="${col}"
+                 stroke-width="${e.stepNo ? EDGE_KINDS[kind].w + 1.1 : EDGE_KINDS[kind].w}" stroke-linejoin="round"${dash}
+                 marker-end="url(#ah-${fig.id}-${kind})"/>`;
+        } else {
+          /* 垂直段：标签在右侧，线在标签高度处断开 */
+          const mid = (y1 + y2) / 2;
+          const gapT = mid - 14;
+          const gapB = mid + 14;
+          const d1 = `M${x1},${y1} L${x1},${gapT}`;
+          const d2 = `M${x1},${gapB} L${x2},${y2}`;
+          s += seg(d1);
+          /* 末段带箭头 */
+          s += `<path class="arch-edge${mainCls}${dimCls}" data-kind="${kind}" data-from="${esc(e.from)}"
+                 data-to="${esc(e.to)}"${estep} d="${d2}" fill="none" stroke="${col}"
+                 stroke-width="${e.stepNo ? EDGE_KINDS[kind].w + 1.1 : EDGE_KINDS[kind].w}" stroke-linejoin="round"${dash}
+                 marker-end="url(#ah-${fig.id}-${kind})"/>`;
+        }
+
+        s += `<g class="arch-elabel">
+          <rect x="${lx}" y="${ly}" width="${tw}" height="24" rx="5"
+                fill="#ffffff" stroke="${col}" stroke-width="1.2"/>
+          <text x="${lx + tw / 2}" y="${ly + 16.5}" text-anchor="middle"
+                fill="${col}" font-family="var(--font-body)" font-size="${LBL_FS}"
+                font-weight="600">${esc(e.label)}</text>
+        </g>`;
+        /* 竖排变体：框已在上面改过位置，这里不用再动 */
+      }
+    });
+
+  
+  /* 泳道标题的文字带 —— 标签绝不能落在这些带里。
+     标题在泳道顶部（lane.y+26 为基线，15px 字高），
+     所以标题带约为 [lane.y+10, lane.y+38]。 */
+  function laneTitleBands() {
+    const out = [];
+    (fig.lanes || []).forEach(l => {
+      const [, , ly0, , lh] = l;
+      out.push({ y0: ly0 + 8, y1: ly0 + 40, why: 'lane title' });
+    });
+    return out;
+  }
+
+  /* 节点带的上下沿 —— 标签不能压任何节点 */
+  function nodeBands() {
+    const out = [];
+    (fig.nodes || []).forEach(n => {
+      out.push({ y0: n.y - 4, y1: n.y + n.h + 4, why: 'node ' + n.id });
+    });
+    return out;
+  }
+
+  /* 给定纵向位置，是否与任何禁区相交 */
+  function hitsAny(lb, bands) {
+    return bands.some(bd => lb.y < bd.y1 && lb.y + lb.h > bd.y0);
+  }
+
+  /* 某一行节点附近的全部禁区 */
+  function labelBands(nodeY) {
+    const bands = laneTitleBands().concat(nodeBands());
+    /* 只保留与本行附近有关的禁区（上下 120px），否则候选会被远处节点否掉 */
+    return bands.filter(bd => bd.y1 > nodeY - 140 && bd.y0 < nodeY + 160);
+  }
+
+  /* ── 节点 ── */
+    /* ── 标题必须放得进框里 ──
+       标题是居中的，框太窄时它会从两边溢出；右边那一截
+       会正好撞上框外的步骤徽标（实测最小间距只剩 2.6px）。
+       与其事后调徽标位置，不如一开始就让框能容纳标题。
+       mono 16px 的字符宽约 9.6px，两侧各留 12px 内边距。 */
+    const TITLE_CH_W = 9.6, TITLE_PAD = 13;
+    (fig.nodes || []).forEach(n => {
+      const k = NODE_KINDS[n.kind] || NODE_KINDS.call;
+      const isPill = k.shape === 'pill';
+      const rx = isPill ? n.h / 2 : 10;
+      /* 需要的最小宽度 */
+      const need = (n.title || n.id).length * TITLE_CH_W + TITLE_PAD * 2;
+      if (need > n.w) {
+        /* 往右扩，左边界不动 —— 这样不会撞左边的节点。
+           但右边可能已经有邻居，所以先看一行里最靠右的邻居在哪，
+           再决定是扩宽还是缩小字号。 */
+        const canvasW = fig.w || 1000;
+        /* 同一水平带上的节点（会互相挤）*/
+        const rowPeers = (fig.nodes || []).filter(m =>
+          m !== n && Math.abs(m.y - n.y) < (n.h + m.h) / 2);
+        let room = canvasW - 8 - n.x;
+        for (const m of rowPeers) {
+          if (m.x > n.x) room = Math.min(room, m.x - n.x - 12);
+        }
+        if (need <= room) {
+          n.w = Math.ceil(need);
+        } else {
+          n._titleScale = Math.max(0.68, n.w / need);
+        }
+      }
+      const sub = n.sub ? `<text x="${n.x + n.w / 2}" y="${n.y + n.h / 2 + 16}"
+            text-anchor="middle" fill="#7b8694"
+            font-family="var(--font-body)" font-size="13.5">${esc(n.sub)}</text>` : '';
+      const ty = n.sub ? n.y + n.h / 2 - 4 : n.y + n.h / 2 + 5;
+      const nstep = n.step ? ` data-step="${n.step}"` : '';
+      const onMain = (fig.edges || []).some(e =>
+        e.stepNo && (e.from === n.id || e.to === n.id));
+      const figHasMain = (fig.edges || []).some(e => e.stepNo);
+      const nCls = figHasMain ? (onMain ? ' main-node' : ' side-node') : '';
+      /* 有没有说明，决定这个节点是不是一个「按钮」。
+         之前所有节点都带 role="button" + tabindex，
+         但点击没说明的节点时回调什么都不做 —— 侧栏留着上一次的内容，
+         用户看到的是另一个组件的说明，还以为就是这个节点的。
+
+         所以：没有说明的节点不假装是按钮（不加 tabindex/role，
+         也不给 pointer 光标）。有说明的才声明为可激活。 */
+      const hasDetail = !!(fig.details && fig.details[n.id]);
+      const nodeRole = hasDetail
+        ? ' tabindex="0" role="button"'
+        : '';
+      const nodeAria = hasDetail
+        ? ` aria-label="${esc(n.title || n.id)}，按回车查看详细说明"`
+        : ` aria-label="${esc(n.title || n.id)}"`;
+      s += `<g class="arch-node${nCls}${hasDetail ? '' : ' no-detail'}" data-id="${esc(n.id)}" data-kind="${esc(n.kind || 'call')}"
+             ${nstep}${nodeRole}${nodeAria}>
+        <rect class="arch-box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}"
+              rx="${rx}" fill="${k.bg}" stroke="${k.stroke}" stroke-width="1.8"/>
+        <text x="${n.x + n.w / 2}" y="${ty}"
+              text-anchor="middle" fill="#14181f"
+              font-family="var(--font-mono)" font-size="${(16 * (n._titleScale || 1)).toFixed(2)}" font-weight="600"
+              >${esc(n.title || n.id)}</text>
+        ${sub}
+        ${n.step ? `<g class="arch-node-step">
+          <circle cx="${n.x + n.w + 13}" cy="${n.y + 11}" r="11"
+                  fill="${k.stroke}" stroke="#ffffff" stroke-width="1.5"/>
+          <text x="${n.x + n.w + 13}" y="${n.y + 15}" text-anchor="middle"
+                fill="#ffffff" font-family="var(--font-mono)" font-size="11.5"
+                font-weight="700">${n.step}</text>
+        </g>` : ''}
+      </g>`;
+    });
+
+    s += '</svg>';
+    return s;
+  }
+
+  /* ── 图例：每种出现过的节点类型与连线类型都列出 ── */
+  function renderLegend(fig) {
+    const nodeKinds = [];
+    (fig.nodes || []).forEach(n => {
+      const k = n.kind || 'call';
+      if (!nodeKinds.includes(k)) nodeKinds.push(k);
+    });
+    const edgeKinds = [];
+    (fig.edges || []).forEach(e => {
+      const k = e.kind || 'call';
+      if (!edgeKinds.includes(k)) edgeKinds.push(k);
+    });
+
+    let h = '<div class="arch-legend">';
+    h += '<span class="lg-title">节点</span>';
+
+    nodeKinds.forEach(k => {
+      // 未知类型不能让它崩在这里。
+      //
+      // 崩在这里的后果特别隐蔽：renderLegend 是在 mount() 里调的，
+      // 一旦抛异常，mount() 整个中断 —— 节点画出来了，但**点击事件
+      // 根本没绑定**。页面看起来完全正常（7 张图、82 个节点都在），
+      // 但点任何节点都没有反应。
+      //
+      // 这就是「图能显示但不能点」的根因。
+      // 未知类型退回到 call 的配色，图例里照实标出这个名字。
+      const info = NODE_KINDS[k] || NODE_KINDS.call;
+      const label = NODE_KINDS[k] ? info.label : (k + '（未知类型）');
+      h += `<span class="item"><span class="swatch box" style="background:${info.bg};`
+         + `border-color:${info.stroke}"></span>${esc(label)}</span>`;
+    });
+    h += '<span class="lg-title">连线</span>';
+    edgeKinds.forEach(k => {
+      const info = EDGE_KINDS[k] || EDGE_KINDS.call;
+      const label = EDGE_KINDS[k] ? info.label : (k + '（未知类型）');
+      const style = info.dash
+        ? `border-top-style:dashed;` : '';
+      h += `<span class="item"><span class="swatch" style="border-top-color:${info.stroke};${style}"></span>`
+         + `${esc(label)}</span>`;
+    });
+    h += '<span class="item lg-note">箭头表示命令或数据的流向</span>';
+    h += '</div>';
+    return h;
+  }
+
+  /* ============================================================
+     碰撞避让扫描
+     ------------------------------------------------------------
+     渲染器的几何规则已经处理了绝大多数情况，但总有边角。
+     这一遍把仍然压住节点的标签竖直挪开 —— 宁可标签离连线远一点，
+     也不能压在节点上。
+     ============================================================ */
+  function resolveCollisions(container, fig) {
+    const svg = container.querySelector('.course-svg');
+    if (!svg) return;
+
+    /* ────────────────────────────────────────────────────────────
+       全局标签分配：一次算完，不做逐个贪心
+
+       逐个贪心的问题：标签 A 让开后，占了标签 B 原本的槽位，
+       B 再让，又可能压到 C……最后互相挤成一团（实测会新造出
+       label_over_node）。所以这里改成：
+
+         1. 收集所有标签，按「理想位置 → 候选位置」排好
+         2. 对每个标签，从理想位置开始向外找第一个**空位**
+         3. 空位 = 不与任何节点、泳道标题、已放置标签相交
+
+       标签之间不相交是硬约束，所以先放的会挡住后放的 ——
+       但因为每个标签的候选集是按「离理想位置多近」排序的，
+       结果是整体位移最小，而不是互相推挤。
+       ──────────────────────────────────────────────────────────── */
+
+    const VB = svg.getAttribute('viewBox').split(/[ ,]+/).map(Number);
+    const VW = VB[2], VH = VB[3];
+
+    const nodeBoxes = Array.from(svg.querySelectorAll('.arch-node .arch-box'))
+      .map(el => ({
+        x: parseFloat(el.getAttribute('x')),
+        y: parseFloat(el.getAttribute('y')),
+        w: parseFloat(el.getAttribute('width')),
+        h: parseFloat(el.getAttribute('height')),
+      }));
+
+    const laneBands = (fig.lanes || []).map(l => ({
+      x: l[1], y: l[2] + 8, w: l[3], h: 32,
+    }));
+
+    /* 新图种（时序/状态/对比）多两类会占地方的标记：
+       时序图的生命线（一条竖线），状态图的初始标记（一个小圆）。
+       它们不在 fig.lanes 里，也不在 .arch-node 里 ——
+       不加进来的话，标签就可能压到生命线上，
+       而碰撞审计同样查不到（审计只认 lane 标题和节点框）。 */
+    const extraBands = [];
+    /* 生命线是**竖线**，不是矩形。
+       整条线当矩形禁区是错的：它贯穿全图，
+       标签无论上下挪都还在里面，水平挪又跳不出
+       两条生命线之间的间距（参与者间距 290px，
+       而一个标签可能就有 300px 宽）。
+
+       正确的禁区是「竖线与标签垂直区间的那一小段」——
+       标签只要不压到**自己那一段**生命线就行，
+       跨过上方或下方的生命线不算压线。
+
+       所以这里不预生成矩形，而是记下线的位置，
+       在检查每个标签时按标签的 y 区间算相交。 */
+    const lifelines = [];
+    svg.querySelectorAll('.arch-lifeline').forEach(el => {
+      const x1 = parseFloat(el.getAttribute('x1'));
+      const x2 = parseFloat(el.getAttribute('x2'));
+      const y1 = parseFloat(el.getAttribute('y1'));
+      const y2 = parseFloat(el.getAttribute('y2'));
+      if (!isNaN(x1) && !isNaN(y1)) {
+        lifelines.push({ x: (x1 + x2) / 2, y0: Math.min(y1, y2), y1: Math.max(y1, y2) });
+      }
+    });
+
+    /* 标签是否压到生命线：竖线与标签矩形相交 */
+    const hitsLifeline = (x, y, w, h) => lifelines.some(l =>
+      l.x >= x - 3 && l.x <= x + w + 3 &&
+      l.y0 < y + h && l.y1 > y);
+    svg.querySelectorAll('.arch-initial').forEach(el => {
+      const cx = parseFloat(el.getAttribute('cx'));
+      const cy = parseFloat(el.getAttribute('cy'));
+      const r = parseFloat(el.getAttribute('r')) || 7;
+      if (!isNaN(cx) && !isNaN(cy)) {
+        extraBands.push({ x: cx - r - 3, y: cy - r - 3, w: r * 2 + 6, h: r * 2 + 6 });
+      }
+    });
+
+    /* 连线路径也是禁区 —— 标签压在连线上一样是缺陷。
+       只避开节点和泳道标题，标签挪完就压线了。 */
+    const edgeSegs = Array.from(svg.querySelectorAll('.arch-edge'))
+      .flatMap(p => samplePath(p.getAttribute('d') || ''))
+      .map(([px, py]) => ({ x: px - 3, y: py - 3, w: 6, h: 6 }));
+
+    const overlaps = (a, b) =>
+      a.x < b.x + b.w && a.x + a.w > b.x &&
+      a.y < b.y + b.h && a.y + a.h > b.y;
+
+    const labelEls = Array.from(svg.querySelectorAll('.arch-elabel'));
+
+    /* 每条边的标签的理想位置：由渲染器已经算好（rect 的 x/y 属性） */
+    const items = labelEls.map((g, i) => {
+      const r = g.querySelector('rect');
+      const tx = g.querySelector('text');
+      return {
+        i, g, r, tx,
+        W: parseFloat(r.getAttribute('width')),
+        H: parseFloat(r.getAttribute('height')) || 24,
+        idealX: parseFloat(r.getAttribute('x')),
+        idealY: parseFloat(r.getAttribute('y')),
+      };
+    });
+
+    /* 主路径的序号圆点 —— 和边标签是同一类问题：
+       边中点常常正好落在节点上，圆点会压住节点标题。
+       所以它们一起参加分配，不是各算各的。 */
+    const stepEls = Array.from(svg.querySelectorAll('.arch-stepno'));
+    stepEls.forEach((g, k) => {
+      const c = g.querySelector('circle');
+      const tx = g.querySelector('text');
+      if (!c || !tx) return;
+      items.push({
+        i: items.length, g, r: c, tx,
+        isCircle: true,
+        W: 21, H: 21,
+        idealX: parseFloat(g.getAttribute('data-ix')),
+        idealY: parseFloat(g.getAttribute('data-iy')),
+      });
+    });
+
+    /* 候选槽位：横向偏移 × 纵向偏移，按「离理想位置的距离」排序 */
+    const slots = [];
+    const OFFX = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 3, -3, 4, -4];
+    const OFFY = [0, 1, -1, 2, -2, 3, -3, 4, -4];
+
+    items.forEach(it => {
+      const cands = [];
+      OFFY.forEach(dy => {
+        OFFX.forEach(dx => {
+          const x = it.idealX + dx * (it.W + 8);
+          const y = it.idealY + dy * (it.H + 6);
+          cands.push({ x, y, d: Math.abs(dx) * 2 + Math.abs(dy) });
+        });
+      });
+      cands.sort((a, b) => a.d - b.d);
+      it.cands = cands;
+    });
+
+    const placed = [];
+
+    items.forEach(it => {
+      let chosen = null;
+      for (const c of it.cands) {
+        if (c.x < 2 || c.y < 2 || c.x + it.W > VW - 2 || c.y + it.H > VH - 2) continue;
+        const box = { x: c.x, y: c.y, w: it.W, h: it.H };
+        if (nodeBoxes.some(nb => overlaps(box, nb))) continue;
+        if (laneBands.some(lb => overlaps(box, lb))) continue;
+        if (hitsLifeline(box.x, box.y, box.w, box.h)) continue;
+        if (extraBands.some(eb => overlaps(box, eb))) continue;
+        if (edgeSegs.some(es => overlaps(box, es))) continue;
+        if (placed.some(pb => overlaps(box, pb))) continue;
+        chosen = c;
+        break;
+      }
+      if (!chosen) {
+        /* 实在找不到空位 —— 保留原位，交给审计报告 */
+        chosen = { x: it.idealX, y: it.idealY };
+      }
+      if (it.isCircle) {
+        it.r.setAttribute('cx', chosen.x + it.W / 2);
+        it.r.setAttribute('cy', chosen.y + it.H / 2);
+        it.tx.setAttribute('x', chosen.x + it.W / 2);
+        it.tx.setAttribute('y', chosen.y + it.H / 2 + 4);
+      } else {
+        it.r.setAttribute('x', chosen.x);
+        it.r.setAttribute('y', chosen.y);
+        it.tx.setAttribute('x', chosen.x + it.W / 2);
+        it.tx.setAttribute('y', chosen.y + 16.5);
+      }
+      placed.push({ x: chosen.x, y: chosen.y, w: it.W, h: it.H });
+    });
+  }
+
+  /* ============================================================
+     几何自检：标签框是否与任何连线相交？
+     ------------------------------------------------------------
+     这是排版质量的第一道自动化检查 —— 比目视可靠。
+     结果挂到 window.__courseFigAudit，浏览器端或离线都能读。
+     ============================================================ */
+  function auditFigure(container, fig) {
+    const svg = container.querySelector('.course-svg');
+    if (!svg) return null;
+
+    const problems = [];
+
+    /* 1. 标签框 vs 连线路径 */
+    const labels = Array.from(svg.querySelectorAll('.arch-elabel rect'));
+    const paths = Array.from(svg.querySelectorAll('.arch-edge'));
+    const nodeBoxes = Array.from(svg.querySelectorAll('.arch-node .arch-box'));
+
+    /* 泳道标题的文字带 —— 标签压到分区标题上，肉眼很明显，
+       但之前的审计只查 label×node，查不到它。这里补上。 */
+    const laneTitleBands = Array.from(
+      svg.querySelectorAll('.arch-lane-title, .lane-title, .arch-lane text'))
+      .map(el => {
+        const b = el.getBoundingClientRect();
+        const sb = svg.getBoundingClientRect();
+        const vb = svg.getAttribute('viewBox').split(/[ ,]+/).map(Number);
+        const sc = sb.width / vb[2] || 1;
+        return { x: (b.x - sb.x) / sc, y: (b.y - sb.y) / sc,
+                 w: b.width / sc, h: b.height / sc,
+                 txt: (el.textContent || '').trim().slice(0, 24) };
+      })
+      .filter(b => b.w > 0 && b.h > 0);
+
+    /* ────────────────────────────────────────────────────────────
+       全部在 viewBox 坐标里量。
+
+       之前用的是 getBoundingClientRect()（屏幕像素），而避让器改的是
+       SVG 的 x/y 属性（viewBox 单位）。两者是不同坐标系：屏幕上量到的是
+       **旧位置**，于是避让器明明避开了，审计却读出 9 处重叠并报 0。
+       scale=0.9 的时候偏移小到看不出来 —— 这类 bug 最坏的地方
+       就是「差一点发现不了」。
+       ──────────────────────────────────────────────────────────── */
+    const rectOf = el => {
+      const x = parseFloat(el.getAttribute('x'));
+      const y = parseFloat(el.getAttribute('y'));
+      const w = parseFloat(el.getAttribute('width'));
+      const h = parseFloat(el.getAttribute('height'));
+      if (!isNaN(x) && !isNaN(y) && !isNaN(w) && !isNaN(h)) {
+        return { x, y, w, h };
+      }
+      const b = el.getBoundingClientRect();
+      return { x: b.x, y: b.y, w: b.width, h: b.height };
+    };
+
+    labels.forEach((lr, li) => {
+      const lb = rectOf(lr);
+
+      /* 1a. 标签 vs 泳道标题 */
+      laneTitleBands.forEach(lt => {
+        if (lb.x < lt.x + lt.w && lb.x + lb.w > lt.x &&
+            lb.y < lt.y + lt.h && lb.y + lb.h > lt.y) {
+          problems.push({
+            type: 'label_on_lane_title',
+            label: (lr.textContent || '').trim().slice(0, 20),
+            detail: 'label overlaps lane title: ' + lt.txt,
+          });
+        }
+      });
+      const txt = lr.parentElement.querySelector('text');
+      const label = txt ? txt.textContent : ('#' + li);
+
+      /* 标签框内不应有线 */
+      paths.forEach(p => {
+        const d = p.getAttribute('d') || '';
+        /* 取路径上的采样点，落在标签框内即算相交 */
+        const pts = samplePath(d);
+        for (const [px, py] of pts) {
+          if (px >= lb.x && px <= lb.x + lb.w && py >= lb.y && py <= lb.y + lb.h) {
+            problems.push({ type: 'label_on_edge', label, detail: d.slice(0, 40) });
+            return;
+          }
+        }
+      });
+
+      /* 标签框不应压住生命线 / 初始标记 ——
+         新图种特有的禁区。审计不查的话，避让器一旦失效
+         这里就是静默的盲区。 */
+      /* 生命线：竖线与标签矩形相交才算压线。
+         标签跨过**上方或下方**的生命线不算 —— 那是别的时点的消息。
+         （整条线当矩形会误报：标签在任何位置都"在"它里面。） */
+      Array.from(svg.querySelectorAll('.arch-lifeline')).forEach(el => {
+        const lx = (parseFloat(el.getAttribute('x1')) + parseFloat(el.getAttribute('x2'))) / 2;
+        const ly0 = Math.min(parseFloat(el.getAttribute('y1')), parseFloat(el.getAttribute('y2')));
+        const ly1 = Math.max(parseFloat(el.getAttribute('y1')), parseFloat(el.getAttribute('y2')));
+        if (lx >= lb.x - 3 && lx <= lb.x + lb.w + 3 &&
+            ly0 < lb.y + lb.h && ly1 > lb.y) {
+          problems.push({ type: 'label_on_mark', label,
+                          detail: 'label overlaps lifeline' });
+        }
+      });
+
+      /* 初始状态标记（小圆）—— 是个真正的矩形禁区 */
+      Array.from(svg.querySelectorAll('.arch-initial')).forEach(el => {
+        const cx = parseFloat(el.getAttribute('cx'));
+        const cy = parseFloat(el.getAttribute('cy'));
+        const r = parseFloat(el.getAttribute('r')) || 7;
+        if (lb.x < cx + r + 3 && lb.x + lb.w > cx - r - 3 &&
+            lb.y < cy + r + 3 && lb.y + lb.h > cy - r - 3) {
+          problems.push({ type: 'label_on_mark', label,
+                          detail: 'label overlaps initial marker' });
+        }
+      });
+
+      /* 标签框不应压住节点 */
+      nodeBoxes.forEach(nb => {
+        const b = rectOf(nb);
+        const overlap = lb.x < b.x + b.w && lb.x + lb.w > b.x &&
+                        lb.y < b.y + b.h && lb.y + lb.h > b.y;
+        if (overlap) {
+          problems.push({ type: 'label_over_node', label });
+        }
+      });
+
+      /* 1b. 标签之间也不应互相压住 ——
+         这是第三个盲点。前两个（lane title、node）补上之后，
+         审计依然报 0，而四张图里其实有二十处标签重叠。 */
+      for (let lj = li + 1; lj < labels.length; lj++) {
+        const ob = rectOf(labels[lj]);
+        const ox = Math.min(lb.x + lb.w, ob.x + ob.w) - Math.max(lb.x, ob.x);
+        const oy = Math.min(lb.y + lb.h, ob.y + ob.h) - Math.max(lb.y, ob.y);
+        if (ox > 2 && oy > 2) {
+          const ot = labels[lj].parentElement.querySelector('text');
+          problems.push({
+            type: 'label_over_label',
+            label,
+            detail: (ot ? ot.textContent : '#' + lj).trim().slice(0, 20),
+          });
+        }
+      }
+    });
+
+    /* 1c. 主路径的序号圆点 vs 节点 / 标签
+       圆点和边标签是同一类东西 —— 都得找空位。
+       之前它不在审计范围内，所以压住节点标题也没人报。 */
+    const stepCircles = Array.from(svg.querySelectorAll('.arch-stepno circle'));
+    stepCircles.forEach(c => {
+      const cx = parseFloat(c.getAttribute('cx'));
+      const cy = parseFloat(c.getAttribute('cy'));
+      const R = parseFloat(c.getAttribute('r')) || 10.5;
+      const box = { x: cx - R, y: cy - R, w: R * 2, h: R * 2 };
+      const num = c.parentElement.getAttribute('data-stepno');
+      nodeBoxes.forEach(nb => {
+        const b = rectOf(nb);
+        if (box.x < b.x + b.w && box.x + box.w > b.x &&
+            box.y < b.y + b.h && box.y + box.h > b.y) {
+          problems.push({ type: 'stepno_over_node', label: num });
+        }
+      });
+      labels.forEach(lr => {
+        const lb = rectOf(lr);
+        if (box.x < lb.x + lb.w && box.x + box.w > lb.x &&
+            box.y < lb.y + lb.h && box.y + box.h > lb.y) {
+          problems.push({ type: 'stepno_over_label', label: num });
+        }
+      });
+    });
+
+    /* 2. 节点框之间不应重叠 */
+    for (let i = 0; i < nodeBoxes.length; i++) {
+      for (let j = i + 1; j < nodeBoxes.length; j++) {
+        const a = rectOf(nodeBoxes[i]), b = rectOf(nodeBoxes[j]);
+        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        if (ox > 2 && oy > 2) {
+          problems.push({ type: 'node_overlap',
+            detail: (nodeBoxes[i].parentElement.getAttribute('data-id') || '?') +
+                     ' × ' + (nodeBoxes[j].parentElement.getAttribute('data-id') || '?') });
+        }
+      }
+    }
+
+    /* 3. 画布溢出 */
+    const vb = svg.getAttribute('viewBox').split(/[ ,]+/).map(Number);
+    const sb = rectOf(svg);
+    const scale = sb.width / vb[2];
+    const over = [];
+    nodeBoxes.forEach(nb => {
+      const b = rectOf(nb);
+      const x0 = (b.x - sb.x) / scale + vb[0];
+      const y0 = (b.y - sb.y) / scale + vb[1];
+      if (x0 < vb[0] - 1 || y0 < vb[1] - 1 ||
+          x0 + b.width / scale > vb[0] + vb[2] + 1 ||
+          y0 + b.height / scale > vb[1] + vb[3] + 1) {
+        over.push(nb.parentElement.getAttribute('data-id'));
+      }
+    });
+    if (over.length) {
+      problems.push({ type: 'canvas_overflow', detail: over.join(',') });
+    }
+
+    return { figure: fig.id, problems };
+  }
+
+  /* 从 path 的 d 里采样点（M/L/Z），够用即可 */
+  function samplePath(d) {
+    const pts = [];
+    const nums = d.match(/-?\d+(\.\d+)?/g);
+    if (!nums) return pts;
+    const v = nums.map(Number);
+    /* 简化：M/L 交替取点对 */
+    for (let i = 0; i + 1 < v.length; i += 2) {
+      pts.push([v[i], v[i + 1]]);
+    }
+    return pts;
+  }
+
+  /* ============================================================
+     详情侧栏
+     ============================================================ */
+  let panel, scrim, lastFocus;
+
+  function ensurePanel() {
+    if (panel) return;
+    panel = document.createElement('aside');
+    panel.className = 'detail-panel';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'false');
+    panel.innerHTML =
+      '<button class="dp-close" aria-label="关闭详情">&times;</button>' +
+      '<header><div class="dp-title"></div><div class="dp-sub"></div></header>' +
+      '<div class="dp-body"></div>';
+    scrim = document.createElement('div');
+    scrim.className = 'scrim';
+    document.body.appendChild(scrim);
+    document.body.appendChild(panel);
+    panel.querySelector('.dp-close').addEventListener('click', closePanel);
+    scrim.addEventListener('click', closePanel);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && panel.classList.contains('open')) closePanel();
+    });
+  }
+
+  function closePanel() {
+    if (!panel) return;
+    panel.classList.remove('open');
+    scrim.classList.remove('open');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  function openDetail(detail, trigger) {
+    ensurePanel();
+    lastFocus = trigger || null;
+    panel.querySelector('.dp-title').textContent = detail.title || '';
+    panel.querySelector('.dp-sub').textContent = detail.sub || '';
+    const body = panel.querySelector('.dp-body');
+    body.innerHTML = '';
+
+    /* 两种正文格式都支持：
+       - fields: [["标签", "内容"], ...]  —— 结构化的键值对
+       - body:   "一段长文本"            —— 自由段落
+
+       只支持 fields 的时候，长文本只能被拆成一堆单键的 fields，
+       写起来啰嗦，而且新图种（时序/状态/对比）天然更适合 body。
+       两种都渲染，fields 在前、body 在后。 */
+    (detail.fields || []).forEach(f => {
+      const wrap = document.createElement('dl');
+      wrap.className = 'dp-field';
+      const dt = document.createElement('dt');
+      dt.textContent = f[0];
+      const dd = document.createElement('dd');
+      dd.innerHTML = f[1];
+      wrap.appendChild(dt); wrap.appendChild(dd);
+      body.appendChild(wrap);
+    });
+
+    if (detail.body) {
+      const div = document.createElement('div');
+      div.className = 'dp-text';
+      /* 段落：空行分段，段内换行用 <br> */
+      div.innerHTML = String(detail.body)
+        .split(/\n\s*\n/)
+        .map(par => '<p>' + par.replace(/\n/g, '<br>') + '</p>')
+        .join('');
+      body.appendChild(div);
+    }
+    panel.classList.add('open');
+    scrim.classList.add('open');
+    panel.querySelector('.dp-close').focus();
+  }
+
+  /* ============================================================
+     挂载
+     ============================================================ */
+  function mount(container, fig) {
+    /* 幂等标记：autoMount 可能被调用两次 ——
+       引擎自己在 DOMContentLoaded 时调一次，页面底部又显式调一次。
+       两次都重建 SVG，于是播放器变成两套，上面那套还指向已被
+       remove 的游离 SVG，点了没反应。
+
+       标记放在容器上（不是 fig 上），因为同一张图可能被渲染到
+       多个容器里 —— 每个容器都应该独立挂载一次。 */
+    container.dataset.mounted = '1';
+
+    const old = container.querySelector('.course-svg');
+    if (old) old.remove();
+    const legend = container.querySelector('.arch-legend');
+    if (legend) legend.remove();
+
+    /* 播放器也要清掉。
+       旧 SVG 被 remove 时，SVG 里的 [data-step] 元素一起消失，
+       但 .stepper 是 SVG **外面**的一个 div —— 它留在容器里。
+       第二次 mount 又建一个新的，于是容器里有两个播放器：
+       旧的那个仍然能改自己的计数，但它 apply() 里捕获的 svg
+       已经被 remove 掉了，所以点按钮数字在变、图却不动 ——
+       一个看起来完全正常、实际失效的控件。
+
+       教训：凡是 mount 生成的、**不在 .course-svg 里面**的兄弟节点，
+       都要在这里一并清理。只 remove SVG 是不够的。 */
+    container.querySelectorAll('.stepper').forEach(el => el.remove());
+
+    /* 新图种（时序 / 状态流转 / 对比）有自己的渲染器 ——
+       它们的几何模型和节点-连线图不同，塞进 renderSVG 会让那套
+       1000 行逻辑里长出第二种模型，以后改一处忘一处。
+       但渲染之外的一切（侧栏、悬停高亮、碰撞审计）全部复用，
+       所以新图种自动进入已有的质量门禁。 */
+    const custom = global.CourseFigRender && global.CourseFigRender(fig);
+    container.insertAdjacentHTML('afterbegin',
+      custom || renderSVG(fig));
+
+    /* 图例插在 SVG 之后、caption 之前 —— 无论 caption 在哪都能对上 */
+    const svg0 = container.querySelector('.course-svg');
+    if (svg0) {
+      svg0.insertAdjacentHTML('afterend', renderLegend(fig));
+    }
+
+    const svg = container.querySelector('.course-svg');
+    const nodes = svg.querySelectorAll('.arch-node');
+    const edges = svg.querySelectorAll('.arch-edge');
+
+    const reset = () => {
+      nodes.forEach(n => n.classList.remove('dim', 'hot'));
+      edges.forEach(e => e.classList.remove('dim', 'hot'));
+    };
+
+    const focusOn = id => {
+      reset();
+      const link = fig.edges || [];
+      nodes.forEach(n => {
+        const nid = n.getAttribute('data-id');
+        if (nid === id) { n.classList.add('hot'); return; }
+        const connected = link.some(e =>
+          (e.from === id && e.to === nid) || (e.to === id && e.from === nid));
+        if (!connected) n.classList.add('dim');
+      });
+      edges.forEach(el => {
+        const f = el.getAttribute('data-from');
+        const t = el.getAttribute('data-to');
+        if ((f === id && t) || (t === id && f)) el.classList.add('hot');
+        else el.classList.add('dim');
+      });
+    };
+
+    nodes.forEach(g => {
+      const id = g.getAttribute('data-id');
+      const open = () => {
+        const d = (fig.details || {})[id];
+        /* 没有说明时也要打开面板 —— 但内容要说清楚「这里没有说明」，
+           而不是留着上一个节点的文字。
+           静默不做事是最坏的一种：界面看起来正常，内容却是错的。 */
+        if (d) openDetail(d, g);
+        else openDetail({
+          title: (g.querySelector('text') || {}).textContent || id,
+          sub: '（这个节点还没有单独的说明）',
+          body: '本节点在图上出现是为了说明它在链路中的位置，' +
+                '但课程正文没有为它单独展开。\n\n' +
+                '如果想了解它，去正文里对应的章节；' +
+                '也可以在图上悬停，看它和其它节点的关系。'
+        }, g);
+      };
+      g.addEventListener('click', open);
+      g.addEventListener('mouseenter', () => focusOn(id));
+      g.addEventListener('focus', () => focusOn(id));
+      g.addEventListener('mouseleave', reset);
+      g.addEventListener('blur', reset);
+      g.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); }
+      });
+    });
+    svg.addEventListener('mouseleave', reset);
+
+    buildStepper(fig, container);
+
+    /* 布局完成后：先做一次避让扫描，再审计。
+       等字体就绪 —— 否则 measureLabel 用的是回退字体的宽度，
+       字体换上后标签实际变宽，重叠就出现了。
+       这也是「同一份图重复加载得到不同结果」的来源之一。 */
+    const runAudit = () => {
+      /* 这里的任何异常都会静默地废掉整个审计门禁 ——
+         曾经真的发生过：resolveCollisions 引用了一个不在作用域里的变量，
+         抛 ReferenceError，审计结果停在 undefined，
+         而页面看起来完全正常。失败必须响，不能哑。 */
+      let count = -1;
+      try {
+        resolveCollisions(container, fig);
+        const a = auditFigure(container, fig);
+        const arr = window.__courseFigAudit || (window.__courseFigAudit = []);
+        /* 重跑时**替换**而不是追加 —— 否则同一张图会在数组里出现两次，
+           「图数」和「问题总数」都会翻倍。 */
+        const at = arr.findIndex(x => x && x.figure === a.figure);
+        if (at >= 0) arr[at] = a; else arr.push(a);
+        count = a.problems.length;
+      } catch (err) {
+        console.error('[course-diagram] 布局审计失败:', err);
+        const arr = window.__courseFigAudit || (window.__courseFigAudit = []);
+        const bad = {
+          figure: (fig && fig.id) || 'unknown',
+          problems: [{ type: 'audit_crashed', detail: String(err && err.message || err) }],
+        };
+        const at = arr.findIndex(x => x && x.figure === bad.figure);
+        if (at >= 0) arr[at] = bad; else arr.push(bad);
+        count = 1;
+      }
+      /* -1 = 审计根本没跑成。null 会让读它的人以为「0 个问题」，
+         而实际上什么都没检查过 —— 这正是当初那个 bug 藏了这么久的原因。 */
+      container.setAttribute('data-audit-problems', String(count));
+    };
+
+    setTimeout(() => {
+      runAudit();
+      /* 字体换上后重跑一次 —— 那时标签宽度才是最终值 */
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => setTimeout(runAudit, 30)).catch(() => {});
+      }
+    }, 60);
+  }
+
+  /* ── 视口变化 → 重跑审计 ──
+     审计结果会随缩放变化（viewBox 是固定的，但屏幕像素不是），
+     所以视口变了要重算。防抖，避免拖动窗口时狂跑。 */
+  let resizeTimer = null;
+  function scheduleReAudit() {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      Object.keys(global.COURSE_FIGURES || {}).forEach(id => {
+        const el = document.querySelector('.course-diagram[data-fig="' + id + '"]');
+        if (!el) return;
+        const fig = global.COURSE_FIGURES[id];
+        try {
+          resolveCollisions(el, fig);
+          const a = auditFigure(el, fig);
+          const arr = global.__courseFigAudit || (global.__courseFigAudit = []);
+          const i = arr.findIndex(x => x && x.figure === id);
+          if (i >= 0) arr[i] = a; else arr.push(a);
+          el.setAttribute('data-audit-problems', String(a.problems.length));
+        } catch (err) {
+          console.error('[course-diagram] 复审失败:', err);
+        }
+      });
+    }, 220);
+  }
+  global.addEventListener('resize', scheduleReAudit);
+
+  /* ── 页面自动挂载：<div class="course-diagram" data-fig="id"> ── */
+  function autoMount(root) {
+    const scope = root || document;
+    scope.querySelectorAll('.course-diagram').forEach(el => {
+      const id = el.getAttribute('data-fig');
+      const fig = (global.COURSE_FIGURES || {})[id];
+      if (!fig) {
+        console.warn('[course-diagram] 找不到图数据:', id);
+        return;
+      }
+      /* 已经挂载过就跳过 —— autoMount 会被调用不止一次，
+         每次都重建会把上一套交互控件留在页面上变成死 UI。 */
+      if (el.dataset.mounted === '1') return;
+      mount(el, fig);
+    });
+  }
+
+  /* ============================================================
+     逐步展开播放器
+     ------------------------------------------------------------
+     机制：每个带 data-step 的节点/边，只在当前步（或之后）可见。
+     第 1 步只显示第 1 步的东西，播放器前进时逐步补齐。
+     ============================================================ */
+  function buildStepper(fig, container) {
+    if (!fig.steps || !fig.steps.length) return;
+
+    const total = fig.steps.length;
+    const bar = document.createElement('div');
+    bar.className = 'stepper';
+    bar.innerHTML =
+      '<button class="st-btn" data-dir="-1" aria-label="上一步">&#8592;</button>' +
+      '<button class="st-btn play" data-play aria-label="播放">&#9654;</button>' +
+      '<input type="range" min="1" max="' + total + '" value="' + total + '" ' +
+      'aria-label="步骤进度">' +
+      '<button class="st-btn" data-dir="1" aria-label="下一步">&#8594;</button>' +
+      '<span class="st-count"><b>1</b>/' + total + '</span>' +
+      '<ol class="st-cap"></ol>';
+
+    const ol = bar.querySelector('.st-cap');
+    fig.steps.forEach((s, i) => {
+      const li = document.createElement('li');
+      li.dataset.n = String(s.n != null ? s.n : i + 1);
+      li.textContent = s.caption;
+      ol.appendChild(li);
+    });
+
+    const svg = container.querySelector('.course-svg');
+    const range = bar.querySelector('input[type=range]');
+    const count = bar.querySelector('.st-count b');
+    const caps = Array.from(ol.children);
+    let cur = total;
+    let timer = null;
+
+    function apply(step) {
+      cur = Math.max(1, Math.min(total, step));
+      range.value = cur;
+      count.textContent = cur;
+      caps.forEach((li, i) => {
+        li.classList.toggle('on', i === cur - 1);
+      });
+      svg.querySelectorAll('[data-step]').forEach(el => {
+        const s = parseInt(el.getAttribute('data-step'), 10);
+        el.classList.toggle('step-on', s <= cur);
+        el.classList.toggle('step-cur', s === cur);
+      });
+      svg.classList.toggle('stepping', true);
+    }
+
+    bar.querySelector('[data-dir="-1"]').addEventListener('click', () => apply(cur - 1));
+    bar.querySelector('[data-dir="1"]').addEventListener('click', () => apply(cur + 1));
+    range.addEventListener('input', () => apply(parseInt(range.value, 10)));
+
+    const playBtn = bar.querySelector('[data-play]');
+    playBtn.addEventListener('click', () => {
+      if (timer) {
+        clearInterval(timer); timer = null;
+        playBtn.innerHTML = '&#9654;';
+        return;
+      }
+      if (cur >= total) apply(1);
+      playBtn.innerHTML = '&#10073;&#10073;';
+      timer = setInterval(() => {
+        if (cur >= total) {
+          clearInterval(timer); timer = null;
+          playBtn.innerHTML = '&#9654;';
+          return;
+        }
+        apply(cur + 1);
+      }, 1600);
+    });
+
+    container.insertAdjacentHTML('beforeend', '');
+    container.appendChild(bar);
+    apply(total);
+  }
+
+  /* 审计数组从页面加载就存在 —— 读它的人不该靠「如果成功的话」来判断 */
+  global.__courseFigAudit = global.__courseFigAudit || [];
+
+  global.CourseDiagram = { mount, autoMount, renderSVG, renderLegend,
+                            buildStepper, auditFigure, resolveCollisions, NODE_KINDS, EDGE_KINDS };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => autoMount());
+  } else {
+    autoMount();
+  }
+})(window);
+
+
+/* ============================================================================
+   course-diagram-seq.js —— 时序图 / 状态流转图 / 对比图 渲染器
+
+   为什么单独一个文件：
+   主引擎（course-diagram.js）的 renderSVG 是按「节点-连线」写的，
+   把时序图塞进去会让那套 1000 多行的逻辑里长出第二种几何模型，
+   以后改一处忘一处 —— 和当初两个构建器各写一套锚点解析是同一种病。
+
+   所以新图种独立渲染，但**复用主引擎的类名约定**：
+     .arch-node / .arch-box / .arch-edge / .arch-elabel / .arch-lane
+   这样 auditFigure() 不用改一行就能审计新图种 ——
+   节点重叠、标签压线、标签压标签、标签压泳道标题，全都会被查出来。
+   这是「让新图种自动进入已有质量门禁」的关键。
+
+   三种图种：
+     sequence —— 时序图：生命线 + 消息箭头 + 时间轴
+     state    —— 状态流转图：状态节点 + 迁移箭头 + 守卫条件
+     compare  —— 对比图：两条路径并列 + 分叉点
+
+   数据格式见 references/figure-data.md。
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const esc = s => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  /* ── 配色：沿用主引擎的语义色 ──
+     同一个概念在不同图种里必须同色，否则读者要在脑子里做一次翻译。
+     这里刻意不复制主引擎的 NODE_KINDS（避免第二份真值），
+     而是从全局取；取不到时退到一个中性的默认表。 */
+  const FALLBACK_NODE = {
+    proc:   { bg: '#eef2f7', stroke: '#8a97a8', label: '进程 / 容器' },
+    call:   { bg: '#e4effc', stroke: '#0b62d0', label: 'App 进程内组件' },
+    thread: { bg: '#fbeaf3', stroke: '#a8386e', label: '线程' },
+    buffer: { bg: '#e3f5e9', stroke: '#16713b', label: '缓冲 / 数据' },
+    gpu:    { bg: '#fff4d6', stroke: '#8a5b00', label: 'GPU / 图形库' },
+    hal:    { bg: '#f0e8fb', stroke: '#6b3fa0', label: 'HAL / 接口边界' },
+    remote: { bg: '#e0f2f7', stroke: '#0d6a8a', label: '系统服务进程' },
+    hw:     { bg: '#f4ece4', stroke: '#8a5a2b', label: '硬件 / 内核' },
+  };
+  const FALLBACK_EDGE = {
+    call:   { stroke: '#0b62d0', label: '调用（同线程）',       dash: null },
+    async:  { stroke: '#a8386e', label: '跨线程提交',           dash: '9 5' },
+    binder: { stroke: '#0d6a8a', label: 'Binder IPC（跨进程）', dash: '14 5 3 5' },
+    hal:    { stroke: '#6b3fa0', label: 'HAL / 内核接口调用',   dash: '2 3' },
+    buffer: { stroke: '#16713b', label: 'Buffer 传递',         dash: '7 4' },
+    fence:  { stroke: '#2c6b34', label: 'Fence 同步信号',      dash: '2 4' },
+  };
+
+  const NODE_KINDS = (global.COURSE_NODE_KINDS) || FALLBACK_NODE;
+  const EDGE_KINDS = (global.COURSE_EDGE_KINDS) || FALLBACK_EDGE;
+
+  /* 主引擎把 NODE_KINDS / EDGE_KINDS 挂在 window 上吗？
+     不一定 —— 公开的 API 只有 mount / autoMount / renderSVG 之类。
+     如果拿不到，就用上面的兜底表；两者颜色一致，不会造成困扰。 */
+  function kinds() {
+    const nk = global.COURSE_NODE_KINDS || NODE_KINDS;
+    const ek = global.COURSE_EDGE_KINDS || EDGE_KINDS;
+    return { nk, ek };
+  }
+
+  /* ── 公共工具 ── */
+
+  function markerDefs(fig, ek) {
+    return Object.keys(ek).map(k => `
+      <marker id="ah-${esc(fig.id)}-${k}" viewBox="0 0 12 12" refX="11" refY="6"
+              markerWidth="9" markerHeight="9" orient="auto-start-reverse"
+              markerUnits="strokeWidth">
+        <path d="M1,1 L11,6 L1,11 z" fill="${ek[k].stroke}"/>
+      </marker>`).join('');
+  }
+
+  /* 粗略文本宽度 —— 中文按全宽算，ASCII 按 0.6 字宽算。
+     主引擎用 measureLabel 精确测量（依赖 DOM），这里是估算，
+     用于给状态/生命线标签预留空间。 */
+  function textW(s, fs) {
+    let w = 0;
+    for (const ch of String(s || '')) {
+      w += (ch.charCodeAt(0) > 0x2e80) ? fs : fs * 0.6;
+    }
+    return w;
+  }
+
+
+  /* ── 标签宽度上限 ────────────────────────────────────────────
+     时序图上很容易出现超长标签（一个方法名 + 一句解释）。
+     标签一旦比两个参与者之间的间距还宽，就必然压到
+     下一条生命线 —— 而且避让器救不了：
+     它只能水平偏移有限几个身位，躲不出那条线。
+
+     所以在渲染阶段就把标签截到可用宽度，
+     完整文本放进 <title>，鼠标悬停能看到，
+     节点侧栏里也有完整说明。 */
+  const MAX_LBL_W = 190;
+
+  function fitLabel(text) {
+    const s = String(text == null ? '' : text);
+    if (textW(s, 14) + 16 <= MAX_LBL_W) return { text: s, full: s, cut: false };
+    /* 逐字裁到刚好塞下 */
+    let out = '';
+    for (const ch of s) {
+      if (textW(out + ch + '…', 14) + 16 > MAX_LBL_W) break;
+      out += ch;
+    }
+    return { text: out + '…', full: s, cut: true };
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     时序图
+     ──────────────────────────────────────────────────────────────
+     参与者（participants）横排在顶部，每条生命线垂直向下。
+     消息（messages）按 order 依次画，y 由消息的序号决定。
+
+       {
+         "type": "sequence",
+         "participants": [
+           {"id":"ui", "title":"UI 线程", "sub":"ViewRootImpl", "kind":"thread"},
+           {"id":"rt", "title":"RenderThread", "kind":"thread"}
+         ],
+         "messages": [
+           {"from":"ui", "to":"rt", "label":"syncAndDrawFrame", "kind":"async"},
+           {"from":"rt", "to":"ui", "label":"返回 syncResult", "kind":"call", "note":"同步返回"}
+         ],
+         "selfCalls": [{"id":"ui", "label":"performDraw", "y":120}]
+       }
+     ══════════════════════════════════════════════════════════════ */
+  function renderSequence(fig) {
+    const W = fig.width || 1100;
+    const H = fig.height || 520;
+    const { nk, ek } = kinds();
+    const parts = fig.participants || [];
+    const byId = {};
+    parts.forEach(p => { byId[p.id] = p; });
+
+    const headH = 54;           // 参与者头部高度
+    const top = 96;             // 第一条消息的 y
+    const rowH = fig.rowHeight || 62;
+
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"
+         role="img" aria-label="${esc(fig.title || '时序图')}"
+         class="course-svg" data-fig="${esc(fig.id)}" data-figtype="sequence">
+      <defs>${markerDefs(fig, ek)}</defs>`;
+
+    /* 泳道背景（可选） */
+    (fig.lanes || []).forEach(l => {
+      const label = l[0], x = l[1], y = l[2], w = l[3], h = l[4];
+      s += `<g class="arch-lane">
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12"
+              fill="#f4f6f8" stroke="#a8b2bf" stroke-width="1.2" stroke-dasharray="7 5"/>
+        <text class="arch-lane-title" x="${x + 18}" y="${y + 26}" fill="#2b3542"
+              font-family="var(--font-mono)" font-size="15" font-weight="800"
+              letter-spacing=".05em">${esc(label)}</text>
+      </g>`;
+    });
+
+    /* 参与者生命线 —— 先画，压在消息下面 */
+    parts.forEach(p => {
+      const k = nk[p.kind] || nk.call || FALLBACK_NODE.call;
+      const pw = p.w || Math.max(130, textW(p.title, 15) + 34);
+      const ph = p.h || 44;
+      const px = p.x;
+      /* role/tabindex 只在该节点**确实有说明**时才声明。
+         声明了却点不出东西，等于骗辅助技术 —— 键盘用户 Tab 到这里，
+         以为能看说明，回车却只得到一句「没有单独的说明」。
+         主引擎已经是这个规则，这里三处要统一。 */
+      const pHasDetail = !!(fig.details && fig.details[p.id]);
+      s += `<g class="arch-node${pHasDetail ? '' : ' no-detail'}" data-id="${esc(p.id)}" data-kind="${esc(p.kind || 'call')}"
+             ${pHasDetail ? 'tabindex="0" role="button"' : ''}
+             aria-label="${esc(p.title || p.id)}${pHasDetail ? '，按回车查看详细说明' : '，暂无详细说明'}">
+        <rect class="arch-box" x="${px}" y="20" width="${pw}" height="${ph}" rx="10"
+              fill="${k.bg}" stroke="${k.stroke}" stroke-width="1.8"/>
+        <text x="${px + pw / 2}" y="${20 + (p.sub ? ph / 2 - 4 : ph / 2 + 5)}"
+              text-anchor="middle" fill="#1d2733"
+              font-family="var(--font-body)" font-size="15" font-weight="700">${esc(p.title || p.id)}</text>
+        ${p.sub ? `<text x="${px + pw / 2}" y="${20 + ph / 2 + 15}" text-anchor="middle"
+              fill="#5f6b78" font-family="var(--font-body)" font-size="13">${esc(p.sub)}</text>` : ''}
+      </g>
+      <line class="arch-lifeline" x1="${px + pw / 2}" y1="${20 + ph}" x2="${px + pw / 2}"
+            y2="${H - 24}" stroke="${k.stroke}" stroke-width="1.4" stroke-dasharray="4 5"
+            opacity=".55"/>`;
+    });
+
+    /* 消息 —— 按 order 排序，逐条往下 */
+    const msgs = (fig.messages || []).slice().sort((a, b) =>
+      (a.order || 0) - (b.order || 0));
+    let row = 0;
+
+    msgs.forEach(m => {
+      const a = byId[m.from], b = byId[m.to];
+      if (!a || !b) return;
+      row++;
+      const y = (m.y != null) ? m.y : (top + (row - 1) * rowH);
+      const aw = a.w || Math.max(130, textW(a.title, 15) + 34);
+      const bw = b.w || Math.max(130, textW(b.title, 15) + 34);
+      const x1 = a.x + aw / 2;
+      const x2 = b.x + bw / 2;
+      const kind = ek[m.kind] ? m.kind : 'call';
+      const col = ek[kind].stroke;
+      const dash = ek[kind].dash ? ` stroke-dasharray="${ek[kind].dash}"` : '';
+
+      /* 自调用：画一个小回环 */
+      if (m.from === m.to) {
+        const w = 46, h = 34;
+        s += `<path class="arch-edge" data-from="${esc(m.from)}" data-to="${esc(m.to)}"
+               d="M${x1},${y} h${w} v${h} h${-w}" fill="none" stroke="${col}"
+               stroke-width="2.2"${dash} marker-end="url(#ah-${esc(fig.id)}-${kind})"/>`;
+        /* 自调用标签放在回环的**上方**，与回环错开一行。
+
+           为什么不能放在同一行的右侧：
+           回环从生命线出发，如果标签横向延展，就会压到
+           下一条生命线 —— 而两个参与者之间的间距
+           （290px）常常比一个标签还窄，避让器也躲不开。
+
+           放到回环上方就没有这个问题：那一行是空的，
+           标签横向延展多远都碰不到别人。 */
+        s += labelChip(fig, m.label, x1 + w + 14, y - 14, kind, 'above');
+        return;
+      }
+
+      const dir = x2 > x1 ? 1 : -1;
+      s += `<path class="arch-edge" data-from="${esc(m.from)}" data-to="${esc(m.to)}"
+             d="M${x1},${y} L${x2},${y}" fill="none" stroke="${col}"
+             stroke-width="2.2"${dash} marker-end="url(#ah-${esc(fig.id)}-${kind})"/>`;
+
+      /* 消息标签：放在箭头上方，靠**起点一侧**而不是正中央。
+
+         正中央的问题：两个参与者挨得近时，标签宽到会横跨
+         两条生命线 —— 视觉上像是"从生命线里长出来"。
+         靠起点一侧放，标签就落在源参与者的正上方，
+         宽度再大也不会跨到别的生命线。
+
+         （碰撞审计能抓到这种压线，但避让器挪不动：
+         生命线是全高竖条，标签只能水平躲，而间距不够。
+         所以要在渲染阶段就摆对，不是指望事后修。） */
+      const lb = fitLabel(m.label);
+      const lw = textW(lb.text, 14) + 16;
+      /* 起点再往里挪 10px，避开生命线本身那条竖线 */
+      const lx = dir > 0 ? x1 + 10 : x2 - lw - 10;
+      const ly = y - 26;
+      s += `<g class="arch-elabel">
+        <rect x="${lx}" y="${ly}" width="${lw}" height="24" rx="5"
+              fill="#ffffff" stroke="${col}" stroke-width="1"/>
+        <text x="${lx + lw / 2}" y="${ly + 16.5}" text-anchor="middle" fill="#1d2733"
+              font-family="var(--font-body)" font-size="14">${esc(lb.text)}</text>
+        ${lb.cut ? `<title>${esc(lb.full)}</title>` : ''}
+      </g>`;
+    });
+
+    s += `</svg>`;
+    return s;
+  }
+
+  /* 消息标签（自调用用）
+     mode='above'：标签底边贴 y（放在回环上方）
+     mode='below'：标签顶边贴 y（放在回环下方） */
+  function labelChip(fig, label, x, y, kind, mode) {
+    if (!label) return '';
+    const lb = fitLabel(label);
+    const lw = textW(lb.text, 14) + 16;
+    const col = (EDGE_KINDS[kind] || FALLBACK_EDGE.call).stroke;
+    const top = mode === 'above' ? y - 26 : y - 12;
+    return `<g class="arch-elabel">
+      <rect x="${x}" y="${top}" width="${lw}" height="24" rx="5"
+            fill="#ffffff" stroke="${col}" stroke-width="1"/>
+      <text x="${x + lw / 2}" y="${top + 16.5}" text-anchor="middle" fill="#1d2733"
+            font-family="var(--font-body)" font-size="14">${esc(lb.text)}</text>
+      ${lb.cut ? `<title>${esc(lb.full)}</title>` : ''}
+    </g>`;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     状态流转图
+     ──────────────────────────────────────────────────────────────
+       {
+         "type": "state",
+         "states": [
+           {"id":"free", "x":40, "y":60, "w":150, "h":54, "title":"空闲",
+            "kind":"buffer", "sub":"slot 未被占用", "initial":true},
+           {"id":"owned", "x":40, "y":180, "w":150, "h":54, "title":"生产者持有"}
+         ],
+         "transitions": [
+           {"from":"free", "to":"owned", "label":"dequeueBuffer", "kind":"call",
+            "guard":"有空闲 slot"}
+         ]
+       }
+     ══════════════════════════════════════════════════════════════ */
+  function renderState(fig) {
+    const W = fig.width || 1100;
+    const H = fig.height || 520;
+    const { nk, ek } = kinds();
+    const byId = {};
+    (fig.states || []).forEach(n => { byId[n.id] = n; });
+
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"
+         role="img" aria-label="${esc(fig.title || '状态流转图')}"
+         class="course-svg" data-fig="${esc(fig.id)}" data-figtype="state">
+      <defs>${markerDefs(fig, ek)}</defs>`;
+
+    (fig.lanes || []).forEach(l => {
+      const label = l[0], x = l[1], y = l[2], w = l[3], h = l[4];
+      s += `<g class="arch-lane">
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12"
+              fill="#f4f6f8" stroke="#a8b2bf" stroke-width="1.2" stroke-dasharray="7 5"/>
+        <text class="arch-lane-title" x="${x + 18}" y="${y + 26}" fill="#2b3542"
+              font-family="var(--font-mono)" font-size="15" font-weight="800"
+              letter-spacing=".05em">${esc(label)}</text>
+      </g>`;
+    });
+
+    /* 迁移箭头 —— 先画，压在节点下
+
+       路由规则：正交折线，起点和终点都在**状态框的边上**，
+       不用贝塞尔曲线糊过去。
+
+       之前用贝塞尔连两个框，结果是：起点选在框的左边缘
+       （而框在右边），线看起来"从框里长出来"；终点同理。
+       视觉模型的批评抓得很准：箭头端点不明确，读者无法追踪
+       哪条箭头连哪两个状态。
+
+       碰撞审计抓不到这类缺陷 —— 它只查「标签 vs 框」，
+       不查「箭头是否真的连到了框」。这是另一类问题：
+       **语义错位，不是重叠。** */
+    (fig.transitions || []).forEach(tr => {
+      const a = byId[tr.from], b = byId[tr.to];
+      if (!a || !b) return;
+      const kind = ek[tr.kind] ? tr.kind : 'call';
+      const col = ek[kind].stroke;
+      const dash = ek[kind].dash ? ` stroke-dasharray="${ek[kind].dash}"` : '';
+
+      const aw = a.w || 150, bw = b.w || 150;
+      const ah = a.h || 54, bh = b.h || 54;
+      const acx = a.x + aw / 2, acy = a.y + ah / 2;
+      const bcx = b.x + bw / 2, bcy = b.y + bh / 2;
+      const dx = bcx - acx, dy = bcy - acy;
+
+      let x1, y1, x2, y2, d, midX, midY;
+
+      if (Math.abs(dy) < 8) {
+        /* 同一行：从右框的右边缘出，走上方折线，进左框的左边缘。
+           —— 反向迁移（从左到右）走下方，避免两条线重叠。 */
+        const goRight = dx > 0;
+        const lane = 34;   /* 折线的抬升量 */
+        if (goRight) {
+          x1 = a.x + aw; y1 = acy;
+          x2 = b.x;      y2 = bcy;
+          const upY = Math.min(a.y, b.y) - lane;
+          d = `M${x1},${y1} L${x1 + 26},${y1} L${x1 + 26},${upY} L${x2 - 26},${upY} L${x2 - 26},${y2} L${x2},${y2}`;
+          midX = (x1 + x2) / 2; midY = upY;
+        } else {
+          x1 = a.x;      y1 = acy;
+          x2 = b.x + bw; y2 = bcy;
+          const dnY = Math.max(a.y + ah, b.y + bh) + lane;
+          d = `M${x1},${y1} L${x1 - 26},${y1} L${x1 - 26},${dnY} L${x2 + 26},${dnY} L${x2 + 26},${y2} L${x2},${y2}`;
+          midX = (x1 + x2) / 2; midY = dnY;
+        }
+      } else if (Math.abs(dx) < 8) {
+        /* 同一列：垂直连接。 */
+        const goDown = dy > 0;
+        x1 = acx; y1 = goDown ? a.y + ah : a.y;
+        x2 = bcx; y2 = goDown ? b.y : b.y + bh;
+        d = `M${x1},${y1} L${x2},${y2}`;
+        midX = acx; midY = (y1 + y2) / 2;
+      } else {
+        /* 斜向：正交折线。水平段贴着源框的边，垂直段在中列，
+           再水平进入目标框的边。 */
+        const goRight = dx > 0;
+        const goDown = dy > 0;
+        const outX = goRight ? a.x + aw : a.x;
+        const inX = goRight ? b.x : b.x + bw;
+        const colX = (outX + inX) / 2;
+        x1 = outX; y1 = acy;
+        x2 = inX;  y2 = bcy;
+        d = `M${x1},${y1} L${colX},${y1} L${colX},${y2} L${x2},${y2}`;
+        midX = colX; midY = (y1 + y2) / 2;
+      }
+
+      s += `<path class="arch-edge" data-from="${esc(tr.from)}" data-to="${esc(tr.to)}"
+             d="${d}" fill="none" stroke="${col}" stroke-width="2.2"${dash}
+             marker-end="url(#ah-${esc(fig.id)}-${kind})"/>`;
+
+      /* 标签：动作名贴着箭头中段，守卫条件另起一行小字。
+         之前把两者塞进一个长标签框，既挡住箭头路径，
+         又让标签宽度和别的标签完全不在一个节奏上。 */
+      if (tr.label) {
+        const lw = textW(tr.label, 14) + 16;
+        const lx = midX - lw / 2;
+        const ly = midY - (tr.guard ? 40 : 28);
+        s += `<g class="arch-elabel">
+          <rect x="${lx}" y="${ly}" width="${lw}" height="24" rx="5"
+                fill="#ffffff" stroke="${col}" stroke-width="1"/>
+          <text x="${lx + lw / 2}" y="${ly + 16.5}" text-anchor="middle" fill="#1d2733"
+                font-family="var(--font-body)" font-size="14">${esc(tr.label)}</text>
+        </g>`;
+      }
+      if (tr.guard) {
+        const gw = textW(tr.guard, 12.5) + 10;
+        const gx = midX - gw / 2;
+        const gy = midY - 13;
+        s += `<g class="arch-elabel">
+          <rect x="${gx}" y="${gy}" width="${gw}" height="19" rx="4"
+                fill="#f7f9fb" stroke="${col}" stroke-width=".8" stroke-dasharray="3 2"/>
+          <text x="${gx + gw / 2}" y="${gy + 13.5}" text-anchor="middle" fill="#5a6673"
+                font-family="var(--font-body)" font-size="12.5">${esc(tr.guard)}</text>
+        </g>`;
+      }
+    });
+
+    /* 图例 —— 线的颜色/线型是有含义的，不解释就等于没画。
+
+       这张图里蓝色实线是普通调用、虚线是缓冲区交接、点线是 fence、
+       另一种颜色是跨进程接口。四种线型同时出现，
+       读者不知道颜色代表什么，就只能把它们当成装饰。
+
+       教训：**编码了信息但没给解码表，读者拿到的就是噪声。**
+       凡是「同一种视觉属性承载了语义」的地方，都必须有图例。 */
+    if (fig.legend && fig.legend.length) {
+      const ly = fig.legendY || (H - 34);
+      s += `<g class="arch-legend">`;
+      let lx = fig.legendX || 40;
+      fig.legend.forEach(item => {
+        const k = ek[item.kind] || ek.call;
+        const dash = k.dash ? ` stroke-dasharray="${k.dash}"` : '';
+        /* 线段要够长、够粗 —— 图例的作用就是让读者
+           一眼分辨「实线 / 长虚线 / 点线 / 点划线」。
+           线段只有 30px 时，缩到页面实际尺寸后
+           虚实差别基本看不出来，图例就成了摆设。 */
+        const LW = 46;
+        s += `<g>
+          <line x1="${lx}" y1="${ly}" x2="${lx + LW}" y2="${ly}"
+                stroke="${k.stroke}" stroke-width="3"${dash}/>
+          <path d="M${lx + LW},${ly} l-7,-4.6 l0,9.2 z" fill="${k.stroke}"/>
+          <text x="${lx + LW + 12}" y="${ly + 5}" fill="#4d5765"
+                font-family="var(--font-body)" font-size="14">${esc(item.label)}</text>
+        </g>`;
+        lx += LW + 12 + textW(item.label, 14) + 40;
+      });
+      s += `</g>`;
+    }
+
+    /* 状态节点 */
+    (fig.states || []).forEach(n => {
+      const k = nk[n.kind] || nk.call || FALLBACK_NODE.call;
+
+      /* flag：不是一个状态，是叠加在状态之上的标志。
+         它必须**看起来就不像**平级方框 ——
+         虚线边框 + 斜纹底 + 比状态框小的字号。
+         之前 SHARED 和 FREE 并排画成同样大小的框，
+         读者第一眼就是「五个状态」，
+         而图注和正文都写着「四态 + 一个叠加标志」——
+         图形和文字打架，正好是这节课要澄清的那件事。
+
+         这类问题的教训：**文字说对了，图画错了，一样是错的。**
+         读者看图比读文字快。 */
+      if (n.kind === 'flag') {
+        const fw = n.w || 340, fh = n.h || 46;
+        const fHasDetail = !!(fig.details && fig.details[n.id]);
+        s += `<g class="arch-node arch-flag${fHasDetail ? '' : ' no-detail'}" data-id="${esc(n.id)}" data-kind="flag"
+             ${fHasDetail ? 'tabindex="0" role="button"' : ''}
+             aria-label="${esc(n.title || n.id)}${fHasDetail ? '，按回车查看详细说明' : '，暂无详细说明'}">
+          <defs>
+            <pattern id="hatch-${esc(n.id)}" width="9" height="9" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+              <rect width="9" height="9" fill="#fffdf6"/>
+              <line x1="0" y1="0" x2="0" y2="9" stroke="#e8cf94" stroke-width="1.6"/>
+            </pattern>
+          </defs>
+          <rect class="arch-box" x="${n.x}" y="${n.y}" width="${fw}" height="${fh}" rx="8"
+                fill="url(#hatch-${esc(n.id)})" stroke="#c9a253" stroke-width="1.4" stroke-dasharray="6 4"/>
+          <text x="${n.x + fw / 2}" y="${n.y + (n.sub ? fh / 2 - 4 : fh / 2 + 5)}"
+                text-anchor="middle" fill="#8a5a00"
+                font-family="var(--font-mono)" font-size="13.5" font-weight="700"
+                letter-spacing=".03em">${esc(n.title || n.id)}</text>
+          ${n.sub ? `<text x="${n.x + fw / 2}" y="${n.y + fh / 2 + 15}" text-anchor="middle"
+                fill="#9a8040" font-family="var(--font-body)" font-size="12">${esc(n.sub)}</text>` : ''}
+        </g>`;
+        return;
+      }
+
+      const isPill = (k.shape === 'pill');
+      const rx = isPill ? n.h / 2 : 10;
+      const need = textW(n.title || n.id, 16) + 26;
+      const w = Math.max(n.w || 150, need);
+      const hasDetail = !!(fig.details && fig.details[n.id]);
+      s += `<g class="arch-node${hasDetail ? '' : ' no-detail'}" data-id="${esc(n.id)}" data-kind="${esc(n.kind || 'call')}"
+             ${hasDetail ? 'tabindex="0" role="button"' : ''}
+             aria-label="${esc(n.title || n.id)}${hasDetail ? '，按回车查看详细说明' : ''}">
+        <rect class="arch-box" x="${n.x}" y="${n.y}" width="${w}" height="${n.h || 54}" rx="${rx}"
+              fill="${k.bg}" stroke="${k.stroke}" stroke-width="1.8"/>
+        <text x="${n.x + w / 2}" y="${n.y + (n.sub ? (n.h || 54) / 2 - 4 : (n.h || 54) / 2 + 5)}"
+              text-anchor="middle" fill="#1d2733"
+              font-family="var(--font-body)" font-size="16" font-weight="700">${esc(n.title || n.id)}</text>
+        ${n.sub ? `<text x="${n.x + w / 2}" y="${n.y + (n.h || 54) / 2 + 16}" text-anchor="middle"
+              fill="#5f6b78" font-family="var(--font-body)" font-size="13.5">${esc(n.sub)}</text>` : ''}
+      </g>`;
+      /* 初始状态标记 */
+      if (n.initial) {
+        s += `<circle class="arch-initial" cx="${n.x - 22}" cy="${n.y + (n.h || 54) / 2}" r="7"
+               fill="none" stroke="${k.stroke}" stroke-width="2"/>`;
+      }
+    });
+
+    s += `</svg>`;
+    return s;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     对比图 —— 两条路径并列
+     ──────────────────────────────────────────────────────────────
+       {
+         "type": "compare",
+         "branches": [
+           {"id":"gles", "title":"GLES 路径", "sub":"OpenGL ES 2.0",
+            "nodes":[{"id":"g1","title":"eglMakeCurrent","kind":"call"}],
+            "color":"#0b62d0"},
+           {"id":"vk", "title":"Vulkan 路径", "nodes":[...], "color":"#8a5b00"}
+         ],
+         "shared": [{"id":"s1","title":"dequeueBuffer","kind":"buffer"}]
+       }
+     ══════════════════════════════════════════════════════════════ */
+  function renderCompare(fig) {
+    const W = fig.width || 1100;
+    const H = fig.height || 520;
+    const { nk, ek } = kinds();
+    const branches = fig.branches || [];
+
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"
+         role="img" aria-label="${esc(fig.title || '对比图')}"
+         class="course-svg" data-fig="${esc(fig.id)}" data-figtype="compare">
+      <defs>${markerDefs(fig, ek)}</defs>`;
+
+    /* 分支泳道 */
+    branches.forEach(b => {
+      const x = b.x, w = b.w || 400;
+      const col = b.color || '#0b62d0';
+      /* 分支标题本身可以带 details（比如「EGL 路径：App 不碰 queueBuffer」
+         这段说明挂的是分支 id，不是某个节点 id）。
+         所以标题要渲染成可点击元素 —— 否则那段精心写就的说明
+         在页面上永远打不开，是死内容。 */
+      const bHasDetail = !!(fig.details && fig.details[b.id]);
+      s += `<g class="arch-lane">
+        <rect x="${x}" y="16" width="${w}" height="${H - 44}" rx="12"
+              fill="#f4f6f8" stroke="${col}" stroke-width="1.4" stroke-dasharray="7 5"/>
+        <text class="arch-lane-title${bHasDetail ? ' arch-node' : ''}"
+              ${bHasDetail ? `data-id="${esc(b.id)}" tabindex="0" role="button"
+               aria-label="${esc(b.title || b.id)}，按回车查看详细说明"` : ''}
+              x="${x + 18}" y="${42}" fill="${col}"
+              font-family="var(--font-mono)" font-size="15" font-weight="800"
+              letter-spacing=".05em">${esc(b.title || '')}</text>
+        ${b.sub ? `<text x="${x + 18}" y="${62}" fill="#5f6b78"
+              font-family="var(--font-body)" font-size="13">${esc(b.sub)}</text>` : ''}
+      </g>`;
+    });
+
+    /* 分支内的节点与连线 */
+    branches.forEach(b => {
+      const byId = {};
+      (b.nodes || []).forEach(n => { byId[n.id] = n; });
+
+      (b.edges || []).forEach(e => {
+        const a = byId[e.from], c = byId[e.to];
+        if (!a || !c) return;
+        const kind = ek[e.kind] ? e.kind : 'call';
+        const col = ek[kind].stroke;
+        const dash = ek[kind].dash ? ` stroke-dasharray="${ek[kind].dash}"` : '';
+        const x1 = a.x + a.w / 2, y1 = a.y + a.h;
+        const x2 = c.x + c.w / 2, y2 = c.y;
+        const midY = (y1 + y2) / 2;
+        s += `<path class="arch-edge" data-from="${esc(e.from)}" data-to="${esc(e.to)}"
+               d="M${x1},${y1} L${x1},${midY} L${x2},${midY} L${x2},${y2}"
+               fill="none" stroke="${col}" stroke-width="2.2"${dash}
+               marker-end="url(#ah-${esc(fig.id)}-${kind})"/>`;
+        if (e.label) {
+          const lw = textW(e.label, 14) + 16;
+          const lx = (x1 + x2) / 2 - lw / 2, ly = midY - 30;
+          s += `<g class="arch-elabel">
+            <rect x="${lx}" y="${ly}" width="${lw}" height="24" rx="5"
+                  fill="#ffffff" stroke="${col}" stroke-width="1"/>
+            <text x="${lx + lw / 2}" y="${ly + 16.5}" text-anchor="middle" fill="#1d2733"
+                  font-family="var(--font-body)" font-size="14">${esc(e.label)}</text>
+          </g>`;
+        }
+      });
+
+      (b.nodes || []).forEach(n => {
+        const k = nk[n.kind] || nk.call || FALLBACK_NODE.call;
+        const need = textW(n.title || n.id, 16) + 26;
+        const w = Math.max(n.w || 160, need);
+        const nHasDetail = !!(fig.details && fig.details[n.id]);
+        s += `<g class="arch-node${nHasDetail ? '' : ' no-detail'}" data-id="${esc(n.id)}" data-kind="${esc(n.kind || 'call')}"
+               ${nHasDetail ? 'tabindex="0" role="button"' : ''}
+               aria-label="${esc(n.title || n.id)}${nHasDetail ? '，按回车查看详细说明' : '，暂无详细说明'}">
+          <rect class="arch-box" x="${n.x}" y="${n.y}" width="${w}" height="${n.h || 54}" rx="10"
+                fill="${k.bg}" stroke="${k.stroke}" stroke-width="1.8"/>
+          <text x="${n.x + w / 2}" y="${n.y + (n.sub ? 23 : 32)}" text-anchor="middle"
+                fill="#1d2733" font-family="var(--font-body)" font-size="16"
+                font-weight="700">${esc(n.title || n.id)}</text>
+          ${n.sub ? `<text x="${n.x + w / 2}" y="${n.y + 43}" text-anchor="middle"
+                fill="#5f6b78" font-family="var(--font-body)" font-size="13">${esc(n.sub)}</text>` : ''}
+        </g>`;
+      });
+    });
+
+    s += `</svg>`;
+    return s;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     分派
+     ══════════════════════════════════════════════════════════════ */
+  const RENDERERS = {
+    sequence: renderSequence,
+    state: renderState,
+    compare: renderCompare,
+  };
+
+  function render(fig) {
+    const fn = RENDERERS[fig.type];
+    if (!fn) return null;
+    return fn(fig);
+  }
+
+  /* 主引擎的 mount 会调 renderSVG —— 新图种走自己的入口。
+     交互（点击开侧栏、悬停高亮、审计）复用主引擎，
+     所以这里只负责「把 SVG 塞进去」，其余交给主引擎。 */
+  global.CourseFigTypes = global.CourseFigTypes || {};
+  Object.keys(RENDERERS).forEach(k => { global.CourseFigTypes[k] = RENDERERS[k]; });
+
+  global.CourseFigRender = render;
+
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+(function () {
+  var raw = document.getElementById('course-figures').textContent;
+  var figs = {};
+  (JSON.parse(raw) || []).forEach(function (f) { figs[f.id] = f; });
+  /* the engine's autoMount reads window.COURSE_FIGURES */
+  window.COURSE_FIGURES = figs;
+  if (window.CourseDiagram && window.CourseDiagram.autoMount) {
+    window.CourseDiagram.autoMount(document);
+  }
+})();
+</script>
+</body>
+</html>

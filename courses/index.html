@@ -934,18 +934,23 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <p class="sub">从一次 invalidate 到屏幕上的像素，16 个模块逐层展开</p>
 <p class="meta">版本 2.0 · 基线 android-16.0.0_r1 · 本页生成自 spec/index.json 与 spec/glossary.json（勿手工改）</p>
 
+<h2>两条阅读路径</h2>
+<p class="pathline"><b>入口 A · 机制线</b>　M01 → M13 按顺序读，再读 M14 归因、M15 实战。适合系统打底。</p>
+<p class="pathline"><b>入口 B · 排障线</b>　先拿方法再回补机制：<a href="m14-performance-attribution/index.html#m14-c04">m14-c04 · jank 分类</a> → <a href="m14-performance-attribution/index.html#m14-c09">m14-c09 · 归因决策树</a> → <a href="m15-practice/index.html#m15-c01">m15-c01 · 工具总览</a> → <a href="m15-practice/index.html#m15-c02">m15-c02 · 场景一</a> → <a href="m15-practice/index.html#m15-c03">m15-c03 · 场景二</a> → <a href="m15-practice/index.html#m15-c05">m15-c05 · 场景四</a></p>
+<p class="pathnote">排障线的每个节点都是模块页内的章锚点；读到卡住的地方，按该章末尾回指的机制章补课。</p>
+
 <h2>进度清单</h2>
-<p>已发布模块 15 个 / 共 165 章（设计目标 165 章）。每模块页内章为页内锚点，如
+<p>已发布模块 17 个 / 共 173 章（设计目标 173 章）。每模块页内章为页内锚点，如
 <code>m01-system-basics/index.html#m01-c01</code>。</p>
 <ul class="modlist">
 <li><a href="m01-system-basics/index.html">m01-system-basics</a> — Android 系统架构基础（13 章）</li>
 <li><a href="m02-process-thread/index.html">m02-process-thread</a> — 进程与线程（10 章）</li>
 <li><a href="m03-java-objects/index.html">m03-java-objects</a> — Java 侧对象模型：View 树到 RenderNode（12 章）</li>
-<li><a href="m04-render-proxy/index.html">m04-render-proxy</a> — Java→Native 交接（10 章）</li>
+<li><a href="m04-render-proxy/index.html">m04-render-proxy</a> — Java→Native 交接（4 章）</li>
 <li><a href="m05-hwui/index.html">m05-hwui</a> — HWUI（13 章）</li>
-<li><a href="m06-skia/index.html">m06-skia</a> — Skia（整个架构与能力 + GPU 后端 + 性能机制）（18 章）</li>
-<li><a href="m07-color-hdr/index.html">m07-color-hdr</a> — 色彩管理与 HDR（8 章）</li>
-<li><a href="m08-buffer/index.html">m08-buffer</a> — 内存与 Buffer（10 章）</li>
+<li><a href="m06-skia/index.html">m06-skia</a> — Skia（整个架构与能力 + GPU 后端 + 性能机制）（21 章）</li>
+<li><a href="m07-color-hdr/index.html">m07-color-hdr</a> — 色彩管理与 HDR（10 章）</li>
+<li><a href="m08-buffer/index.html">m08-buffer</a> — 内存与 Buffer（11 章）</li>
 <li><a href="m09-surfaceflinger/index.html">m09-surfaceflinger</a> — SurfaceFlinger（11 章）</li>
 <li><a href="m10-hwc-fence/index.html">m10-hwc-fence</a> — HWC 与 fence（11 章）</li>
 <li><a href="m11-window/index.html">m11-window</a> — 窗口与 Surface（11 章）</li>
@@ -953,21 +958,23 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <li><a href="m13-input/index.html">m13-input</a> — 输入（10 章）</li>
 <li><a href="m14-performance-attribution/index.html">m14-performance-attribution</a> — 性能分析与归因（10 章）</li>
 <li><a href="m15-practice/index.html">m15-practice</a> — 实战（8 章）</li>
+<li><a href="m16-vulkan-app-path/index.html">m16-vulkan-app-path</a> — Vulkan 与 App 渲染路径（5 章）</li>
+<li><a href="m17-display-pipeline/index.html">m17-display-pipeline</a> — Display Pipeline 与可变刷新（3 章）</li>
 </ul>
 
 <h2>模块树</h2>
 <table class="modtable">
 <thead><tr><th>模块</th><th>标题</th><th>入口</th><th>目标</th><th>状态</th></tr></thead>
 <tbody>
-<tr><td>m00-overview</td><td>总览：一次绘制到上屏</td><td><a href="../index.html">m00-overview（已发布，legacy 17 节）</a></td><td>角色与边界在哪</td><td>已发布（legacy 17 节，不计入 165 章）</td></tr>
+<tr><td>m00-overview</td><td>总览：一次绘制到上屏</td><td><a href="../index.html">m00-overview（已发布，legacy 17 节）</a></td><td>角色与边界在哪</td><td>已发布（legacy 17 节，不计入 173 章）</td></tr>
 <tr><td>m01-system-basics</td><td>Android 系统架构基础</td><td><a href="m01-system-basics/index.html">m01-system-basics</a></td><td>读图形栈前必须先懂的层</td><td>已发布 13 章</td></tr>
 <tr><td>m02-process-thread</td><td>进程与线程</td><td><a href="m02-process-thread/index.html">m02-process-thread</a></td><td>每个角色在哪个进程/哪条线程；跨进程/跨线程的代价</td><td>已发布 10 章</td></tr>
 <tr><td>m03-java-objects</td><td>Java 侧对象模型：View 树到 RenderNode</td><td><a href="m03-java-objects/index.html">m03-java-objects</a></td><td>一次 UI 更新从 invalidate 到 onDraw 产出了什么数据结构</td><td>已发布 12 章</td></tr>
-<tr><td>m04-render-proxy</td><td>Java→Native 交接</td><td><a href="m04-render-proxy/index.html">m04-render-proxy</a></td><td>UI 线程怎么把活交给 RenderThread、怎么等</td><td>已发布 10 章</td></tr>
+<tr><td>m04-render-proxy</td><td>Java→Native 交接</td><td><a href="m04-render-proxy/index.html">m04-render-proxy</a></td><td>UI 线程怎么把活交给 RenderThread、怎么等</td><td>已发布 4 章</td></tr>
 <tr><td>m05-hwui</td><td>HWUI</td><td><a href="m05-hwui/index.html">m05-hwui</a></td><td>RenderNode 怎么变成 GPU 上的像素；GPU API 抽象在哪</td><td>已发布 13 章</td></tr>
-<tr><td>m06-skia</td><td>Skia（整个架构与能力 + GPU 后端 + 性能机制）</td><td><a href="m06-skia/index.html">m06-skia</a></td><td>Skia 是什么、怎么画、哪些是性能关键</td><td>已发布 18 章</td></tr>
-<tr><td>m07-color-hdr</td><td>色彩管理与 HDR</td><td><a href="m07-color-hdr/index.html">m07-color-hdr</a></td><td>像素从 sRGB/P3/BT2020 到屏幕经历了什么</td><td>已发布 8 章</td></tr>
-<tr><td>m08-buffer</td><td>内存与 Buffer</td><td><a href="m08-buffer/index.html">m08-buffer</a></td><td>像素住在哪、谁分配、怎么流转</td><td>已发布 10 章</td></tr>
+<tr><td>m06-skia</td><td>Skia（整个架构与能力 + GPU 后端 + 性能机制）</td><td><a href="m06-skia/index.html">m06-skia</a></td><td>Skia 是什么、怎么画、哪些是性能关键</td><td>已发布 21 章</td></tr>
+<tr><td>m07-color-hdr</td><td>色彩管理与 HDR</td><td><a href="m07-color-hdr/index.html">m07-color-hdr</a></td><td>像素从 sRGB/P3/BT2020 到屏幕经历了什么</td><td>已发布 10 章</td></tr>
+<tr><td>m08-buffer</td><td>内存与 Buffer</td><td><a href="m08-buffer/index.html">m08-buffer</a></td><td>像素住在哪、谁分配、怎么流转</td><td>已发布 11 章</td></tr>
 <tr><td>m09-surfaceflinger</td><td>SurfaceFlinger</td><td><a href="m09-surfaceflinger/index.html">m09-surfaceflinger</a></td><td>多个 App 的像素怎么合成一屏</td><td>已发布 11 章</td></tr>
 <tr><td>m10-hwc-fence</td><td>HWC 与 fence</td><td><a href="m10-hwc-fence/index.html">m10-hwc-fence</a></td><td>为什么不撕裂、为什么会卡、接口契约与厂商边界</td><td>已发布 11 章</td></tr>
 <tr><td>m11-window</td><td>窗口与 Surface</td><td><a href="m11-window/index.html">m11-window</a></td><td>窗口从哪来、可见性谁管、首帧握手</td><td>已发布 11 章</td></tr>
@@ -975,6 +982,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 <tr><td>m13-input</td><td>输入</td><td><a href="m13-input/index.html">m13-input</a></td><td>触摸到重绘的完整回路与延迟</td><td>已发布 10 章</td></tr>
 <tr><td>m14-performance-attribution</td><td>性能分析与归因</td><td><a href="m14-performance-attribution/index.html">m14-performance-attribution</a></td><td>看到一次卡顿，怎样证明根因</td><td>已发布 10 章</td></tr>
 <tr><td>m15-practice</td><td>实战</td><td><a href="m15-practice/index.html">m15-practice</a></td><td>线上出问题怎么定位</td><td>已发布 8 章</td></tr>
+<tr><td>m16-vulkan-app-path</td><td>Vulkan 与 App 渲染路径</td><td><a href="m16-vulkan-app-path/index.html">m16-vulkan-app-path</a></td><td>App 侧 Vulkan 渲染怎么和系统合成/调度对接（ANGLE/ADPF/Graphite）</td><td>已发布 5 章</td></tr>
+<tr><td>m17-display-pipeline</td><td>Display Pipeline 与可变刷新</td><td><a href="m17-display-pipeline/index.html">m17-display-pipeline</a></td><td>Display mode 怎么选、帧率请求怎么落地、折叠/多屏怎么重建</td><td>已发布 3 章</td></tr>
 </tbody>
 </table>
 
@@ -1019,7 +1028,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 <h2>关于已发布的 M0</h2>
 <p>本页之外的<a href="../index.html">根目录 index.html</a> 是已发布的 M0 legacy 课程页（17 节），
-未迁入本目录，URL 保持不变；它作为全课地图保留，不计入 165 章，也不适用 6 块标准与章型锚点下限。</p>
+未迁入本目录，URL 保持不变；它作为全课地图保留，不计入 173 章，也不适用 6 块标准与章型锚点下限。</p>
 </main>
 </body>
 </html>
