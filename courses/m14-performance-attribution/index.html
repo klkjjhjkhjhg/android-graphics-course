@@ -1091,14 +1091,14 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 <section id="m14-c02" class="chapter">
   <div class="sec-head"><span class="sec-label">第 2 章</span><h2>Choreographer 与 vsync：app +2ms / SF +6ms offset（特定设备口径），90Hz 时 app 仅 10ms</h2></div>
-  <p class="lead">offset 把 vsync 时刻换算成各自的时间线；本章标题里的数值是特定设备口径，不是通用常数。</p>
+  <p class="lead">offset 把 vsync 时刻换算成各自的时间线；本章标题里的数值是某机型的实测口径，不是通用常数，A16 源码里也查不到这两个常量。</p>
   <div class="arch-figure">
     <div class="course-diagram" data-fig="m14-c02"></div>
     <div class="arch-caption">本章调用链的 8 个环节按正文列出的先后排布（上排从左到右，之后逐行折返）；节点取自本章 chain 块的锚点，连线只表示相邻两步，不代表因果或实测时序。点击节点看它的源码位置。</div>
   </div>
   <div class="blk blk-conclusion">
     <span class="blk-k">结论</span>
-    <p>Choreographer 的帧回调与 SF 的合成都相对同一次 vsync 有提前量（offset），用来留出处理与提交的时间。以常见参考口径为例：App 侧约提前 2ms、SF 侧约提前 6ms；刷新率为 90Hz 时周期只有约 11.1ms，App 可用的窗口相应变紧。这些数值来自特定设备与版本，引用时必须带上口径，不能当通用常数；换设备、换刷新率、换版本都要重新确认。</p>
+    <p>Choreographer 的帧回调与 SF 的合成都相对同一次 vsync 有提前量（offset），用来留出处理与提交的时间。常见资料会引用一组参考值（App 侧约 2ms、SF 侧约 6ms），但这两个数在 A16 源码里查不到——TimeLord.cpp 只硬编码了 16ms 的默认帧间隔；它们属于特定机型的实测口径，引用时必须带上机型与版本。刷新率为 90Hz 时周期约 11.1ms，App 可用的窗口相应变紧。换设备、换刷新率、换版本都要在本机重新量，方法见本章「动手观测」。</p>
   </div>
   <div class="blk blk-why">
     <span class="blk-k">为什么存在</span>
@@ -1160,14 +1160,14 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   </div>
   <div class="blk blk-data">
     <span class="blk-k">数据结构</span>
-    <p>offset 与窗口（数值须标注口径）：</p>
+    <p>offset 与窗口（数值须标注口径；本树无常量）</p>
     <table class="blk-table">
-      <thead><tr><th>项</th><th>含义</th><th>典型参考口径</th><th>注意</th></tr></thead>
+      <thead><tr><th>项</th><th>含义</th><th>口径说明</th><th>注意</th></tr></thead>
       <tbody>
-        <tr><td>App offset</td><td>App 帧回调提前量</td><td>约 2ms（某设备口径）</td><td>非通用常数</td></tr>
-        <tr><td>SF offset</td><td>合成提前量</td><td>约 6ms（某设备口径）</td><td>非通用常数</td></tr>
-        <tr><td>90Hz 周期</td><td>一次刷新的时长</td><td>约 11.1ms</td><td>可用窗口很紧</td></tr>
-        <tr><td>120Hz 周期</td><td>一次刷新的时长</td><td>约 8.3ms</td><td>占比更高</td></tr>
+        <tr><td>App offset</td><td>App 帧回调提前量</td><td>约 2ms（某设备实测；A16 源码无此常量）</td><td>非通用常数，须实测</td></tr>
+        <tr><td>SF offset</td><td>合成提前量</td><td>约 6ms（某设备实测；A16 源码无此常量）</td><td>非通用常数，须实测</td></tr>
+        <tr><td>90Hz 周期</td><td>一次刷新的时长</td><td>约 11.1ms（1/90）</td><td>可用窗口很紧</td></tr>
+        <tr><td>120Hz 周期</td><td>一次刷新的时长</td><td>约 8.3ms（1/120）</td><td>占比更高</td></tr>
       </tbody>
     </table>
   </div>

@@ -1740,7 +1740,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">dumpsys 可能很长，先 head 看结构；需要 root/权限时被拒只说明权限，不说明机制。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP cat-file -p HEAD:frameworks/native/services/surfaceflinger/Client.cpp | sed -n '63,99p'</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Client.cpp | sed -n '63,99p'</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>看到 clearLayerFrameStats/getLayerFrameStats 都先 LayerHandle::getLayer(handle)，缺层返回 NAME_NOT_FOUND，统计是复制出来的。判读：Client 接口通过句柄定位层，SF 进程持有 Layer 实体。</p>
         <p class="hands-note">partial clone 用 git cat-file 取文件；路径用原生 C:/ 形式。</p>
       </li>
@@ -1867,12 +1867,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">线程名可能变化或截断；不要把某个名字当不变契约。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP cat-file -p HEAD:frameworks/native/libs/binder/Binder.cpp | sed -n '295,310p'</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:libs/binder/Binder.cpp | sed -n '295,310p'</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>看到 BBinder::isBinderAlive 返回 true、pingBinder 返回 NO_ERROR：默认存活/探测不做业务。判读：跨进程存活判断不能只靠 BBinder 自己，需结合进程/驱动。</p>
         <p class="hands-note">partial clone 用 git cat-file；路径用 C:/ 形式。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP cat-file -p HEAD:frameworks/native/libs/binder/IPCThreadState.cpp | sed -n '338,352p'</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:libs/binder/IPCThreadState.cpp | sed -n '338,352p'</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>看到 self() 按 TLS 取/创建 IPCThreadState，gShutdown 竞态时返回 null 并告警。判读：Binder 状态是线程局部的，线程池线程各有上下文。</p>
         <p class="hands-note">这段是 TLS 初始化的开头，不是完整生命周期。</p>
       </li>
@@ -2000,12 +2000,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">systemserver 线程数与名字随版本/配置；只当「有多个服务线程」的证据，不逐个猜职责。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP cat-file -p HEAD:frameworks/native/libs/binder/Binder.cpp | sed -n '127,143p'</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:libs/binder/Binder.cpp | sed -n '127,143p'</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>看到 getExtension：localBinder() 非空就直接返回扩展，否则发 EXTENSION_TRANSACTION 并 readNullableStrongBinder。判读：扩展是跨事务获取的 Binder 引用，不是共享内存。</p>
         <p class="hands-note">partial clone 用 git cat-file；路径用 C:/ 形式。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP cat-file -p HEAD:frameworks/native/libs/binder/IPCThreadState.cpp | sed -n '531,552p'</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:libs/binder/IPCThreadState.cpp | sed -n '531,552p'</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>看到 clearCallingIdentity 保存 token 并 clearCaller、hasExplicitIdentity 返回 mHasExplicitIdentity。判读：身份是线程上下文状态，clear 后必须配对恢复，否则会漏掉调用方信息。</p>
         <p class="hands-note">这段不含 restore 实现；restore 的语义要看同文件其它函数，不要在这里补写。</p>
       </li>
@@ -2133,12 +2133,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">该命令输出较多，管道 grep 会缩减信息；需要线程名与状态一一对应时应先取 PID 再逐个看 /proc/<pid>/task/<tid>/status。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP cat-file -p HEAD:frameworks/native/libs/binder/IPCThreadState.cpp | sed -n '531,552p'</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:libs/binder/IPCThreadState.cpp | sed -n '531,552p'</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>看到 clearCallingIdentity 保存 token/清空调用者、hasExplicitIdentity 返回标志。判读：身份是线程上下文状态，不是锁；跨线程共享它会是错误的。</p>
         <p class="hands-note">partial clone 用 git cat-file；这段不含 restore 实现。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP cat-file -p HEAD:frameworks/base/core/jni/android_os_MessageQueue.cpp | sed -n '43,55p'</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:core/jni/android_os_MessageQueue.cpp | sed -n '43,55p'</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>看到 NativeMessageQueue 声明 pollOnce/wake/setFileDescriptorEvents/handleEvent。判读：这些是消息循环的等待/唤醒/事件入口，跨线程投递的正确性不只靠这些接口，队列内部还需要锁/条件。</p>
         <p class="hands-note">partial clone 用 git cat-file；该文件在部分检查的树中可能不在磁盘上，必须走 git 取。</p>
       </li>
@@ -2244,12 +2244,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">spec/ 是设计输入，只读，不要改它。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP cat-file -p HEAD:frameworks/native/services/surfaceflinger/Client.cpp | sed -n '52,61p'</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:services/surfaceflinger/Client.cpp | sed -n '52,61p'</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>看到 createSurface 组装 LayerCreationArgs 并调用 mFlinger->createLayer，注释说明权限由 createLayer 检查。判读：『客户端→SF 进程』这行是跨进程，且权限检查在 SF 侧。</p>
         <p class="hands-note">partial clone 用 git cat-file 取文件；路径用 C:/ 形式。若树是其他版本，行号可能漂移，用符号名检索而不是固定行。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP cat-file -p HEAD:frameworks/native/libs/binder/IPCThreadState.cpp | sed -n '340,352p'</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native cat-file -p HEAD:libs/binder/IPCThreadState.cpp | sed -n '340,352p'</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>看到 IPCThreadState::self 按 TLS 取/创建本线程上下文。判读：Binder 处理在服务端线程池线程，不是调用方线程；可用来校验表中『Binder 线程』行。</p>
         <p class="hands-note">这行是 TLS 取/创建的开头；完整生命周期看 shutdown 与线程池启动处。</p>
       </li>

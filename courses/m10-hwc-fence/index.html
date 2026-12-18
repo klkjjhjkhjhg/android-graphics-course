@@ -1064,8 +1064,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     <span class="blk-k">动手观测</span>
     <ul class="hands">
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native ls-tree --name-only HEAD:hardware/interfaces/graphics/composer/aidl</pre>
-        <p class="hands-exp"><span class="h-tag">预期</span>列出 AIDL 版本目录（如 2/、3/、4/、5/）。</p>
+        <pre class="hands-cmd">git -C F:/AOSP/hardware/interfaces ls-tree --name-only HEAD:graphics/composer/</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>列出 2.1–2.4（HIDL）与 aidl/（AIDL）两类实现（以实际输出为准）。</p>
         <p class="hands-note">版本目录即接口代次。</p>
       </li>
       <li>
@@ -1856,8 +1856,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     <span class="blk-k">动手观测</span>
     <ul class="hands">
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native ls-tree --name-only HEAD:hardware/interfaces/graphics/composer/aidl</pre>
-        <p class="hands-exp"><span class="h-tag">预期</span>AIDL 版本目录列表。</p>
+        <pre class="hands-cmd">git -C F:/AOSP/hardware/interfaces ls-tree --name-only HEAD:graphics/composer/</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>列出 2.1–2.4（HIDL）与 aidl/（AIDL）两类实现（以实际输出为准）。</p>
         <p class="hands-note">先说清是哪个接口版本。</p>
       </li>
       <li>
@@ -2385,8 +2385,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     <span class="blk-k">动手观测</span>
     <ul class="hands">
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/native ls-tree --name-only HEAD:hardware/interfaces/graphics/composer/aidl</pre>
-        <p class="hands-exp"><span class="h-tag">预期</span>AIDL 版本目录列表。</p>
+        <pre class="hands-cmd">git -C F:/AOSP/hardware/interfaces ls-tree --name-only HEAD:graphics/composer/</pre>
+        <p class="hands-exp"><span class="h-tag">预期</span>列出 2.1–2.4（HIDL）与 aidl/（AIDL）两类实现（以实际输出为准）。</p>
         <p class="hands-note">版本号就是演进的刻度。</p>
       </li>
       <li>

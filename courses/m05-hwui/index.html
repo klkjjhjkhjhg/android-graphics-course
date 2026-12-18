@@ -1346,7 +1346,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;void RenderProxy::destroyContext&quot; HEAD -- frameworks/base/libs/hwui/renderthread/RenderProxy.cpp</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;void RenderProxy::destroyContext&quot; HEAD -- libs/hwui/renderthread/RenderProxy.cpp</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 destroyContext 定义（若 git grep 可用）。</p>
         <p class="hands-note">若无输出，改用 cat-file | grep。</p>
       </li>

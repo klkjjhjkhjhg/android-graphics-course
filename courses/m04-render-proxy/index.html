@@ -1078,7 +1078,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">标签名随版本变化，按线程/函数检索。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:frameworks/base/libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m1 &quot;void RenderProxy::destroy()&quot;</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m1 &quot;void RenderProxy::destroy()&quot;</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 RenderProxy::destroy 定义。</p>
         <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
       </li>
@@ -1205,12 +1205,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">gfxinfo 给的是结果，不是通道内部。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:frameworks/base/libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m2 &quot;int RenderProxy::syncAndDrawFrame&quot;</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m2 &quot;int RenderProxy::syncAndDrawFrame&quot;</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 syncAndDrawFrame 定义，看到同步/返回语义。</p>
         <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;void RenderProxy::pause&quot; HEAD -- frameworks/base/libs/hwui/renderthread/RenderProxy.cpp</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;bool RenderProxy::pause&quot; HEAD -- libs/hwui/renderthread/RenderProxy.cpp</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 pause 定义（若 git grep 可用）。</p>
         <p class="hands-note">若 git grep 在部分 clone 下无输出，改用 cat-file | grep。</p>
       </li>
@@ -1337,12 +1337,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">重建需要看 trace 或日志。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:frameworks/base/libs/hwui/renderthread/RenderThread.cpp | grep -n -F -m2 &quot;bool RenderThread::threadLoop&quot;</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderThread.cpp | grep -n -F -m2 &quot;bool RenderThread::threadLoop&quot;</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 threadLoop 定义，看到循环结构。</p>
         <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;sk_sp&lt;GrDirectContext&gt; RenderThread::requireGrContext&quot; HEAD -- frameworks/base/libs/hwui/renderthread/RenderThread.cpp</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;sk_sp&lt;GrDirectContext&gt; RenderThread::requireGrContext&quot; HEAD -- libs/hwui/renderthread/RenderThread.cpp</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 requireGrContext 定义（若 git grep 可用）。</p>
         <p class="hands-note">若无输出，改用 cat-file | grep。</p>
       </li>
@@ -1469,12 +1469,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">幂等需构造重复/迟到场景观察。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:frameworks/base/libs/hwui/renderthread/DrawFrameTask.cpp | grep -n -F -m2 &quot;void DrawFrameTask::drawFrame&quot;</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/DrawFrameTask.cpp | grep -n -F -m2 &quot;int DrawFrameTask::drawFrame&quot;</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 drawFrame 定义，看到上下文检查与绘制调用。</p>
         <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;void DrawFrameTask::unblockUiThread&quot; HEAD -- frameworks/base/libs/hwui/renderthread/DrawFrameTask.cpp</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;void DrawFrameTask::unblockUiThread&quot; HEAD -- libs/hwui/renderthread/DrawFrameTask.cpp</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 unblockUiThread 定义（若 git grep 可用）。</p>
         <p class="hands-note">若无输出，改用 cat-file | grep。</p>
       </li>
@@ -1601,12 +1601,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">不一定含缓冲就绪细节。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:frameworks/base/libs/hwui/renderthread/CanvasContext.cpp | grep -n -F -m2 &quot;Frame CanvasContext::getFrame&quot;</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/CanvasContext.cpp | grep -n -F -m2 &quot;Frame CanvasContext::getFrame&quot;</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 getFrame 定义，看到返回/交换逻辑。</p>
         <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;bool CanvasContext::isSwapChainStuffed&quot; HEAD -- frameworks/base/libs/hwui/renderthread/CanvasContext.cpp</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;bool CanvasContext::isSwapChainStuffed&quot; HEAD -- libs/hwui/renderthread/CanvasContext.cpp</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 isSwapChainStuffed 定义（若 git grep 可用）。</p>
         <p class="hands-note">若无输出，改用 cat-file | grep。</p>
       </li>
@@ -1732,12 +1732,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">时序需 trace/代码。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:frameworks/base/libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m2 &quot;int64_t* RenderProxy::frameInfo&quot;</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m2 &quot;int64_t* RenderProxy::frameInfo&quot;</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 frameInfo 定义，看到返回/同步点。</p>
         <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;void RenderProxy::setOpaque&quot; HEAD -- frameworks/base/libs/hwui/renderthread/RenderProxy.cpp</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;void RenderProxy::setOpaque&quot; HEAD -- libs/hwui/renderthread/RenderProxy.cpp</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 setOpaque 定义（若 git grep 可用）。</p>
         <p class="hands-note">若无输出，改用 cat-file | grep。</p>
       </li>
@@ -1864,12 +1864,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">单次采样噪声大，需多次/对照。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:frameworks/base/libs/hwui/renderthread/DrawFrameTask.cpp | grep -n -F -m2 &quot;void DrawFrameTask::unblockUiThread&quot;</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/DrawFrameTask.cpp | grep -n -F -m2 &quot;void DrawFrameTask::unblockUiThread&quot;</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 unblockUiThread 定义，看到解锁条件。</p>
         <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;Readback&amp; RenderThread::readback&quot; HEAD -- frameworks/base/libs/hwui/renderthread/RenderThread.cpp</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;Readback&amp; RenderThread::readback&quot; HEAD -- libs/hwui/renderthread/RenderThread.cpp</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 readback 定义（若 git grep 可用）。</p>
         <p class="hands-note">若无输出，改用 cat-file | grep。</p>
       </li>
@@ -1996,12 +1996,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">不强行制造 GPU 故障；可在测试设备上做。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:frameworks/base/libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m2 &quot;void RenderProxy::destroyHardwareResources&quot;</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m2 &quot;void RenderProxy::destroyHardwareResources&quot;</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 destroyHardwareResources 定义。</p>
         <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;void CanvasContext::destroy&quot; HEAD -- frameworks/base/libs/hwui/renderthread/CanvasContext.cpp</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;void CanvasContext::destroy&quot; HEAD -- libs/hwui/renderthread/CanvasContext.cpp</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 CanvasContext::destroy（若 git grep 可用）。</p>
         <p class="hands-note">若无输出，改用 cat-file | grep。</p>
       </li>
@@ -2127,12 +2127,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">不能单独证明缓冲所有权。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:frameworks/base/libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m2 &quot;void RenderProxy::allocateBuffers&quot;</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/RenderProxy.cpp | grep -n -F -m2 &quot;void RenderProxy::allocateBuffers&quot;</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 allocateBuffers 定义。</p>
         <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;void CanvasContext::setupPipelineSurface&quot; HEAD -- frameworks/base/libs/hwui/renderthread/CanvasContext.cpp</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;void CanvasContext::setupPipelineSurface&quot; HEAD -- libs/hwui/renderthread/CanvasContext.cpp</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 setupPipelineSurface 定义（若 git grep 可用）。</p>
         <p class="hands-note">若无输出，改用 cat-file | grep。</p>
       </li>
@@ -2231,12 +2231,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
         <p class="hands-note">只用于环境自检，不涉及具体章节。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;bool RenderThread::threadLoop&quot; HEAD -- frameworks/base/libs/hwui/renderthread/RenderThread.cpp</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base grep -n -F -m1 &quot;bool RenderThread::threadLoop&quot; HEAD -- libs/hwui/renderthread/RenderThread.cpp</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 threadLoop 定义（若 git grep 可用）。</p>
         <p class="hands-note">若无输出，改用 cat-file | grep。</p>
       </li>
       <li>
-        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:frameworks/base/libs/hwui/renderthread/DrawFrameTask.cpp | grep -n -F -m1 &quot;void DrawFrameTask::drawFrame&quot;</pre>
+        <pre class="hands-cmd">git -C F:/AOSP/frameworks/base cat-file -p HEAD:libs/hwui/renderthread/DrawFrameTask.cpp | grep -n -F -m1 &quot;int DrawFrameTask::drawFrame&quot;</pre>
         <p class="hands-exp"><span class="h-tag">预期</span>命中 drawFrame 定义。</p>
         <p class="hands-note">cat-file 取 blob 后定位，工作区缺失也能查。</p>
       </li>
