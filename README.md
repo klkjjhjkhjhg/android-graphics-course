@@ -2,7 +2,7 @@
 
 同一个 GitHub Pages 站点上有两套课程：
 
-- **深度课程（15 模块 / 165 章）** —— 总纲页：https://klkjjhjkhjhg.github.io/android-graphics-course/courses/
+- **深度课程（17 模块 / 173 章）** —— 总纲页：https://klkjjhjkhjhg.github.io/android-graphics-course/courses/
 - **M0 legacy 课程（17 节 / 7 张可交互图）** —— 站点首页：https://klkjjhjkhjhg.github.io/android-graphics-course/
 
 首页顶部有一条导航条（站点名 · 深度课程总纲 · 全部课程下拉），任意页面都能回到这两套课程。
@@ -14,11 +14,11 @@
 | M01 | Android 系统架构基础 | 13 | [`courses/m01-system-basics/`](courses/m01-system-basics/) |
 | M02 | 进程与线程 | 10 | [`courses/m02-process-thread/`](courses/m02-process-thread/) |
 | M03 | Java 侧对象模型：View 树到 RenderNode | 12 | [`courses/m03-java-objects/`](courses/m03-java-objects/) |
-| M04 | Java→Native 交接 | 10 | [`courses/m04-render-proxy/`](courses/m04-render-proxy/) |
+| M04 | Java→Native 交接 | 4 | [`courses/m04-render-proxy/`](courses/m04-render-proxy/) |
 | M05 | HWUI | 13 | [`courses/m05-hwui/`](courses/m05-hwui/) |
-| M06 | Skia（整个架构与能力 + GPU 后端 + 性能机制） | 18 | [`courses/m06-skia/`](courses/m06-skia/) |
-| M07 | 色彩管理与 HDR | 8 | [`courses/m07-color-hdr/`](courses/m07-color-hdr/) |
-| M08 | 内存与 Buffer | 10 | [`courses/m08-buffer/`](courses/m08-buffer/) |
+| M06 | Skia（整个架构与能力 + GPU 后端 + 性能机制） | 21 | [`courses/m06-skia/`](courses/m06-skia/) |
+| M07 | 色彩管理与 HDR | 10 | [`courses/m07-color-hdr/`](courses/m07-color-hdr/) |
+| M08 | 内存与 Buffer | 11 | [`courses/m08-buffer/`](courses/m08-buffer/) |
 | M09 | SurfaceFlinger | 11 | [`courses/m09-surfaceflinger/`](courses/m09-surfaceflinger/) |
 | M10 | HWC 与 fence | 11 | [`courses/m10-hwc-fence/`](courses/m10-hwc-fence/) |
 | M11 | 窗口与 Surface | 11 | [`courses/m11-window/`](courses/m11-window/) |
@@ -26,6 +26,8 @@
 | M13 | 输入 | 10 | [`courses/m13-input/`](courses/m13-input/) |
 | M14 | 性能分析与归因 | 10 | [`courses/m14-performance-attribution/`](courses/m14-performance-attribution/) |
 | M15 | 实战 | 8 | [`courses/m15-practice/`](courses/m15-practice/) |
+| M16 | Vulkan 与 App 渲染路径 | 5 | [`courses/m16-vulkan-app-path/`](courses/m16-vulkan-app-path/) |
+| M17 | Display Pipeline 与可变刷新 | 3 | [`courses/m17-display-pipeline/`](courses/m17-display-pipeline/) |
 
 每章固定六块：结论 / 为什么 / 调用链 / 数据结构 / 三段式误解 / 动手观测；章内 `文件:行号` 锚点全部对照
 `android-16.0.0_r1` 源码树校验，配图由正文自己的调用链锚点生成（节点可点开看源码位置）。
