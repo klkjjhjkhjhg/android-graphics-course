@@ -1,0 +1,90 @@
+*{box-sizing:border-box}
+:root{--ink:#102d3d;--teal:#006e61;--line:#d8e2e4;--soft:#dcf5ec}
+body{margin:0;color:var(--ink);background:#f6f9f9;font:16px/1.75 "Microsoft YaHei","PingFang SC",sans-serif}
+a{color:var(--teal);text-decoration:none}
+a:hover{text-decoration:underline}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,main,footer{width:min(1180px,94%);margin:auto;display:flex;align-items:center;gap:28px}
+nav{height:70px;font-size:15px}
+.brand{display:flex;align-items:center;gap:12px;color:var(--ink);margin-right:auto;font-size:20px;font-weight:700}
+i{display:block;width:22px;height:22px;background:repeating-linear-gradient(0deg,var(--teal) 0 5px,transparent 5px 8px);transform:skewY(-20deg)}
+main{align-items:flex-start;padding:40px 0;gap:5%}
+aside{width:25%;font-size:14px;position:sticky;top:24px}
+section{min-width:0;flex:1}
+.wide{max-width:880px;margin:auto}
+h1,h2{line-height:1.35;letter-spacing:-.03em;margin:10px 0 22px}
+h1{font-size:clamp(28px,3vw,40px)}
+h2{font-size:21px}
+small,figcaption{font:600 13px/1.6 Consolas,monospace;color:var(--teal);letter-spacing:.04em}
+progress{accent-color:var(--teal);height:9px;width:100%;display:block;margin-bottom:7px}
+.step{display:flex;gap:12px;color:#315060;align-items:center;padding:11px;margin:5px 0;border-radius:7px}
+.step b{font:15px Consolas;color:var(--teal)}
+.active,.step:hover,.resume{background:var(--soft);color:#00574a}
+.active{font-weight:bold}
+.resume{display:block;padding:12px}
+aside p{color:#607887;font-size:13px}
+figure{margin:0;background:var(--ink);color:white;padding:22px 26px;border-radius:14px;box-shadow:0 8px 18px #143e4c12}
+figcaption{color:#87ecda;margin-bottom:14px}
+.plot{overflow:auto}
+.map{text-align:center}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.map a{display:block;padding:7px;background:#254759;color:white;border-radius:6px;font-weight:bold}
+.map a:hover{background:#006e61}
+.map span,.map small{display:block;color:#9ef5dd;font-size:14px;padding:4px 0}
+.process{border:1px dashed #87ecda;border-radius:9px;padding:6px 12px}
+.process .pair{margin-top:6px}
+figcaption{display:flex;align-items:center;justify-content:space-between}
+figure #switch{padding:4px 8px;color:white;border-color:#6ca599;white-space:nowrap}
+details.extra{background:transparent;padding:10px 0;border:none;margin:0;font-size:15px}
+.network a{display:grid;grid-template-columns:26% 1fr 26%;align-items:center;color:white;margin:10px 0;text-align:center}
+.network a:hover strong{background:#006e61}
+.network strong{padding:11px 4px}
+.network span{color:#9ef5dd;font-size:15px;border-bottom:2px solid #1dc7aa;position:relative;margin:0 9px;padding-bottom:3px}
+.network span:after{content:"";position:absolute;bottom:-5px;right:-2px;border:4px solid transparent;border-left:9px solid #1dc7aa;border-right:none}
+@media(max-width:640px){
+.network strong,.network span{font-size:12px;overflow-wrap:anywhere;line-height:1.5}
+.network a{grid-template-columns:28% 1fr 28%}
+.network span{margin:0 4px}
+figure:has(svg) figcaption:after{content:" · 左右滑动"}
+}
+table{border-collapse:collapse;width:100%;text-align:left}
+td,th{padding:10px 8px;border-bottom:1px solid #34505e}
+td:nth-child(2){color:#9ef5dd}
+th{font-size:14px;color:#adc4cc}
+svg{display:block;min-width:630px;width:100%;text-anchor:middle;fill:white;font-size:15px}
+.flow{display:flex;align-items:center;justify-content:center;padding:36px 0}
+strong{padding:20px 6px;background:#254759;border-radius:6px;text-align:center;flex:1}
+.flow span{color:#96ecd7;font-size:13px;padding:5px;text-align:center}
+.flow span:after{content:"⟶";display:block;font-size:24px}
+section>p{font-size:18px;line-height:1.9}
+details,article,input{background:white;padding:16px 20px;border:1px solid var(--line);border-radius:9px;margin-bottom:18px}
+summary{cursor:pointer;color:var(--teal);font-weight:bold}
+.controls,.chapter{display:flex;gap:14px;align-items:center}
+.controls{justify-content:space-between;margin:18px 0 40px}
+.action,button{display:inline-block;cursor:pointer;background:var(--teal);color:white;border:none;border-radius:7px;font:inherit;padding:11px 22px}
+button{background:transparent;color:var(--teal);border:1px solid var(--line)}
+.action:hover,button:hover{background:#00564f;color:white}
+.chapter{padding:12px 0;border-top:1px solid var(--line);color:var(--ink)}
+.chapter b{margin-left:auto}
+input{width:100%;font:inherit}
+.guide{float:right;margin:8px}
+footer{flex-wrap:wrap;border-top:1px solid var(--line);padding:24px 0;font-size:14px}
+@media(max-width:900px){
+ main{display:block;padding:20px 0}
+ aside{position:static;width:auto;display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+ aside h2,aside .step,aside p,progress{display:none}
+ .resume{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:4px 8px}
+ .resume br{display:none}
+ nav,footer{gap:12px;font-size:13px}
+ .brand{font-size:16px;gap:6px}
+ i{width:15px;height:15px}
+ figure{padding:14px}
+ table{font-size:14px;overflow-wrap:anywhere}
+ td,th{padding:9px 5px}
+ section>p{font-size:16px}
+ .flow{flex-direction:column;padding:5px}
+ strong{width:100%;padding:10px}
+ .flow span:after{content:"↓";display:inline;font-size:16px;margin-left:8px}
+ .action,button{padding:10px 14px}
+ .chapter{font-size:14px}
+}

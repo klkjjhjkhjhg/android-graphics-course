@@ -1,11 +1,14 @@
 # Android 图形渲染架构 · 深度课程
 
-同一个 GitHub Pages 站点上有两套课程：
+**[开始或继续学习](https://klkjjhjkhjhg.github.io/android-graphics-course/)** · [选择路径](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/#paths) · [检索 173 章](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/#library)
 
-- **深度课程（17 模块 / 173 章）** —— 总纲页：https://klkjjhjkhjhg.github.io/android-graphics-course/courses/
-- **M0 legacy 课程（17 节 / 7 张可交互图）** —— 站点首页：https://klkjjhjkhjhg.github.io/android-graphics-course/
+先用 6 节短课串起通信、一帧和归因，再按工作场景选 SystemUI、Vulkan 或接口协作专题。17 个模块各有一节图解导读，深度页顶部可以展开源码和实验。进度只保存在本浏览器。时序图为机制示意，不能代替实测 trace。
 
-首页顶部有一条导航条（站点名 · 深度课程总纲 · 全部课程下拉），任意页面都能回到这两套课程。
+[旧版 17 节交互总览](legacy.html) · [原始总纲与术语表](courses/catalog.html)
+
+图解内容在 `atlas/lessons.js`。更新静态深度页后运行 `python atlas/build.py` 重建索引与入口。该脚本会将导出的原始首页和总纲保存为旧版入口。发布时保留 atlas 目录。
+
+设计参考包括 [Android Basics 的分路径学习和测验](https://developer.android.com/courses/android-basics-compose/course) 与 [Mermaid 时序图技能的参与者和范围约定](https://www.skills.sh/naykel76/skills-and-guidelines/mermaid-diagram)。本站用本地 SVG 和 HTML 绘制。技术参考包括 [Binder](https://source.android.com/docs/core/architecture/ipc/binder-overview)、[图形架构](https://source.android.com/docs/core/graphics)、[同步框架](https://source.android.com/docs/core/graphics/sync) 和 [FrameTimeline](https://perfetto.dev/docs/data-sources/frametimeline)。
 
 ## 深度课程 · 模块直达
 
@@ -31,7 +34,7 @@
 
 每章固定六块：结论 / 为什么 / 调用链 / 数据结构 / 三段式误解 / 动手观测；章内 `文件:行号` 锚点全部对照
 `android-16.0.0_r1` 源码树校验，配图由正文自己的调用链锚点生成（节点可点开看源码位置）。
-课程进度与未决项见 [`courses/index.html`](courses/index.html)。
+课程进度与未决项见 [原始总纲](courses/catalog.html)。
 
 ## 目录结构
 
