@@ -1,0 +1,1743 @@
+{
+  "init.zygote64.rc": {
+    "file": "system/core/rootdir/init.zygote64.rc",
+    "lines": {
+      "1": "service zygote /system/bin/app_process64 -Xzygote /system/bin --zygote --start-system-server --socket-name=zygote"
+    }
+  },
+  "surfaceflinger.rc": {
+    "file": "frameworks/native/services/surfaceflinger/surfaceflinger.rc",
+    "lines": {
+      "1": "service surfaceflinger /system/bin/surfaceflinger"
+    }
+  },
+  "ZygoteInit": {
+    "file": "frameworks/base/core/java/com/android/internal/os/ZygoteInit.java",
+    "lines": {
+      "128": "static void preload(TimingsTraceLog bootTimingsTraceLog) {",
+      "780": "pid = Zygote.forkSystemServer(",
+      "885": "preload(bootTimingsTraceLog);",
+      "905": "Runnable r = forkSystemServer(abiList, zygoteSocketName, zygoteServer);",
+      "919": "caller = zygoteServer.runSelectLoop(abiList);"
+    }
+  },
+  "SystemServer": {
+    "file": "frameworks/base/services/java/com/android/server/SystemServer.java",
+    "lines": {
+      "1241": "mActivityManagerService = ActivityManagerService.Lifecycle.startService(",
+      "1264": "mPowerManagerService = mSystemServiceManager.startService(PowerManagerService.class);",
+      "1711": "wm = WindowManagerService.main(context, inputManager, !mFirstBoot,",
+      "1713": "ServiceManager.addService(Context.WINDOW_SERVICE, wm, /* allowIsolated= */ false,",
+      "3493": "startSystemUi(context, windowManagerF);",
+      "3649": "intent.setComponent(pm.getSystemUiServiceComponent());",
+      "3652": "context.startServiceAsUser(intent, UserHandle.SYSTEM);"
+    }
+  },
+  "AndroidManifest.xml@packages/SystemUI/AndroidManifest.xml": {
+    "file": "frameworks/base/packages/SystemUI/AndroidManifest.xml",
+    "lines": {
+      "416": "android:process=\"com.android.systemui\"",
+      "432": "<service android:name=\"SystemUIService\"",
+      "457": "android:process=\":screenshot\""
+    }
+  },
+  "SystemProperties.java": {
+    "file": "frameworks/base/core/java/android/os/SystemProperties.java",
+    "lines": {
+      "165": "public static String get(@NonNull String key, @Nullable String def) {",
+      "237": "native_set(key, val);"
+    }
+  },
+  "property_service.cpp": {
+    "file": "system/core/init/property_service.cpp",
+    "lines": {
+      "385": "static std::optional<uint32_t> PropertySet(const std::string& name, const std::string& value,",
+      "433": "NotifyPropertyChange(name, value);",
+      "542": "std::optional<uint32_t> HandlePropertySet(const std::string& name, const std::string& value,"
+    }
+  },
+  "init.cpp": {
+    "file": "system/core/init/init.cpp",
+    "lines": {
+      "363": "void PropertyChanged(const std::string& name, const std::string& value) {",
+      "375": "ActionManager::GetInstance().QueuePropertyChange(name, value);"
+    }
+  },
+  "Properties.h@hwui/Properties.h": {
+    "file": "frameworks/base/libs/hwui/Properties.h",
+    "lines": {
+      "138": "#define PROPERTY_RENDERER \"debug.hwui.renderer\""
+    }
+  },
+  "Properties.cpp@hwui/Properties.cpp": {
+    "file": "frameworks/base/libs/hwui/Properties.cpp",
+    "lines": {
+      "248": "if (sRenderPipelineType != RenderPipelineType::NotInitialized) {",
+      "251": "bool useVulkan = use_vulkan().value_or(false);",
+      "252": "std::string rendererProperty = base::GetProperty(PROPERTY_RENDERER, useVulkan ? \"skiavk\" : \"skiagl\");",
+      "253": "if (rendererProperty == \"skiavk\") {",
+      "254": "return RenderPipelineType::SkiaVulkan;",
+      "256": "return RenderPipelineType::SkiaGL;",
+      "260": "sRenderPipelineType = peekRenderPipelineType();"
+    }
+  },
+  "ZygoteProcess": {
+    "file": "frameworks/base/core/java/android/os/ZygoteProcess.java",
+    "lines": {
+      "450": "return attemptUsapSendArgsAndGetResult(zygoteState, msgStr);",
+      "459": "return attemptZygoteSendArgsAndGetResult(zygoteState, msgStr);",
+      "791": "return zygoteSendArgsAndGetResult(openZygoteSocketIfNeeded(abi),"
+    }
+  },
+  "Zygote.java": {
+    "file": "frameworks/base/core/java/com/android/internal/os/Zygote.java",
+    "lines": {
+      "374": "ZygoteHooks.preFork();",
+      "376": "int pid = nativeForkAndSpecialize(",
+      "394": "ZygoteHooks.postForkCommon();"
+    }
+  },
+  "ActivityThread": {
+    "file": "frameworks/base/core/java/android/app/ActivityThread.java",
+    "lines": {
+      "9038": "Looper.prepareMainLooper();",
+      "9054": "thread.attach(false, startSeq);"
+    }
+  },
+  "RenderThread.cpp@hwui/renderthread": {
+    "file": "frameworks/base/libs/hwui/renderthread/RenderThread.cpp",
+    "lines": {
+      "94": "queue().postAt(toNsecs_t(runAt.time_since_epoch()).count(),",
+      "95": "[this]() { dispatchFrameCallbacks(); });",
+      "158": "RenderThread& RenderThread::getInstance() {",
+      "225": "LOG_ALWAYS_FATAL_IF(!glInterface.get());",
+      "233": "LOG_ALWAYS_FATAL_IF(!grContext.get());",
+      "237": "void RenderThread::requireVkContext() {",
+      "245": "mVkManager->initialize();",
+      "250": "sk_sp<GrDirectContext> grContext = mVkManager->createContext(options);",
+      "251": "LOG_ALWAYS_FATAL_IF(!grContext.get());",
+      "252": "setGrContext(grContext);",
+      "368": "void RenderThread::dispatchFrameCallbacks() {",
+      "381": "(*it)->doFrame();",
+      "389": "mVsyncSource->requestNextVsync();",
+      "393": "bool RenderThread::threadLoop() {",
+      "394": "setpriority(PRIO_PROCESS, 0, PRIORITY_DISPLAY);",
+      "399": "initThreadLocals();",
+      "402": "waitForWork();",
+      "403": "processQueue();",
+      "410": "requestVsync();",
+      "421": "mCacheManager->onThreadIdle();"
+    }
+  },
+  "ViewRootImpl": {
+    "file": "frameworks/base/core/java/android/view/ViewRootImpl.java",
+    "lines": {
+      "1511": "public void setView(View view, WindowManager.LayoutParams attrs, View panelParentView,",
+      "1633": "res = mWindowSession.addToDisplayAsUser(mWindow, mWindowAttributes,",
+      "1762": "view.assignParent(this);",
+      "2137": "private void updateForceDarkMode() {",
+      "2139": "if (mAttachInfo.mThreadedRenderer.setForceDark(determineForceDarkType())) {",
+      "2600": "public void requestLayout() {",
+      "2601": "if (!mHandlingLayoutInLayoutRequest) {",
+      "2603": "mLayoutRequested = true;",
+      "2604": "scheduleTraversals();",
+      "2614": "public void onDescendantInvalidated(@NonNull View child, @NonNull View descendant) {",
+      "2621": "invalidate();",
+      "2626": "mDirty.set(0, 0, mWidth, mHeight);",
+      "2628": "scheduleTraversals();",
+      "3048": "if (!mTraversalScheduled) {",
+      "3049": "mTraversalScheduled = true;",
+      "3050": "mTraversalBarrier = mHandler.getLooper().getQueue().postSyncBarrier();",
+      "3051": "mChoreographer.postCallback(",
+      "3061": "mHandler.getLooper().getQueue().removeSyncBarrier(mTraversalBarrier);",
+      "3069": "mTraversalScheduled = false;",
+      "3070": "mHandler.getLooper().getQueue().removeSyncBarrier(mTraversalBarrier);",
+      "3076": "performTraversals();",
+      "7028": "enqueueInputEvent(event, receiver, 0, true);",
+      "7033": "enqueueInputEvent(event, null, QueuedInputEvent.FLAG_UNHANDLED, true);",
+      "7047": "enqueueInputEvent(event, null, QueuedInputEvent.FLAG_DELIVER_POST_IME, true);",
+      "7428": "finishInputEvent(q);",
+      "9559": "mWindowSession.relayoutAsync(mWindow, params,",
+      "9564": "relayoutResult = mWindowSession.relayout(mWindow, params,",
+      "10535": "finishInputEvent(q);",
+      "10542": "private void finishInputEvent(QueuedInputEvent q) {",
+      "10605": "mChoreographer.postCallback(Choreographer.CALLBACK_INPUT,"
+    }
+  },
+  "Session.java@/server/wm/": {
+    "file": "frameworks/base/services/core/java/com/android/server/wm/Session.java",
+    "lines": {
+      "248": "public int addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs,",
+      "253": "return mService.addWindow(this, window, attrs, viewVisibility, displayId, userId,",
+      "283": "int res = mService.relayoutWindow(this, window, attrs, requestedWidth,"
+    }
+  },
+  "WindowManagerService": {
+    "file": "frameworks/base/services/core/java/com/android/server/wm/WindowManagerService.java",
+    "lines": {
+      "1534": "public int addWindow(Session session, IWindow client, LayoutParams attrs, int viewVisibility,",
+      "1543": "int res = mPolicy.checkAddPermission(attrs.type, isRoundedCornerOverlay, attrs.packageName,",
+      "1550": "final int callingUid = Binder.getCallingUid();",
+      "1555": "synchronized (mGlobalLock) {",
+      "1566": "parentWindow = windowForClientLocked(null, attrs.token, false);",
+      "1570": "return WindowManagerGlobal.ADD_BAD_SUBWINDOW_TOKEN;",
+      "2348": "public int relayoutWindow(Session session, IWindow client, LayoutParams attrs,",
+      "3114": "removeWindowToken(token.token, token.getDisplayContent().getDisplayId());",
+      "3219": "void removeWindowToken(IBinder binder, boolean removeWindows, boolean animateExit,",
+      "3225": "ProtoLog.w(WM_ERROR, \"removeWindowToken: Attempted to remove token: %s\""
+    }
+  },
+  "ServiceManager.java": {
+    "file": "frameworks/base/core/java/android/os/ServiceManager.java",
+    "lines": {
+      "171": "IBinder service = sCache.get(name);",
+      "175": "return Binder.allowBlocking(rawGetService(name));"
+    }
+  },
+  "BinderProxy.java": {
+    "file": "frameworks/base/core/java/android/os/BinderProxy.java",
+    "lines": {
+      "534": "public boolean transact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {",
+      "592": "final boolean result = transactNative(code, data, reply, flags);"
+    }
+  },
+  "IPCThreadState": {
+    "file": "frameworks/native/libs/binder/IPCThreadState.cpp",
+    "lines": {
+      "868": "status_t IPCThreadState::transact(int32_t handle,",
+      "888": "err = writeTransactionData(BC_TRANSACTION, flags, handle, code, data, nullptr);",
+      "895": "if ((flags & TF_ONE_WAY) == 0) {",
+      "914": "err = waitForResponse(reply);",
+      "939": "err = waitForResponse(nullptr, nullptr);",
+      "1422": "case BR_TRANSACTION:",
+      "1489": "error = reinterpret_cast<BBinder*>(tr.cookie)->transact(tr.code, buffer,",
+      "1503": "if ((tr.flags & TF_ONE_WAY) == 0) {"
+    }
+  },
+  "Binder.java": {
+    "file": "frameworks/base/core/java/android/os/Binder.java",
+    "lines": {
+      "1346": "private boolean execTransact(int code, long dataObj, long replyObj,",
+      "1376": "private boolean execTransactInternal(int code, Parcel data, Parcel reply, int flags,",
+      "1421": "res = onTransact(code, data, reply, flags);",
+      "1426": "res = onTransact(code, data, reply, flags);"
+    }
+  },
+  "InputTransport": {
+    "file": "frameworks/native/libs/input/InputTransport.cpp",
+    "lines": {
+      "361": "if (socketpair(AF_UNIX, SOCK_SEQPACKET, 0, sockets)) {",
+      "386": "status_t InputChannel::sendMessage(const InputMessage* msg) {",
+      "425": "android::base::Result<InputMessage> InputChannel::receiveMessage() {"
+    }
+  },
+  "Parcel.java": {
+    "file": "frameworks/base/core/java/android/os/Parcel.java",
+    "lines": {
+      "1132": "public final void writeInterfaceToken(@NonNull String interfaceName) {",
+      "1142": "public final void enforceInterface(@NonNull String interfaceName) {",
+      "1152": "public void enforceNoDataAvail() {",
+      "1261": "public final void writeInt(int val) {",
+      "1305": "public final void writeString(@Nullable String val) {",
+      "3097": "public final void writeException(@NonNull Exception e) {",
+      "3202": "public final void writeNoException() {",
+      "3245": "public final void readException() {",
+      "3363": "public final int readInt() {",
+      "3394": "public final String readString() {"
+    }
+  },
+  "ComposerHal.cpp": {
+    "file": "frameworks/native/services/surfaceflinger/DisplayHardware/ComposerHal.cpp",
+    "lines": {
+      "29": "if (AidlComposer::namesAnAidlComposerService(serviceName)) {",
+      "30": "return std::make_unique<AidlComposer>(serviceName);",
+      "33": "return std::make_unique<HidlComposer>(serviceName);"
+    }
+  },
+  "IComposerClient.aidl@composer/aidl/android": {
+    "file": "hardware/interfaces/graphics/composer/aidl/android/hardware/graphics/composer3/IComposerClient.aidl",
+    "lines": {
+      "188": "CommandResultPayload[] executeCommands(in DisplayCommand[] commands);",
+      "606": "VsyncPeriodChangeTimeline setActiveConfigWithConstraints("
+    }
+  },
+  "AidlComposerHal": {
+    "file": "frameworks/native/services/surfaceflinger/DisplayHardware/AidlComposerHal.cpp",
+    "lines": {
+      "267": "const auto status = mAidlComposerClient->getInterfaceVersion(&mComposerInterfaceVersion);",
+      "269": "ALOGE(\"getInterfaceVersion for AidlComposer constructor failed %s\",",
+      "310": "std::vector<Capability> AidlComposer::getCapabilities() {",
+      "312": "const auto status = mAidlComposer->getCapabilities(&capabilities);",
+      "368": "Error AidlComposer::executeCommands(Display display) {",
+      "520": "Error AidlComposer::getColorModes(Display display, std::vector<ColorMode>* outModes) {",
+      "522": "const auto status = mAidlComposerClient->getColorModes(translate<int64_t>(display), &modes);",
+      "524": "ALOGE(\"getColorModes failed %s\", status.getDescription().c_str());",
+      "658": "std::vector<Capability> capabilities = getCapabilities();",
+      "673": "Error AidlComposer::getReleaseFences(Display display, std::vector<Layer>* outLayers,",
+      "729": "Error AidlComposer::presentDisplay(Display display, int* outPresentFence) {",
+      "738": "writer->get().presentDisplay(displayId);",
+      "791": "Error AidlComposer::setColorMode(Display display, ColorMode mode, RenderIntent renderIntent) {",
+      "793": "mAidlComposerClient->setColorMode(translate<int64_t>(display),",
+      "797": "ALOGE(\"setColorMode failed %s\", status.getDescription().c_str());",
+      "1068": "Error AidlComposer::setLayerDataspace(Display display, Layer layer, Dataspace dataspace) {",
+      "1072": "writer->get().setLayerDataspace(translate<int64_t>(display), translate<int64_t>(layer),",
+      "1189": "auto status = mAidlComposerClient->executeCommands(commands, &results);",
+      "1191": "ALOGE(\"executeCommands failed %s\", status.getDescription().c_str());",
+      "1195": "reader->get().parse(std::move(results));",
+      "1197": "const auto commandErrors = reader->get().takeErrors();",
+      "1199": "for (const auto& cmdErr : commandErrors) {",
+      "1207": "if (command.validateDisplay || command.presentDisplay || command.presentOrValidateDisplay) {",
+      "1432": "Error AidlComposer::setActiveConfigWithConstraints(",
+      "1439": "->setActiveConfigWithConstraints(translate<int64_t>(display),",
+      "1445": "ALOGE(\"setActiveConfigWithConstraints failed %s\", status.getDescription().c_str());"
+    }
+  },
+  "IComposerClient.hal@/2.1/": {
+    "file": "hardware/interfaces/graphics/composer/2.1/IComposerClient.hal",
+    "lines": {
+      "616": "executeCommands(uint32_t inLength,"
+    }
+  },
+  "HidlComposerHal": {
+    "file": "frameworks/native/services/surfaceflinger/DisplayHardware/HidlComposerHal.cpp",
+    "lines": {
+      "960": "ret = mClient->executeCommands(commandLength, commandHandles, hidl_callback);"
+    }
+  },
+  "RenderNode.java": {
+    "file": "frameworks/base/graphics/java/android/graphics/RenderNode.java",
+    "lines": {
+      "210": "public final long mNativeRenderNode;",
+      "229": "mNativeRenderNode = nCreate(name);",
+      "230": "NoImagePreloadHolder.sRegistry.registerNativeAllocation(this, mNativeRenderNode);",
+      "238": "mNativeRenderNode = nativePtr;",
+      "239": "NoImagePreloadHolder.sRegistry.registerNativeAllocation(this, mNativeRenderNode);",
+      "555": "public void discardDisplayList() {",
+      "556": "nDiscardDisplayList(mNativeRenderNode);",
+      "574": "public boolean hasDisplayList() {",
+      "995": "public boolean setAlpha(float alpha) {",
+      "996": "return nSetAlpha(mNativeRenderNode, alpha);"
+    }
+  },
+  "android_graphics_RenderNode": {
+    "file": "frameworks/base/libs/hwui/jni/android_graphics_RenderNode.cpp",
+    "lines": {
+      "34": "#define SET_AND_DIRTY(prop, val, dirtyFlag) \\",
+      "36": "? (reinterpret_cast<RenderNode*>(renderNodePtr)->setPropertyFieldsDirty(dirtyFlag), true) \\",
+      "59": "RenderNode* renderNode = new RenderNode();",
+      "60": "renderNode->incStrong(0);",
+      "66": "return reinterpret_cast<jlong>(renderNode);",
+      "70": "renderNode->decStrong(0);",
+      "234": "static jboolean android_view_RenderNode_setAlpha(CRITICAL_JNI_PARAMS_COMMA jlong renderNodePtr, float alpha) {",
+      "235": "return SET_AND_DIRTY(setAlpha, alpha, RenderNode::ALPHA);",
+      "266": "static jboolean android_view_RenderNode_setTranslationX(CRITICAL_JNI_PARAMS_COMMA jlong renderNodePtr, float tx) {",
+      "267": "return SET_AND_DIRTY(setTranslationX, tx, RenderNode::TRANSLATION_X | RenderNode::X);",
+      "423": "return renderNode->stagingProperties().getTranslationX();"
+    }
+  },
+  "RenderNode.cpp": {
+    "file": "frameworks/base/libs/hwui/RenderNode.cpp",
+    "lines": {
+      "80": "mValid = newData.isValid();",
+      "81": "mNeedsDisplayListSync = true;",
+      "186": "LayerType layerType = properties().effectiveLayerType();",
+      "189": "if (CC_LIKELY(layerType != LayerType::RenderLayer) || CC_UNLIKELY(!isRenderable()) ||",
+      "193": "this->setLayerSurface(nullptr);",
+      "198": "if (info.canvasContext.createOrUpdateLayer(this, *info.damageAccumulator, info.errorHandler)) {",
+      "208": "info.layerUpdateQueue->enqueueLayerWithDamage(this, dirty);",
+      "236": "if (info.mode == TreeInfo::MODE_FULL) {",
+      "237": "pushStagingPropertiesChanges(info);",
+      "240": "if (!mProperties.getAllowForceDark()) {",
+      "243": "if (!mProperties.layerProperties().getStretchEffect().isEmpty()) {",
+      "265": "prepareLayer(info, animatorDirtyMask);",
+      "267": "pushStagingDisplayListChanges(observer, info);",
+      "279": "bool isDirty = mDisplayList.prepareListAndChildren(",
+      "283": "child->prepareTreeImpl(observer, info, functorsNeedLayer);",
+      "292": "pushLayerUpdate(info);",
+      "294": "if (!mProperties.getAllowForceDark()) {",
+      "297": "if (!mProperties.layerProperties().getStretchEffect().isEmpty()) {",
+      "304": "mProperties = mStagingProperties;",
+      "320": "if (mDirtyPropertyFields) {",
+      "321": "mDirtyPropertyFields = 0;",
+      "322": "damageSelf(info);",
+      "323": "info.damageAccumulator->popTransform();",
+      "324": "syncProperties();",
+      "342": "info.damageAccumulator->pushTransform(this);",
+      "343": "damageSelf(info);",
+      "397": "mStagingDisplayList.updateChildren([](RenderNode* child) { child->incParentRefCount(); });",
+      "399": "deleteDisplayList(observer, info);",
+      "400": "mDisplayList = std::move(mStagingDisplayList);",
+      "405": "handleForceDark(info);",
+      "428": "if (!shouldEnableForceDark(info)) {",
+      "473": "if (mNeedsDisplayListSync) {",
+      "474": "mNeedsDisplayListSync = false;",
+      "491": "void RenderNode::destroyHardwareResources(TreeInfo* info) {"
+    }
+  },
+  "MessageQueue.java@Legacy": {
+    "file": "frameworks/base/core/java/android/os/LegacyMessageQueue/MessageQueue.java",
+    "lines": {
+      "386": "nativePollOnce(ptr, nextPollTimeoutMillis);",
+      "393": "if (msg != null && msg.target == null) {",
+      "398": "} while (msg != null && !msg.isAsynchronous());",
+      "594": "public void removeSyncBarrier(int token) {",
+      "666": "needWake = mBlocked && p.target == null && msg.isAsynchronous();",
+      "736": "nativeWake(mPtr);"
+    }
+  },
+  "MessageQueue.java@Concurrent": {
+    "file": "frameworks/base/core/java/android/os/ConcurrentMessageQueue/MessageQueue.java",
+    "lines": {
+      "994": "public int postSyncBarrier() {",
+      "1043": "public void removeSyncBarrier(int token) {"
+    }
+  },
+  "MessageQueue.java@Combined": {
+    "file": "frameworks/base/core/java/android/os/CombinedMessageQueue/MessageQueue.java",
+    "lines": {
+      "1100": "public int postSyncBarrier() {",
+      "1265": "public void removeSyncBarrier(int token) {"
+    }
+  },
+  "Handler.java": {
+    "file": "frameworks/base/core/java/android/os/Handler.java",
+    "lines": {
+      "101": "public void dispatchMessage(@NonNull Message msg) {",
+      "438": "public final boolean post(@NonNull Runnable r) {",
+      "709": "return sendMessageAtTime(msg, SystemClock.uptimeMillis() + delayMillis);",
+      "739": "return enqueueMessage(queue, msg, uptimeMillis);",
+      "788": "msg.setAsynchronous(true);",
+      "790": "return queue.enqueueMessage(msg, uptimeMillis);"
+    }
+  },
+  "Looper.java": {
+    "file": "frameworks/base/core/java/android/os/Looper.java",
+    "lines": {
+      "248": "msg.target.dispatchMessage(msg);"
+    }
+  },
+  "Parcel.cpp": {
+    "file": "frameworks/native/libs/binder/Parcel.cpp",
+    "lines": {
+      "1551": "err = writeDupFileDescriptor(handle->data[i]);",
+      "1562": "status_t Parcel::writeFileDescriptor(int fd, bool takeOwnership) {",
+      "1623": "if (status_t err = binder::os::dupFileDescriptor(fd, &dupFd); err != OK) {",
+      "1626": "status_t err = writeFileDescriptor(dupFd, true /*takeOwnership*/);",
+      "1628": "close(dupFd);",
+      "2383": "h->data[i] = fcntl(readFileDescriptor(), F_DUPFD_CLOEXEC, 0);",
+      "2402": "int Parcel::readFileDescriptor() const {"
+    }
+  },
+  "ParcelFileDescriptor.java": {
+    "file": "frameworks/base/core/java/android/os/ParcelFileDescriptor.java",
+    "lines": {
+      "370": "public static ParcelFileDescriptor dup(FileDescriptor orig) throws IOException {",
+      "787": "public int detachFd() {",
+      "811": "public void close() throws IOException {",
+      "1124": "public void writeToParcel(Parcel out, int flags) {"
+    }
+  },
+  "Fence.cpp@libs/ui": {
+    "file": "frameworks/native/libs/ui/Fence.cpp",
+    "lines": {
+      "53": "int err = sync_wait(mFenceFd, timeout);",
+      "121": "int Fence::dup() const {",
+      "122": "return ::dup(mFenceFd);",
+      "125": "nsecs_t Fence::getSignalTime() const {",
+      "127": "return SIGNAL_TIME_INVALID;",
+      "141": "return status < 0 ? SIGNAL_TIME_INVALID : SIGNAL_TIME_PENDING;",
+      "147": "if (pinfo[i].timestamp_ns > timestamp) {",
+      "148": "timestamp = pinfo[i].timestamp_ns;"
+    }
+  },
+  "SystemClock.java@core/java/android/os": {
+    "file": "frameworks/base/core/java/android/os/SystemClock.java",
+    "lines": {
+      "224": "public static native long uptimeNanos();",
+      "282": "public static native long elapsedRealtimeNanos();"
+    }
+  },
+  "SystemClock.cpp": {
+    "file": "system/core/libutils/SystemClock.cpp",
+    "lines": {
+      "50": "return systemTime(SYSTEM_TIME_MONOTONIC);",
+      "68": "int err = clock_gettime(CLOCK_BOOTTIME, &ts);",
+      "75": "return seconds_to_nanoseconds(ts.tv_sec) + ts.tv_nsec;"
+    }
+  },
+  "Timers.cpp@system/core/libutils": {
+    "file": "system/core/libutils/Timers.cpp",
+    "lines": {
+      "35": "static constexpr clockid_t clocks[] = {CLOCK_REALTIME, CLOCK_MONOTONIC,",
+      "37": "CLOCK_BOOTTIME};"
+    }
+  },
+  "DrawFrameTask": {
+    "file": "frameworks/base/libs/hwui/renderthread/DrawFrameTask.cpp",
+    "lines": {
+      "75": "mSyncResult = SyncResult::OK;",
+      "76": "mSyncQueued = systemTime(SYSTEM_TIME_MONOTONIC);",
+      "84": "AutoMutex _lock(mLock);",
+      "85": "mRenderThread->queue().post([this]() { run(); });",
+      "86": "mSignal.wait(mLock);",
+      "91": "ATRACE_FORMAT(\"DrawFrames %\" PRId64, vsyncId);",
+      "103": "TreeInfo info(TreeInfo::MODE_FULL, *mContext);",
+      "106": "canUnblockUiThread = syncFrameState(info);",
+      "107": "canDrawThisFrame = !info.out.skippedFrameReason.has_value();",
+      "125": "if (canUnblockUiThread) {",
+      "126": "unblockUiThread();",
+      "141": "context->draw(solelyTextureViewUpdates);",
+      "148": "grContext->flushAndSubmit();",
+      "152": "context->waitOnFences();",
+      "159": "if (!canUnblockUiThread) {",
+      "160": "unblockUiThread();",
+      "173": "int64_t vsyncId = mFrameInfo[static_cast<int>(FrameInfoIndex::FrameTimelineVsyncId)];",
+      "174": "int64_t frameDeadline = mFrameInfo[static_cast<int>(FrameInfoIndex::FrameDeadline)];",
+      "175": "int64_t frameInterval = mFrameInfo[static_cast<int>(FrameInfoIndex::FrameInterval)];",
+      "191": "mContext->prepareTree(info, mFrameInfo, mSyncQueued, mTargetNode);",
+      "195": "bool hasTarget = mContext->hasOutputTarget();",
+      "196": "if (CC_UNLIKELY(!hasTarget || !canDraw)) {",
+      "199": "info.out.skippedFrameReason = SkippedFrameReason::NoOutputTarget;",
+      "203": "info.out.skippedFrameReason = SkippedFrameReason::ContextIsStopped;",
+      "213": "mSyncResult |= SyncResult::FrameDropped;",
+      "216": "return info.prepareTextures;",
+      "220": "AutoMutex _lock(mLock);",
+      "221": "mSignal.signal();"
+    }
+  },
+  "BLASTBufferQueue.cpp": {
+    "file": "frameworks/native/libs/gui/BLASTBufferQueue.cpp",
+    "lines": {
+      "218": "mQueuedBufferTrace = \"QueuedBuffer - \" + mName + \"BLAST#\" + std::to_string(mProducerId);",
+      "460": "bbq->releaseBufferCallback(id, releaseFence, currentMaxAcquiredBufferCount);",
+      "472": "releaseBufferCallbackLocked(id, releaseFence, currentMaxAcquiredBufferCount,",
+      "521": "ATRACE_INT(mQueuedBufferTrace.c_str(),",
+      "586": "mBufferItemConsumer->acquireBuffer(&bufferItem, 0 /* expectedPresent */, false);",
+      "639": "auto releaseBufferCallback = makeReleaseBufferCallbackThunk();",
+      "653": "t->setBuffer(mSurfaceControl, buffer, fence, bufferItem.mFrameNumber, mProducerId,",
+      "654": "releaseBufferCallback, dequeueTime);",
+      "655": "t->setDataspace(mSurfaceControl, static_cast<ui::Dataspace>(bufferItem.mDataSpace));",
+      "656": "t->setHdrMetadata(mSurfaceControl, bufferItem.mHdrMetadata);",
+      "805": "ATRACE_INT(mQueuedBufferTrace.c_str(),"
+    }
+  },
+  "SurfaceFlinger": {
+    "file": "frameworks/native/services/surfaceflinger/SurfaceFlinger.cpp",
+    "lines": {
+      "2691": "bool SurfaceFlinger::commit(PhysicalDisplayId pacesetterId,",
+      "2795": "setTransactionFlags(eTransactionFlushNeeded);",
+      "2839": "CompositeResultsPerDisplay SurfaceFlinger::composite(",
+      "4897": "mTransactionHandler.collectTransactions();",
+      "4898": "std::vector<QueuedTransactionState> transactions = mTransactionHandler.flushTransactions();",
+      "4899": "return applyTransactions(transactions);",
+      "4914": "applyTransactionState(transaction.frameTimelineInfo, transaction.states,",
+      "4986": "status_t SurfaceFlinger::setTransactionState(TransactionState&& transactionState) {",
+      "5107": "mTransactionHandler.queueTransaction(std::move(state));",
+      "5115": "setTransactionFlags(eTransactionFlushNeeded, schedule, applyToken, frameHint);"
+    }
+  },
+  "PhoneWindowManager": {
+    "file": "frameworks/base/services/core/java/com/android/server/policy/PhoneWindowManager.java",
+    "lines": {
+      "3256": "public int checkAddPermission(int type, boolean isRoundedCornerOverlay, String packageName,",
+      "3312": "outAppOp[0] = OP_SYSTEM_ALERT_WINDOW;",
+      "3374": "return (mContext.checkCallingOrSelfPermission(SYSTEM_ALERT_WINDOW)"
+    }
+  },
+  "surfaceflinger.te": {
+    "file": "system/sepolicy/private/surfaceflinger.te",
+    "lines": {
+      "25": "binder_use(surfaceflinger)",
+      "26": "binder_call(surfaceflinger, binderservicedomain)",
+      "40": "allow surfaceflinger gpu_device:chr_file rw_file_perms;",
+      "73": "allow surfaceflinger appdomain:fd use;"
+    }
+  },
+  "Process.java": {
+    "file": "frameworks/base/core/java/android/os/Process.java",
+    "lines": {
+      "438": "public static final int THREAD_PRIORITY_DISPLAY = -4;",
+      "861": "public static final int myPid() {",
+      "879": "public static final int myTid() {",
+      "1097": "public static final native void setThreadPriority(int tid,",
+      "1128": "public static final native void setThreadGroup(int tid, int group)",
+      "1274": "public static final native int getThreadPriority(int tid)"
+    }
+  },
+  "HandlerThread": {
+    "file": "frameworks/base/core/java/android/os/HandlerThread.java",
+    "lines": {
+      "76": "public void run() {",
+      "78": "Looper.prepare();",
+      "80": "mLooper = Looper.myLooper();",
+      "83": "Process.setThreadPriority(mPriority);",
+      "85": "Looper.loop();"
+    }
+  },
+  "Mutex.h": {
+    "file": "system/core/libutils/include/utils/Mutex.h",
+    "lines": {
+      "183": "return -pthread_mutex_lock(&mMutex);",
+      "186": "pthread_mutex_unlock(&mMutex);"
+    }
+  },
+  "ProcessList": {
+    "file": "frameworks/base/services/core/java/com/android/server/am/ProcessList.java",
+    "lines": {
+      "209": "public static final int CACHED_APP_MIN_ADJ = 900;",
+      "277": "public static final int FOREGROUND_APP_ADJ = 0;",
+      "306": "public static final int SCHED_GROUP_TOP_APP = 3;",
+      "1546": "public static void setOomAdj(int pid, int uid, int amt) {"
+    }
+  },
+  "OomAdjuster": {
+    "file": "frameworks/base/services/core/java/com/android/server/am/OomAdjuster.java",
+    "lines": {
+      "1997": "state.setCurrentSchedulingGroup(SCHED_GROUP_TOP_APP);",
+      "3603": "mInjector.setOomAdj(app.getPid(), app.uid, state.getCurAdj());",
+      "3665": "mInjector.setThreadPriority(app.getPid(),",
+      "3683": "mInjector.setThreadPriority(app.getPid(), state.getSavedPriority());"
+    }
+  },
+  "task_profiles.json": {
+    "file": "system/core/libprocessgroup/profiles/task_profiles.json",
+    "lines": {
+      "21": "\"File\": \"top-app/cpus\"",
+      "66": "\"Name\": \"UClampMin\",",
+      "68": "\"File\": \"cpu.uclamp.min\"",
+      "71": "\"Name\": \"UClampMax\",",
+      "73": "\"File\": \"cpu.uclamp.max\""
+    }
+  },
+  "ThreadedRenderer.java": {
+    "file": "frameworks/base/core/java/android/view/ThreadedRenderer.java",
+    "lines": {
+      "700": "updateViewTreeDisplayList(view);",
+      "738": "RecordingCanvas canvas = mRootNode.beginRecording(mSurfaceWidth, mSurfaceHeight);",
+      "745": "canvas.drawRenderNode(view.updateDisplayListIfDirty());",
+      "752": "mRootNode.endRecording();",
+      "798": "updateRootDisplayList(view, callbacks);",
+      "814": "final FrameInfo frameInfo = attachInfo.mViewRootImpl.getUpdatedFrameInfo();",
+      "816": "int syncResult = syncAndDrawFrame(frameInfo);",
+      "821": "attachInfo.mViewRootImpl.mForceNextWindowRelayout = true;",
+      "822": "attachInfo.mViewRootImpl.requestLayout();",
+      "825": "attachInfo.mViewRootImpl.invalidate();"
+    }
+  },
+  "main_surfaceflinger": {
+    "file": "frameworks/native/services/surfaceflinger/main_surfaceflinger.cpp",
+    "lines": {
+      "118": "ps->startThreadPool();",
+      "143": "flinger->init();",
+      "147": "sm->addService(String16(SurfaceFlinger::getServiceName()), flinger, false,",
+      "156": "sm->addService(String16(\"SurfaceFlingerAIDL\"), composerAIDL, false,",
+      "162": "flinger->run();"
+    }
+  },
+  "TransactionHandler": {
+    "file": "frameworks/native/services/surfaceflinger/FrontEnd/TransactionHandler.cpp",
+    "lines": {
+      "32": "mLocklessTransactionQueue.push(std::move(state));",
+      "34": "SFTRACE_INT(\"TransactionQueue\", static_cast<int>(mPendingTransactionCount.load()));",
+      "39": "auto maybeTransaction = mLocklessTransactionQueue.pop();",
+      "44": "mPendingTransactionQueues[transaction.applyToken].emplace(std::move(transaction));",
+      "48": "std::vector<QueuedTransactionState> TransactionHandler::flushTransactions() {"
+    }
+  },
+  "ProcessState": {
+    "file": "frameworks/native/libs/binder/ProcessState.cpp",
+    "lines": {
+      "98": "IPCThreadState::self()->joinThreadPool(mIsMain);",
+      "214": "void ProcessState::startThreadPool()",
+      "429": "void ProcessState::spawnPooledThread(bool isMain)",
+      "445": "status_t ProcessState::setThreadPoolMaxThreadCount(size_t maxThreads) {"
+    }
+  },
+  "ViewGroup": {
+    "file": "frameworks/base/core/java/android/view/ViewGroup.java",
+    "lines": {
+      "2669": "resetTouchState();",
+      "2681": "intercepted = onInterceptTouchEvent(ev);",
+      "2771": "if (dispatchTransformedTouchEvent(ev, false, child, idBitsToAssign)) {",
+      "2814": "handled = dispatchTransformedTouchEvent(ev, canceled, null,",
+      "2829": "if (target.child != null && dispatchTransformedTouchEvent(ev, cancelChild,",
+      "2855": "resetTouchState();",
+      "2912": "private void resetTouchState() {",
+      "3314": "public boolean onInterceptTouchEvent(MotionEvent ev) {",
+      "4255": "protected void dispatchDraw(@NonNull Canvas canvas) {",
+      "4326": "more |= drawChild(canvas, child, drawingTime);",
+      "4570": "return child.draw(canvas, this, drawingTime);",
+      "5279": "private void addViewInner(View child, int index, LayoutParams params,",
+      "6066": "public void onDescendantInvalidated(@NonNull View child, @NonNull View target) {",
+      "6095": "mParent.onDescendantInvalidated(this, target);",
+      "6111": "if (attachInfo != null && attachInfo.mHardwareAccelerated) {",
+      "6113": "onDescendantInvalidated(child, child);",
+      "6114": "return;",
+      "6188": "parent = parent.invalidateChildInParent(location, dirty);",
+      "6219": "public ViewParent invalidateChildInParent(final int[] location, final Rect dirty) {",
+      "7016": "protected void measureChildWithMargins(View child,"
+    }
+  },
+  "View": {
+    "file": "frameworks/base/core/java/android/view/View.java",
+    "lines": {
+      "20133": "public void setTranslationX(float translationX) {",
+      "20136": "invalidateViewProperty(true, false);",
+      "20137": "mRenderNode.setTranslationX(translationX);",
+      "20138": "invalidateViewProperty(false, true);",
+      "21082": "void invalidateInternal(int l, int t, int r, int b, boolean invalidateCache,",
+      "21106": "mPrivateFlags |= PFLAG_DIRTY;",
+      "21109": "mPrivateFlags |= PFLAG_INVALIDATED;",
+      "21119": "p.invalidateChild(this, damage);",
+      "23528": "public void setLayerType(@LayerType int layerType, @Nullable Paint paint) {",
+      "23882": "if ((mPrivateFlags & PFLAG_DRAWING_CACHE_VALID) == 0",
+      "23887": "if (renderNode.hasDisplayList()",
+      "23891": "dispatchGetDisplayList();",
+      "23911": "if (layerType == LAYER_TYPE_SOFTWARE) {",
+      "23912": "buildDrawingCache(true);",
+      "23915": "canvas.drawBitmap(cache, 0, 0, mLayerPaint);",
+      "23927": "if ((mPrivateFlags & PFLAG_SKIP_DRAW) == PFLAG_SKIP_DRAW) {",
+      "23928": "dispatchDraw(canvas);",
+      "23937": "draw(canvas);",
+      "23970": "mRenderNode.discardDisplayList();",
+      "24556": "public boolean isHardwareAccelerated() {",
+      "24557": "return mAttachInfo != null && mAttachInfo.mHardwareAccelerated;",
+      "24731": "protected final boolean drawsWithRenderNode(@NonNull Canvas canvas) {",
+      "24733": "&& mAttachInfo.mHardwareAccelerated",
+      "24734": "&& canvas.isHardwareAccelerated();",
+      "25066": "public void draw(@NonNull Canvas canvas) {",
+      "25094": "onDraw(canvas);",
+      "25097": "dispatchDraw(canvas);",
+      "25602": "public void layout(int l, int t, int r, int b) {",
+      "25619": "boolean changed = isLayoutModeOptical(mParent) ?",
+      "25622": "if (changed || (mPrivateFlags & PFLAG_LAYOUT_REQUIRED) == PFLAG_LAYOUT_REQUIRED) {",
+      "25626": "onLayout(changed, l, t, r, b);",
+      "25736": "protected boolean setFrame(int left, int top, int right, int bottom) {",
+      "28311": "mPrivateFlags |= PFLAG_FORCE_LAYOUT;",
+      "28314": "if (mParent != null && !mParent.isLayoutRequested()) {",
+      "28315": "mParent.requestLayout();",
+      "28354": "public final void measure(int widthMeasureSpec, int heightMeasureSpec) {",
+      "28368": "final boolean forceLayout = (mPrivateFlags & PFLAG_FORCE_LAYOUT) == PFLAG_FORCE_LAYOUT;",
+      "28379": "final boolean needsLayout = specChanged",
+      "28395": "if (cacheIndex < 0) {",
+      "28407": "onMeasure(widthMeasureSpec, heightMeasureSpec);"
+    }
+  },
+  "Choreographer.java": {
+    "file": "frameworks/base/core/java/android/view/Choreographer.java",
+    "lines": {
+      "854": "scheduleVsyncLocked();",
+      "898": "return mLastVsyncEventData.preferredFrameTimeline().deadline;",
+      "914": "BufferStuffingState.RecoveryAction updateBufferStuffingState(long frameTimeNanos,",
+      "937": "? (frameTimeNanos - mLastNoOffsetFrameTimeNanos) / mLastFrameIntervalNanos : 0;",
+      "966": "void doFrame(long frameTimeNanos, int frame,",
+      "969": "final long frameIntervalNanos = vsyncEventData.frameInterval;",
+      "987": "offsetFrameTimeNanos = frameTimeNanos - frameIntervalNanos;",
+      "991": "scheduleVsyncLocked();",
+      "1021": "final long jitterNanos = startNanos - frameTimeNanos;",
+      "1022": "if (jitterNanos >= frameIntervalNanos) {",
+      "1027": "long lastFrameOffset = jitterNanos % frameIntervalNanos;",
+      "1083": "vsyncEventData.preferredFrameTimeline().deadline, startNanos,",
+      "1101": "doCallbacks(Choreographer.CALLBACK_INPUT, frameIntervalNanos);",
+      "1104": "doCallbacks(Choreographer.CALLBACK_ANIMATION, frameIntervalNanos);",
+      "1105": "doCallbacks(Choreographer.CALLBACK_INSETS_ANIMATION, frameIntervalNanos);",
+      "1108": "doCallbacks(Choreographer.CALLBACK_TRAVERSAL, frameIntervalNanos);",
+      "1110": "doCallbacks(Choreographer.CALLBACK_COMMIT, frameIntervalNanos);",
+      "1217": "mDisplayEventReceiver.scheduleVsync();",
+      "1301": "void update(long vsyncId, long expectedPresentationTimeNanos, long deadlineNanos) {"
+    }
+  },
+  "FrameLayout": {
+    "file": "frameworks/base/core/java/android/widget/FrameLayout.java",
+    "lines": {
+      "182": "final boolean measureMatchParentChildren =",
+      "194": "measureChildWithMargins(child, widthMeasureSpec, 0, heightMeasureSpec, 0);",
+      "201": "if (measureMatchParentChildren) {",
+      "204": "mMatchParentChildren.add(child);",
+      "229": "count = mMatchParentChildren.size();",
+      "230": "if (count > 1) {",
+      "263": "child.measure(childWidthMeasureSpec, childHeightMeasureSpec);"
+    }
+  },
+  "SkiaRecordingCanvas": {
+    "file": "frameworks/base/libs/hwui/pipeline/skia/SkiaRecordingCanvas.cpp",
+    "lines": {
+      "66": "mDisplayList.reset(new SkiaDisplayList());",
+      "69": "mDisplayList->attachRecorder(&mRecorder, SkIRect::MakeWH(width, height));",
+      "70": "SkiaCanvas::reset(&mRecorder);",
+      "103": "destination->setStagingDisplayList(uirenderer::DisplayList(finishRecording()));",
+      "153": "void SkiaRecordingCanvas::drawLayer(uirenderer::DeferredLayerUpdater* layerUpdater) {",
+      "166": "mDisplayList->mChildNodes.emplace_back(renderNode, asSkCanvas(), true, mCurrentBarrier);"
+    }
+  },
+  "Canvas.java": {
+    "file": "frameworks/base/graphics/java/android/graphics/Canvas.java",
+    "lines": {
+      "152": "public boolean isHardwareAccelerated() {"
+    }
+  },
+  "RecordingCanvas.java": {
+    "file": "frameworks/base/graphics/java/android/graphics/RecordingCanvas.java",
+    "lines": {
+      "109": "public boolean isHardwareAccelerated() {"
+    }
+  },
+  "RenderNodeDrawable": {
+    "file": "frameworks/base/libs/hwui/pipeline/skia/RenderNodeDrawable.cpp",
+    "lines": {
+      "338": "stretchMask.draw(context,",
+      "371": "displayList->draw(&alphaCanvas);",
+      "373": "displayList->draw(canvas);"
+    }
+  },
+  "BaseRecordingCanvas.java": {
+    "file": "frameworks/base/graphics/java/android/graphics/BaseRecordingCanvas.java",
+    "lines": {
+      "368": "public final void drawRect(float left, float top, float right, float bottom,",
+      "370": "nDrawRect(mNativeCanvasWrapper, left, top, right, bottom, paint.getNativeInstance());"
+    }
+  },
+  "android_graphics_Canvas": {
+    "file": "frameworks/base/libs/hwui/jni/android_graphics_Canvas.cpp",
+    "lines": {
+      "354": "get_canvas(canvasHandle)->drawRect(left, top, right, bottom, *paint);",
+      "836": "{\"nDrawRect\", \"(JFFFFJ)V\", (void*)CanvasJNI::drawRect},"
+    }
+  },
+  "SkiaRecordingCanvas.h": {
+    "file": "frameworks/base/libs/hwui/pipeline/skia/SkiaRecordingCanvas.h",
+    "lines": {
+      "38": "class SkiaRecordingCanvas : public SkiaCanvas {"
+    }
+  },
+  "SkiaCanvas": {
+    "file": "frameworks/base/libs/hwui/SkiaCanvas.cpp",
+    "lines": {
+      "533": "void SkiaCanvas::drawRect(float left, float top, float right, float bottom, const Paint& paint) {",
+      "536": "mCanvas->drawRect({left, top, right, bottom}, p);"
+    }
+  },
+  "SkiaDisplayList.h": {
+    "file": "frameworks/base/libs/hwui/pipeline/skia/SkiaDisplayList.h",
+    "lines": {
+      "162": "void draw(SkCanvas* canvas) { mDisplayList.draw(canvas); }"
+    }
+  },
+  "HardwareRenderer.java": {
+    "file": "frameworks/base/graphics/java/android/graphics/HardwareRenderer.java",
+    "lines": {
+      "486": "public int syncAndDrawFrame(@NonNull FrameInfo frameInfo) {",
+      "487": "return nSyncAndDrawFrame(mNativeProxy, frameInfo.frameInfo, frameInfo.frameInfo.length);"
+    }
+  },
+  "android_graphics_HardwareRenderer": {
+    "file": "frameworks/base/libs/hwui/jni/android_graphics_HardwareRenderer.cpp",
+    "lines": {
+      "293": "LOG_ALWAYS_FATAL_IF(frameInfoSize != UI_THREAD_FRAME_INFO_SIZE,",
+      "296": "RenderProxy* proxy = reinterpret_cast<RenderProxy*>(proxyPtr);",
+      "297": "env->GetLongArrayRegion(frameInfo, 0, frameInfoSize, proxy->frameInfo());",
+      "298": "return proxy->syncAndDrawFrame();"
+    }
+  },
+  "SurfaceView.java": {
+    "file": "frameworks/base/core/java/android/view/SurfaceView.java",
+    "lines": {
+      "658": "if (mDrawFinished && !isAboveParent()) {",
+      "660": "if ((mPrivateFlags & PFLAG_SKIP_DRAW) == 0) {",
+      "662": "clearSurfaceViewPort(canvas);",
+      "670": "if (mDrawFinished && !isAboveParent()) {",
+      "672": "if ((mPrivateFlags & PFLAG_SKIP_DRAW) == PFLAG_SKIP_DRAW) {",
+      "674": "clearSurfaceViewPort(canvas);",
+      "735": "canvas.punchHole(",
+      "849": "public void setZOrderOnTop(boolean onTop) {"
+    }
+  },
+  "RenderProxy": {
+    "file": "frameworks/base/libs/hwui/renderthread/RenderProxy.cpp",
+    "lines": {
+      "64": "mDrawFrameTask.setContext(&mRenderThread, mContext, rootRenderNode);",
+      "182": "return mDrawFrameTask.drawFrame();"
+    }
+  },
+  "TreeInfo.cpp": {
+    "file": "frameworks/base/libs/hwui/TreeInfo.cpp",
+    "lines": {
+      "25": ", prepareTextures(mode == MODE_FULL)"
+    }
+  },
+  "SkiaDisplayList": {
+    "file": "frameworks/base/libs/hwui/pipeline/skia/SkiaDisplayList.cpp",
+    "lines": {
+      "100": "if (info.prepareTextures && !info.canvasContext.pinImages(mMutableImages)) {",
+      "104": "info.prepareTextures = false;"
+    }
+  },
+  "CanvasContext.cpp": {
+    "file": "frameworks/base/libs/hwui/renderthread/CanvasContext.cpp",
+    "lines": {
+      "530": "int err = mNativeSurface->reserveNext();",
+      "1084": "void CanvasContext::waitOnFences() {",
+      "1088": "fence.get();",
+      "1095": "mFrameFences.push_back(CommonPool::async(std::move(func)));"
+    }
+  },
+  "CanvasContext.h": {
+    "file": "frameworks/base/libs/hwui/renderthread/CanvasContext.h",
+    "lines": {
+      "361": "std::vector<std::future<void>> mFrameFences;"
+    }
+  },
+  "BufferQueueProducer": {
+    "file": "frameworks/native/libs/gui/BufferQueueProducer.cpp",
+    "lines": {
+      "236": "mCore->mAsyncMode, mCore->mDequeueBufferCannotBlock);",
+      "345": "\"dequeueBuffer\" : \"attachBuffer\";",
+      "442": "std::cv_status result = mCore->mDequeueCondition.wait_for(lock,",
+      "448": "mCore->mDequeueCondition.wait(lock);",
+      "473": "status_t BufferQueueProducer::dequeueBuffer(int* outSlot, sp<android::Fence>* outFence,",
+      "483": "BQ_LOGE(\"dequeueBuffer: BufferQueue has been abandoned\");",
+      "546": "status_t status = waitForFreeSlotThenRelock(FreeSlotCaller::Dequeue, lock, &found);",
+      "981": "status_t BufferQueueProducer::queueBuffer(int slot,",
+      "1084": "dataSpace = mCore->mDefaultBufferDataSpace;",
+      "1106": "item.mDataSpace = dataSpace;",
+      "1264": "status_t BufferQueueProducer::cancelBuffer(int slot, const sp<Fence>& fence) {",
+      "1266": "BQ_LOGV(\"cancelBuffer: slot %d\", slot);",
+      "1275": "BQ_LOGE(\"cancelBuffer: BufferQueue has been abandoned\");",
+      "1382": "value = static_cast<int32_t>(mCore->mDefaultBufferDataSpace);"
+    }
+  },
+  "Surface.cpp@libs/gui/Surface.cpp": {
+    "file": "frameworks/native/libs/gui/Surface.cpp",
+    "lines": {
+      "139": "mDataSpace = Dataspace::UNKNOWN;",
+      "651": "status_t result = mGraphicBufferProducer->dequeueBuffer(&buf, &fence, dqInput.width,",
+      "711": "*fenceFd = fence->dup();",
+      "1083": "static_cast<android_dataspace>(mDataSpace), crop, mScalingMode,",
+      "1088": "input.setHdrMetadata(mHdrMetadata);",
+      "1162": "mapper.setSmpte2086(buffer->handle, queueBufferInput.getHdrMetadata().getSmpte2086());",
+      "1164": "mapper.setCta861_3(buffer->handle, queueBufferInput.getHdrMetadata().getCta8613());",
+      "2164": "mDataSpace = Dataspace::UNKNOWN;"
+    }
+  },
+  "CanvasContext": {
+    "file": "frameworks/base/libs/hwui/renderthread/CanvasContext.cpp",
+    "lines": {
+      "83": "auto renderType = Properties::getRenderPipelineType();",
+      "88": "std::make_unique<skiapipeline::SkiaOpenGLPipeline>(thread),",
+      "92": "std::make_unique<skiapipeline::SkiaVulkanPipeline>(thread),",
+      "94": "#ifndef __ANDROID__",
+      "95": "case RenderPipelineType::SkiaCpu:",
+      "278": "mSwapHistory.clear();",
+      "334": "float CanvasContext::setColorMode(ColorMode mode) {",
+      "337": "mRenderPipeline->setSurfaceColorProperties(mode);",
+      "338": "setupPipelineSurface();",
+      "342": "return Properties::maxHdrHeadroomOn8bit;",
+      "344": "return 10.f;",
+      "399": "if (mSwapHistory.size() != mSwapHistory.capacity()) {",
+      "405": "auto& swapA = mSwapHistory[0];",
+      "501": "info.out.skippedFrameReason = SkippedFrameReason::NoOutputTarget;",
+      "517": "info.out.skippedFrameReason = SkippedFrameReason::AlreadyDrawn;",
+      "526": "info.out.skippedFrameReason = SkippedFrameReason::NothingToDraw;",
+      "530": "int err = mNativeSurface->reserveNext();",
+      "532": "info.out.skippedFrameReason = SkippedFrameReason::NoBuffer;",
+      "620": "return SkippedFrameReason::DrawingOff;",
+      "624": "return SkippedFrameReason::NothingToDraw;",
+      "656": "Frame frame = getFrame();",
+      "658": "SkRect windowDirty = computeDirtyRect(frame, &dirty);",
+      "666": "drawResult = mRenderPipeline->draw(",
+      "673": "waitOnFences();",
+      "703": "bool didSwap = mRenderPipeline->swapBuffers(frame, drawResult, windowDirty, mCurrentFrameInfo,",
+      "714": "error = mNativeSurface->getAndClearError();",
+      "715": "if (error == TIMED_OUT) {",
+      "717": "mRenderThread.postFrameCallback(this);",
+      "722": "} else if (error != OK || !didSwap) {",
+      "724": "setSurface(nullptr);",
+      "1117": "SkRect CanvasContext::computeDirtyRect(const Frame& frame, SkRect* dirty) {",
+      "1123": "} else if (mHaveNewSurface || frame.bufferAge() == 0) {",
+      "1149": "if (frame.bufferAge() > 1) {",
+      "1150": "if (frame.bufferAge() > (int)mSwapHistory.size()) {"
+    }
+  },
+  "IRenderPipeline.h": {
+    "file": "frameworks/base/libs/hwui/renderthread/IRenderPipeline.h",
+    "lines": {
+      "52": "virtual Frame getFrame() = 0;",
+      "55": "struct DrawResult {",
+      "62": "android::base::unique_fd presentFence;",
+      "64": "virtual DrawResult draw(const Frame& frame, const SkRect& screenDirty, const SkRect& dirty,",
+      "71": "virtual bool swapBuffers(const Frame& frame, IRenderPipeline::DrawResult&,"
+    }
+  },
+  "SkiaOpenGLPipeline": {
+    "file": "frameworks/base/libs/hwui/pipeline/skia/SkiaOpenGLPipeline.cpp",
+    "lines": {
+      "113": "return mEglManager.beginFrame(mEglSurface);",
+      "207": "*requireSwap = drawResult.success || mEglManager.damageRequiresSwap();",
+      "209": "if (*requireSwap && (CC_UNLIKELY(!mEglManager.swapBuffers(frame, screenDirty)))) {"
+    }
+  },
+  "SkiaVulkanPipeline": {
+    "file": "frameworks/base/libs/hwui/pipeline/skia/SkiaVulkanPipeline.cpp",
+    "lines": {
+      "71": "return vulkanManager().dequeueNextBuffer(mVkSurface);",
+      "118": "drawResult = vulkanManager().finishFrame(backBuffer.get());",
+      "141": "*requireSwap = drawResult.success;",
+      "144": "vulkanManager().swapBuffers(mVkSurface, screenDirty, std::move(drawResult.presentFence));",
+      "158": "[[nodiscard]] android::base::unique_fd SkiaVulkanPipeline::flush() {",
+      "160": "vulkanManager().createReleaseFence(&fence, mRenderThread.getGrContext());"
+    }
+  },
+  "SkCanvas": {
+    "file": "external/skia/src/core/SkCanvas.cpp",
+    "lines": {
+      "497": "int SkCanvas::saveLayer(const SkRect* bounds, const SkPaint* paint) {",
+      "498": "return this->saveLayer(SaveLayerRec(bounds, paint, 0));",
+      "501": "int SkCanvas::saveLayer(const SaveLayerRec& rec) {",
+      "1166": "SkMatrix::Translate(backImage->fLoc),",
+      "1297": "void SkCanvas::translate(SkScalar dx, SkScalar dy) {",
+      "1322": "this->concat(m);",
+      "1337": "void SkCanvas::concat(const SkMatrix& matrix) {",
+      "1352": "void SkCanvas::concat(const SkM44& m) {",
+      "1692": "void SkCanvas::drawRect(const SkRect& r, const SkPaint& paint) {",
+      "1696": "this->onDrawRect(r.makeSorted(), paint);",
+      "1768": "this->onDrawPath(path, paint);",
+      "1822": "this->onDrawImageLattice2(image, latticePlusBounds, dst, filter, &latticePaint);",
+      "2021": "void SkCanvas::onDrawRect(const SkRect& r, const SkPaint& paint) {",
+      "2039": "this->topDevice()->drawRect(r, layer->paint());",
+      "2152": "this->SkCanvas::drawRect(bounds, paint);",
+      "2190": "void SkCanvas::onDrawPath(const SkPath& path, const SkPaint& paint) {",
+      "2231": "void SkCanvas::onDrawImage2(const SkImage* image, SkScalar x, SkScalar y,",
+      "2250": "void SkCanvas::onDrawImageRect2(const SkImage* image, const SkRect& src, const SkRect& dst,",
+      "2613": "SkMatrix matrix = SkMatrix::Translate(x, y);"
+    }
+  },
+  "CacheManager.cpp@hwui/renderthread": {
+    "file": "frameworks/base/libs/hwui/renderthread/CacheManager.cpp",
+    "lines": {
+      "62": "mMaxResourceBytes = mMaxSurfaceArea * mMemoryPolicy.surfaceSizeMultiplier;",
+      "63": "mBackgroundResourceBytes = mMaxResourceBytes * mMemoryPolicy.backgroundRetentionPercent;",
+      "67": "mMaxGpuFontAtlasBytes = nextPowerOfTwo(mMaxSurfaceArea);",
+      "109": "auto& cache = skiapipeline::ShaderCache::get();",
+      "110": "cache.initShaderDiskCache(identity, size);",
+      "111": "contextOptions->fPersistentCache = &cache;",
+      "119": "void CacheManager::trimMemory(TrimLevel mode) {",
+      "137": "mGrContext->purgeUnlockedResources(toSkiaEnum(mMemoryPolicy.purgeScratchOnly));",
+      "146": "SkGraphics::PurgeFontCache();",
+      "154": "mGrContext->purgeUnlockedResources(GrPurgeResourceOptions::kAllResources);",
+      "326": "trimMemory(TrimLevel::UI_HIDDEN);"
+    }
+  },
+  "RenderEffect.java": {
+    "file": "frameworks/base/graphics/java/android/graphics/RenderEffect.java",
+    "lines": {
+      "86": "public static RenderEffect createBlurEffect(",
+      "94": "nativeCreateBlurEffect(",
+      "112": "public static RenderEffect createBlurEffect("
+    }
+  },
+  "SkBlurImageFilter": {
+    "file": "external/skia/src/effects/imagefilters/SkBlurImageFilter.cpp",
+    "lines": {
+      "34": "class SkBlurImageFilter final : public SkImageFilter_Base {",
+      "84": "sk_sp<SkImageFilter> SkImageFilters::Blur(",
+      "135": "return SkImageFilters::Blur("
+    }
+  },
+  "Output.cpp@CompositionEngine": {
+    "file": "frameworks/native/services/surfaceflinger/CompositionEngine/src/Output.cpp",
+    "lines": {
+      "273": "void Output::setColorProfile(const ColorProfile& colorProfile) {",
+      "285": "mRenderSurface->setBufferDataspace(colorProfile.dataspace);",
+      "288": "decodeColorMode(colorProfile.mode).c_str(), colorProfile.mode,",
+      "349": "compositionengine::DisplayColorProfile* Output::getDisplayColorProfile() const {",
+      "353": "void Output::setDisplayColorProfile(std::unique_ptr<compositionengine::DisplayColorProfile> mode) {",
+      "380": "void Output::cacheClientCompositionRequests(uint32_t cacheSize) {",
+      "381": "if (cacheSize == 0) {",
+      "480": "result = prepareFrameAsync();",
+      "482": "prepareFrame();",
+      "486": "finishFrame(std::move(result));",
+      "993": "if (compState->backgroundBlurRadius > 0 || compState->blurRegions.size() > 0) {",
+      "1013": "ui::Dataspace Output::getBestDataspace(ui::Dataspace* outHdrDataSpace,",
+      "1065": "return ColorProfile{ui::ColorMode::NATIVE, ui::Dataspace::UNKNOWN,",
+      "1071": "ui::Dataspace bestDataSpace = getBestDataspace(&hdrDataSpace, &isHdrClientComposition);",
+      "1109": "mDisplayColorProfile->getBestColorMode(bestDataSpace, intent, &outDataSpace, &outMode,",
+      "1144": "void Output::prepareFrame() {",
+      "1154": "bool success = chooseCompositionStrategy(&changes);",
+      "1160": "applyCompositionStrategy(changes);",
+      "1173": "std::future<bool> Output::chooseCompositionStrategyAsync(",
+      "1176": "[&, changes]() { return chooseCompositionStrategy(changes); });",
+      "1179": "GpuCompositionResult Output::prepareFrameAsync() {",
+      "1188": "applyCompositionStrategy(previousChanges);",
+      "1199": "composeSurfaces(Region::INVALID_REGION, buffer, bufferFence);",
+      "1213": "applyCompositionStrategy(changes);",
+      "1237": "static_cast<void>(composeSurfaces(dirtyRegion, buffer, bufferFence));",
+      "1238": "mRenderSurface->queueBuffer(base::unique_fd(), getHdrSdrRatio(buffer));",
+      "1250": "void Output::finishFrame(GpuCompositionResult&& result) {",
+      "1275": "optReadyFence = composeSurfaces(Region::INVALID_REGION, buffer, bufferFence);",
+      "1286": "mRenderSurface->queueBuffer(std::move(*optReadyFence), getHdrSdrRatio(buffer));",
+      "1325": "if (outputState.usesClientComposition || outputState.flipClientTarget) {",
+      "1337": "std::optional<base::unique_fd> Output::composeSurfaces(",
+      "1346": "outputState.usesClientComposition};",
+      "1382": "outputCompositionState.reusedClientComposition = true;",
+      "1417": ".drawLayers(clientCompositionDisplay, clientRenderEngineLayers, tex,",
+      "1428": "!outputCompositionState.reusedClientComposition) {",
+      "1549": "LayerFE::ClientCompositionTargetSettings::BlurSetting blurSetting = disableBlurs",
+      "1570": ".blurSetting = blurSetting,",
+      "1641": "if (flushEvenWhenDisabled && FlagManager::getInstance().flush_buffer_slots_to_uncache()) {",
+      "1674": "if (outputState.usesClientComposition) {",
+      "1713": "outputState.reusedClientComposition = false;"
+    }
+  },
+  "GrAtlasManager": {
+    "file": "external/skia/src/gpu/ganesh/text/GrAtlasManager.cpp",
+    "lines": {
+      "169": "GrDeferredUploadTarget* uploadTarget) {",
+      "230": "auto errorCode = this->addToAtlas(resourceProvider,",
+      "231": "uploadTarget,",
+      "246": "GrDrawOpAtlas::ErrorCode GrAtlasManager::addToAtlas(GrResourceProvider* resourceProvider,",
+      "251": "return this->getAtlas(format)->addToAtlas(resourceProvider, target, width, height, image,",
+      "298": "GrDeferredUploadTarget* uploadTarget = target->deferredUploadTarget();"
+    }
+  },
+  "SkiaPipeline": {
+    "file": "frameworks/base/libs/hwui/pipeline/skia/SkiaPipeline.cpp",
+    "lines": {
+      "62": "setSurfaceColorProperties(mColorMode);",
+      "492": "void SkiaPipeline::setSurfaceColorProperties(ColorMode colorMode) {",
+      "493": "mColorMode = colorMode;",
+      "497": "mSurfaceColorSpace = SkColorSpace::MakeSRGB();",
+      "501": "mSurfaceColorSpace = DeviceInfo::get()->getWideColorSpace();",
+      "506": "mSurfaceColorSpace = SkColorSpace::MakeRGB("
+    }
+  },
+  "SkPictureRecorder": {
+    "file": "external/skia/src/core/SkPictureRecorder.cpp",
+    "lines": {
+      "30": "fRecorder = std::make_unique<SkRecorder>(nullptr, SkRect::MakeEmpty());",
+      "35": "SkCanvas* SkPictureRecorder::beginRecording(const SkRect& userCullRect,",
+      "43": "fRecord.reset(new SkRecord);",
+      "50": "SkCanvas* SkPictureRecorder::beginRecording(const SkRect& bounds, SkBBHFactory* factory) {",
+      "51": "return this->beginRecording(bounds, factory ? (*factory)() : nullptr);",
+      "67": "sk_sp<SkPicture> SkPictureRecorder::finishRecordingAsPicture() {",
+      "76": "SkRecordOptimize(fRecord.get());",
+      "111": "sk_sp<SkPicture> SkPictureRecorder::finishRecordingAsPictureWithCull(const SkRect& cullRect) {",
+      "113": "return this->finishRecordingAsPicture();"
+    }
+  },
+  "SkSurface": {
+    "file": "external/skia/src/image/SkSurface.cpp",
+    "lines": {
+      "82": "SkCanvas* SkSurface::getCanvas() {",
+      "126": "return this->getCanvas()->peekPixels(pmap);",
+      "130": "return this->getCanvas()->readPixels(pm, srcX, srcY);"
+    }
+  },
+  "SkBigPicture": {
+    "file": "external/skia/src/core/SkBigPicture.cpp",
+    "lines": {
+      "31": "void SkBigPicture::playback(SkCanvas* canvas, AbortCallback* callback) const {",
+      "37": "SkRecordDraw(*fRecord,"
+    }
+  },
+  "GrDeferredDisplayListRecorder": {
+    "file": "external/skia/src/gpu/ganesh/GrDeferredDisplayListRecorder.cpp",
+    "lines": {
+      "59": "bool GrDeferredDisplayListRecorder::init() {",
+      "163": "skgpu::ganesh::Device::InitContents::kUninit);",
+      "172": "SkCanvas* GrDeferredDisplayListRecorder::getCanvas() {",
+      "177": "if (!fSurface && !this->init()) {",
+      "181": "return fSurface->getCanvas();",
+      "184": "sk_sp<GrDeferredDisplayList> GrDeferredDisplayListRecorder::detach() {",
+      "190": "SkCanvas* canvas = fSurface->getCanvas();"
+    }
+  },
+  "DeferredLayerUpdater": {
+    "file": "frameworks/base/libs/hwui/DeferredLayerUpdater.cpp",
+    "lines": {
+      "143": "void DeferredLayerUpdater::apply() {"
+    }
+  },
+  "GrDirectContext": {
+    "file": "external/skia/src/gpu/ganesh/GrDirectContext.cpp",
+    "lines": {
+      "436": "GrSemaphoresSubmitted GrDirectContext::flush(const GrFlushInfo& info) {",
+      "452": "bool GrDirectContext::submit(const GrSubmitInfo& info) {",
+      "465": "GrSemaphoresSubmitted GrDirectContext::flush(const sk_sp<const SkImage>& image,",
+      "478": "void GrDirectContext::flush(const sk_sp<const SkImage>& image) {",
+      "484": "this->submit();",
+      "526": "this->submit(sync);"
+    }
+  },
+  "GrDrawingManager": {
+    "file": "external/skia/src/gpu/ganesh/GrDrawingManager.cpp",
+    "lines": {
+      "98": "bool GrDrawingManager::flush(SkSpan<GrSurfaceProxy*> proxies,",
+      "102": "GR_CREATE_TRACE_MARKER_CONTEXT(\"GrDrawingManager\", \"flush\", fContext);",
+      "209": "this->executeRenderTasks(&flushState);",
+      "245": "bool GrDrawingManager::executeRenderTasks(GrOpFlushState* flushState) {",
+      "540": "bool didFlush = this->flush(proxies, access, info, newState);",
+      "700": "sk_sp<skgpu::ganesh::OpsTask> GrDrawingManager::newOpsTask(GrSurfaceProxyView surfaceView,"
+    }
+  },
+  "GrOp": {
+    "file": "external/skia/src/gpu/ganesh/ops/GrOp.cpp",
+    "lines": {
+      "19": "GrOp::CombineResult GrOp::combineIfPossible(GrOp* that, SkArenaAlloc* alloc, const GrCaps& caps) {",
+      "22": "return CombineResult::kCannotCombine;",
+      "24": "auto result = this->onCombineIfPossible(that, alloc, caps);"
+    }
+  },
+  "Recorder.cpp": {
+    "file": "external/skia/src/gpu/graphite/Recorder.cpp",
+    "lines": {
+      "155": "std::unique_ptr<Recording> Recorder::snap() {",
+      "241": "SKGPU_LOG_W(\"Requested a new deferred canvas before snapping the previous one\");"
+    }
+  },
+  "Context.cpp@graphite": {
+    "file": "external/skia/src/gpu/graphite/Context.cpp",
+    "lines": {
+      "169": "bool Context::insertRecording(const InsertRecordingInfo& info) {",
+      "175": "bool Context::submit(SyncToCpu syncToCpu) {",
+      "584": "InsertRecordingInfo recordingInfo;",
+      "586": "if (!this->insertRecording(recordingInfo)) {",
+      "899": "fContext->submit(SyncToCpu::kYes);",
+      "901": "fContext->submit(SyncToCpu::kNo);"
+    }
+  },
+  "EglManager": {
+    "file": "frameworks/base/libs/hwui/renderthread/EglManager.cpp",
+    "lines": {
+      "39": "EGLAPI void EGLAPIENTRY eglBeginFrame(EGLDisplay dpy, EGLSurface surface);",
+      "465": "attribs[0] = EGL_GL_COLORSPACE_KHR;",
+      "468": "attribs[1] = EGL_GL_COLORSPACE_LINEAR_KHR;",
+      "472": "attribs[1] = EGL_GL_COLORSPACE_SCRGB_EXT;",
+      "592": "Frame EglManager::beginFrame(EGLSurface surface) {",
+      "593": "LOG_ALWAYS_FATAL_IF(surface == EGL_NO_SURFACE, \"Tried to beginFrame on EGL_NO_SURFACE!\");",
+      "604": "void EglManager::damageFrame(const Frame& frame, const SkRect& dirty) {",
+      "621": "bool EglManager::swapBuffers(const Frame& frame, const SkRect& screenDirty) {",
+      "629": "eglSwapBuffersWithDamageKHR(mEglDisplay, frame.mSurface, rects, screenDirty.isEmpty() ? 0 : 1);",
+      "639": "ALOGW(\"swapBuffers encountered EGL error %d on %p, halting rendering...\", err,",
+      "732": "status_t EglManager::createReleaseFence(bool useFenceSync, EGLSyncKHR* eglFence, int* nativeFence) {",
+      "735": "ALOGE(\"EglManager::createReleaseFence: EGLDisplay not initialized\");",
+      "742": "ALOGE(\"EglManager::createReleaseFence: error creating EGL fence: %#x\", eglGetError());"
+    }
+  },
+  "ShaderCache": {
+    "file": "frameworks/base/libs/hwui/pipeline/skia/ShaderCache.cpp",
+    "lines": {
+      "73": "auto loaded = mBlobCache->get(&key, sizeof(key), hash.data(), hash.size());",
+      "75": "if (loaded && std::equal(hash.begin(), hash.end(), mIDHash.begin())) return true;",
+      "84": "void ShaderCache::initShaderDiskCache(const void* identity, ssize_t size) {",
+      "85": "ATRACE_NAME(\"initShaderDiskCache\");",
+      "106": "sk_sp<SkData> ShaderCache::load(const SkData& key) {",
+      "190": "void ShaderCache::store(const SkData& key, const SkData& data, const SkString& /*description*/) {",
+      "191": "ATRACE_NAME(\"ShaderCache::store\");",
+      "203": "ALOGW(\"ShaderCache::store: sizes %d %d not allowed\", (int)keySize, (int)valueSize);"
+    }
+  },
+  "swapchain.cpp@libvulkan": {
+    "file": "frameworks/native/vulkan/libvulkan/swapchain.cpp",
+    "lines": {
+      "73": "VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR |",
+      "77": "VK_SURFACE_TRANSFORM_HORIZONTAL_MIRROR_ROTATE_90_BIT_KHR |",
+      "99": "return VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR;",
+      "184": ": vals_{qp->presentID, qp->desiredPresentTime, 0, 0, 0},",
+      "1665": "VkResult CreateSwapchainKHR(VkDevice device,",
+      "1674": "ALOGV(\"vkCreateSwapchainKHR: surface=0x%\" PRIx64",
+      "1676": "\" imageExtent=%ux%u imageUsage=%#x preTransform=%u presentMode=%u\"",
+      "1682": "create_info->preTransform, create_info->presentMode,",
+      "1694": "\"CreateSwapchainKHR(VkSwapchainCreateInfoKHR.imageColorSpace = %d) \"",
+      "1703": "ALOGV_IF((create_info->preTransform & ~kSupportedTransforms) != 0,",
+      "2220": "VkResult AcquireNextImageKHR(VkDevice device,",
+      "2404": "ALOG_ASSERT(a == VK_SUCCESS, \"invalid vkQueuePresentKHR result %d\", a);",
+      "2405": "ALOG_ASSERT(b == VK_SUCCESS, \"invalid vkQueuePresentKHR result %d\", b);",
+      "2457": "if (pTime->desiredPresentTime) {",
+      "2460": "pTime->desiredPresentTime);",
+      "2618": "VkResult QueuePresentKHR(VkQueue queue, const VkPresentInfoKHR* present_info) {",
+      "2720": "VkResult GetPastPresentationTimingGOOGLE("
+    }
+  },
+  "VulkanSurface.cpp@hwui": {
+    "file": "frameworks/base/libs/hwui/renderthread/VulkanSurface.cpp",
+    "lines": {
+      "318": "err = native_window_set_buffers_transform(window, InvertTransform(windowInfo.transform));",
+      "320": "ALOGE(\"VulkanSurface::UpdateWindow() native_window_set_buffers_transform(%d) \"",
+      "409": "err = mNativeWindow->dequeueBuffer(mNativeWindow.get(), &buffer, &rawFd);",
+      "431": "err = native_window_set_buffers_transform(mNativeWindow.get(),",
+      "520": "int err = mNativeWindow->queueBuffer(mNativeWindow.get(), currentBuffer.buffer.get(), queuedFd);"
+    }
+  },
+  "GrResourceCache": {
+    "file": "external/skia/src/gpu/ganesh/GrResourceCache.cpp",
+    "lines": {
+      "213": "GrGpuResource* GrResourceCache::findAndRefScratchResource(const skgpu::ScratchKey& scratchKey) {",
+      "441": "SkASSERT(!this->findAndRefUniqueResource(invalidKeyMsgs[i].key()));"
+    }
+  },
+  "Frame.cpp": {
+    "file": "frameworks/base/libs/hwui/renderthread/Frame.cpp",
+    "lines": {
+      "24": "void Frame::map(const SkRect& in, int32_t* out) const {"
+    }
+  },
+  "SkImageFilter": {
+    "file": "external/skia/src/core/SkImageFilter.cpp",
+    "lines": {
+      "231": "skif::FilterResult SkImageFilter_Base::filterImage(const skif::Context& context) const {",
+      "289": "sk_sp<SkSpecialImage> result = this->filterImage(context).imageAndOffset(context, offset);",
+      "385": "return input ? as_IFB(input)->filterImage(ctx) : ctx.source();"
+    }
+  },
+  "RenderEngine.cpp@libs/renderengine": {
+    "file": "frameworks/native/libs/renderengine/RenderEngine.cpp",
+    "lines": {
+      "41": "std::unique_ptr<RenderEngine> RenderEngine::create(const RenderEngineCreationArgs& args) {",
+      "49": "ALOGE(\"RenderEngine with Graphite Skia backend was requested, but Graphite was not \"",
+      "56": "ALOGD(\"%sRenderEngine with %s Backend (%s)\", args.threaded == Threaded::YES ? \"Threaded \" : \"\",",
+      "58": "actualSkiaBackend == SkiaBackend::GANESH ? \"Ganesh\" : \"Graphite\");",
+      "64": "return android::renderengine::skia::GraphiteVkRenderEngine::create(args);",
+      "71": "return android::renderengine::skia::GaneshVkRenderEngine::create(args);",
+      "80": "if (args.threaded == Threaded::YES) {",
+      "81": "return renderengine::threaded::RenderEngineThreaded::create(createInstanceFactory);"
+    }
+  },
+  "VulkanManager.cpp@hwui": {
+    "file": "frameworks/base/libs/hwui/renderthread/VulkanManager.cpp",
+    "lines": {
+      "716": "VulkanManager::VkDrawResult VulkanManager::finishFrame(SkSurface* surface) {",
+      "802": "void VulkanManager::swapBuffers(VulkanSurface* surface, const SkRect& dirtyRect,",
+      "809": "surface->presentCurrentBuffer(dirtyRect, presentFence.release());",
+      "886": "status_t VulkanManager::createReleaseFence(int* nativeFence, GrDirectContext* grContext) {"
+    }
+  },
+  "SkColorSpace": {
+    "file": "external/skia/src/core/SkColorSpace.cpp",
+    "lines": {
+      "142": "sk_sp<SkColorSpace> SkColorSpace::MakeRGB(const skcms_TransferFunction& transferFn,",
+      "152": "return SkColorSpace::MakeSRGB();",
+      "184": "return SkColorSpace::MakeRGB(trfn, primaries_matrix);",
+      "207": "sk_sp<SkColorSpace> SkColorSpace::MakeSRGB() {",
+      "240": "this->transferFn(coeffs);",
+      "244": "void SkColorSpace::transferFn(float gabcdef[7]) const {",
+      "248": "void SkColorSpace::transferFn(skcms_TransferFunction* fn) const {",
+      "281": "sk_sp<SkColorSpace> SkColorSpace::makeLinearGamma() const {",
+      "285": "return SkColorSpace::MakeRGB(SkNamedTransferFn::kLinear, fToXYZD50);",
+      "320": "return SkColorSpace::MakeSRGB();"
+    }
+  },
+  "SkImage": {
+    "file": "external/skia/src/image/SkImage.cpp",
+    "lines": {
+      "260": "sk_sp<SkImage> SkImage::reinterpretColorSpace(sk_sp<SkColorSpace> target) const {",
+      "276": "return as_IB(this)->onReinterpretColorSpace(std::move(target));",
+      "303": "pm = {fInfo.makeColorSpace(nullptr), data->writable_data(), fInfo.minRowBytes()};"
+    }
+  },
+  "OutputLayer": {
+    "file": "frameworks/native/services/surfaceflinger/CompositionEngine/src/OutputLayer.cpp",
+    "lines": {
+      "122": "FloatRect crop = layerState.geomContentCrop.toFloatRect();",
+      "134": "return crop;",
+      "173": "const float xScale = crop.getWidth() / float(winWidth);",
+      "383": "const bool hasHdrMetadata = layerFEState->hdrMetadata.validTypes != 0;",
+      "386": "layerFEState->desiredHdrSdrRatio, hasHdrMetadata);",
+      "403": "state.dataspace = static_cast<ui::Dataspace>(",
+      "410": "hasHdrMetadata);",
+      "456": "if (layerFEState->forceClientComposition || !profile.isDataspaceSupported(state.dataspace) ||",
+      "683": "if (auto error = hwcLayer->setDataspace(dataspace); error != hal::Error::NONE) {"
+    }
+  },
+  "SkiaRenderEngine": {
+    "file": "frameworks/native/libs/renderengine/skia/SkiaRenderEngine.cpp",
+    "lines": {
+      "383": "static bool needsToneMapping(ui::Dataspace sourceDataspace, ui::Dataspace destinationDataspace) {",
+      "384": "int64_t sourceTransfer = sourceDataspace & HAL_DATASPACE_TRANSFER_MASK;",
+      "385": "int64_t destTransfer = destinationDataspace & HAL_DATASPACE_TRANSFER_MASK;",
+      "388": "if (destTransfer != HAL_DATASPACE_TRANSFER_LINEAR &&",
+      "394": "if (sourceTransfer != HAL_DATASPACE_TRANSFER_LINEAR &&",
+      "405": "return !(isSourceLinear && isDestSRGB) && !(isSourceSRGB && isDestLinear) &&",
+      "406": "sourceTransfer != destTransfer;"
+    }
+  },
+  "BufferQueueConsumer": {
+    "file": "frameworks/native/libs/gui/BufferQueueConsumer.cpp",
+    "lines": {
+      "85": "status_t BufferQueueConsumer::acquireBuffer(BufferItem* outBuffer,",
+      "108": "BQ_LOGE(\"acquireBuffer: max acquired buffer count reached: %d (max %d)\",",
+      "173": "BQ_LOGV(\"acquireBuffer: nodrop desire=%\" PRId64 \" expect=%\"",
+      "482": "status_t BufferQueueConsumer::releaseBuffer(int slot, uint64_t frameNumber,",
+      "485": "status_t BufferQueueConsumer::releaseBuffer(int slot, uint64_t frameNumber,",
+      "494": "BQ_LOGE(\"releaseBuffer: slot index %d out of range [0, %d)\", slot, totalSlotCount);"
+    }
+  },
+  "AHardwareBuffer": {
+    "file": "frameworks/native/libs/nativewindow/AHardwareBuffer.cpp",
+    "lines": {
+      "140": "int AHardwareBuffer_allocate(const AHardwareBuffer_Desc* desc, AHardwareBuffer** outBuffer) {",
+      "163": "AHardwareBuffer_acquire(*outBuffer);",
+      "167": "void AHardwareBuffer_acquire(AHardwareBuffer* buffer) {",
+      "172": "void AHardwareBuffer_release(AHardwareBuffer* buffer) {",
+      "405": "int AHardwareBuffer_recvHandleFromUnixSocket(int socketFd, AHardwareBuffer** outBuffer) {",
+      "471": "AHardwareBuffer_acquire(*outBuffer);",
+      "500": "int result = AHardwareBuffer_allocate(&trialDesc, &trialBuffer);",
+      "502": "AHardwareBuffer_release(trialBuffer);",
+      "597": "enum AHardwareBufferStatus AHardwareBuffer_allocateWithOptions("
+    }
+  },
+  "GraphicBufferAllocator.cpp@libs/ui": {
+    "file": "frameworks/native/libs/ui/GraphicBufferAllocator.cpp",
+    "lines": {
+      "100": "list.keyAt(i), sizeStr.c_str(), rec.width, rec.stride, rec.height,",
+      "101": "rec.layerCount, rec.format, rec.usage, rec.requestorName.c_str());",
+      "116": "auto GraphicBufferAllocator::allocate(const AllocationRequest& request) -> AllocationResult {",
+      "128": "\"usage %\" PRIx64 \": Requesting too large a buffer size\",",
+      "129": "request.width, request.height, request.layerCount, request.format, request.usage);",
+      "148": "&result.stride, &result.handle, request.importBuffer);",
+      "166": "if ((result.stride) != 0 &&",
+      "254": "status_t GraphicBufferAllocator::allocate(uint32_t width, uint32_t height, PixelFormat format,",
+      "271": "status_t GraphicBufferAllocator::allocate(uint32_t width, uint32_t height, PixelFormat format,"
+    }
+  },
+  "Gralloc5": {
+    "file": "frameworks/native/libs/ui/Gralloc5.cpp",
+    "lines": {
+      "281": "auto error = mMapper.importBuffer(handle, &ret.handle);",
+      "520": "status_t Gralloc5Mapper::importBuffer(const native_handle_t *rawHandle,",
+      "522": "return mMapper->v5.importBuffer(rawHandle, outBufferHandle);",
+      "525": "void Gralloc5Mapper::freeBuffer(buffer_handle_t bufferHandle) const {",
+      "526": "mMapper->v5.freeBuffer(bufferHandle);"
+    }
+  },
+  "GraphicBuffer.cpp": {
+    "file": "frameworks/native/libs/ui/GraphicBuffer.cpp",
+    "lines": {
+      "170": "free_handle();",
+      "177": "void GraphicBuffer::free_handle()",
+      "464": "status_t GraphicBuffer::flatten(void*& buffer, size_t& size, int*& fds, size_t& count) const {",
+      "503": "status_t GraphicBuffer::unflatten(void const*& buffer, size_t& size, int const*& fds,",
+      "514": "uint32_t flattenWordCount = 0;",
+      "543": "ALOGE(\"unflatten: numFds or numInts is too large: %zd, %zd\", numFds, numInts);",
+      "555": "free_handle();",
+      "577": "ALOGE(\"unflatten: native_handle_create failed\");"
+    }
+  },
+  "LayerSnapshotBuilder": {
+    "file": "frameworks/native/services/surfaceflinger/FrontEnd/LayerSnapshotBuilder.cpp",
+    "lines": {
+      "122": "FloatRect inputBounds = snapshot.croppedBufferSize;",
+      "123": "if (snapshot.hasBufferOrSidebandStream() && snapshot.croppedBufferSize.isValid() &&",
+      "128": "bool inputBoundsValid = snapshot.croppedBufferSize.isValid();",
+      "261": "void updateVisibility(LayerSnapshot& snapshot, bool visible) {",
+      "286": "void updateMetadata(LayerSnapshot& snapshot, const RequestedLayerState& requested,",
+      "509": "void LayerSnapshotBuilder::update(const Args& args) {"
+    }
+  },
+  "HWComposer": {
+    "file": "frameworks/native/services/surfaceflinger/DisplayHardware/HWComposer.cpp",
+    "lines": {
+      "511": "status_t HWComposer::getDeviceCompositionChanges(",
+      "553": "displayData.validateWasSkipped = false;",
+      "558": "error = hwcDisplay->presentOrValidate(expectedPresentTime, frameInterval.getPeriodNsecs(),",
+      "561": "RETURN_IF_HWC_ERROR_FOR(\"presentOrValidate\", error, displayId, UNKNOWN_ERROR);",
+      "568": "displayData.validateWasSkipped = true;",
+      "574": "error = hwcDisplay->validate(expectedPresentTime, frameInterval.getPeriodNsecs(), &numTypes,",
+      "582": "android::HWComposer::DeviceRequestedChanges::ChangedTypes changedTypes;",
+      "583": "changedTypes.reserve(numTypes);",
+      "584": "error = hwcDisplay->getChangedCompositionTypes(&changedTypes);",
+      "605": "error = hwcDisplay->acceptChanges();",
+      "606": "RETURN_IF_HWC_ERROR_FOR(\"acceptChanges\", error, displayId, BAD_INDEX);",
+      "611": "sp<Fence> HWComposer::getPresentFence(HalDisplayId displayId) const {",
+      "621": "sp<Fence> HWComposer::getLayerReleaseFence(HalDisplayId displayId, HWC2::Layer* layer) const {",
+      "626": "ALOGV(\"getLayerReleaseFence: Release fence not found\");",
+      "715": "if (queryDozeError == hal::Error::NO_RESOURCES) {"
+    }
+  },
+  "WindowState": {
+    "file": "frameworks/base/services/core/java/com/android/server/wm/WindowState.java",
+    "lines": {
+      "882": "? isVisibleRequested() : isVisible();",
+      "1550": "if (source.isVisible() != requestedVisible) {",
+      "1651": "boolean isVisible() {",
+      "3437": "private void subtractTouchExcludeRegionIfNeeded(Region touchableRegion) {",
+      "3444": "touchableRegion.op(touchExcludeRegion, Region.Op.DIFFERENCE);",
+      "4045": "pw.println(prefix + \"touchable region=\" + region);",
+      "5302": "void assignLayer(Transaction t, int layer) {",
+      "5317": "getDisplayContent().assignRelativeLayerForImeTargetChild(t, this);",
+      "5320": "super.assignLayer(t, layer);",
+      "5371": "w.assignRelativeLayer(t, mWinAnimator.mSurfaceControl, -2);",
+      "5373": "w.assignLayer(t, -2);",
+      "5377": "w.assignRelativeLayer(t, mWinAnimator.mSurfaceControl, -1);"
+    }
+  },
+  "InputDispatcher": {
+    "file": "frameworks/native/services/inputflinger/dispatcher/InputDispatcher.cpp",
+    "lines": {
+      "988": "\"InputDispatcher\", [this]() { dispatchOnce(); }, [this]() { mLooper->wake(); },",
+      "1002": "void InputDispatcher::dispatchOnce() {",
+      "1011": "dispatchOnceInnerLocked(/*byref*/ nextWakeupTime);",
+      "1022": "const nsecs_t nextAnrCheck = processAnrsLocked();",
+      "1074": "nsecs_t InputDispatcher::processAnrsLocked() {",
+      "1293": "dropInboundEventLocked(*mPendingEvent, dropReason);",
+      "1520": "void InputDispatcher::dropInboundEventLocked(const EventEntry& entry, DropReason dropReason) {",
+      "2117": ".findTouchedWindowTargets(currentTime, *entry,",
+      "2436": "InputDispatcher::DispatcherTouchState::findTouchedWindowTargets(",
+      "3727": "status_t InputDispatcher::publishMotionEvent(Connection& connection,",
+      "3756": ".publishMotionEvent(dispatchEntry.seq, motionEntry.id, motionEntry.deviceId,",
+      "3815": "status = publishMotionEvent(*connection, *dispatchEntry);",
+      "4172": "std::vector<std::unique_ptr<EventEntry>> cancelationEvents =",
+      "4175": "if (cancelationEvents.empty()) {",
+      "4181": "<< cancelationEvents.size()"
+    }
+  },
+  "SurfaceControl.java": {
+    "file": "frameworks/base/core/java/android/view/SurfaceControl.java",
+    "lines": {
+      "233": "private static native void nativeUnsetBuffer(long transactionObj, long nativeObject);",
+      "3303": "public Transaction setPosition(@NonNull SurfaceControl sc, float x, float y) {",
+      "3307": "\"setPosition\", this, sc, \"x=\" + x + \" y=\" + y);",
+      "3565": "setPosition(sc, float9[MTRANS_X], float9[MTRANS_Y]);",
+      "4437": "public Transaction setBuffer(SurfaceControl sc, GraphicBuffer buffer) {",
+      "4438": "return setBuffer(sc, HardwareBuffer.createFromGraphicBuffer(buffer));"
+    }
+  },
+  "Surface.java": {
+    "file": "frameworks/base/core/java/android/view/Surface.java",
+    "lines": {
+      "363": "copyFrom(from);",
+      "548": "public Canvas lockCanvas(Rect inOutDirty)",
+      "627": "return mHwuiContext.lockCanvas(",
+      "664": "return mHwuiContext.lockCanvas(",
+      "714": "public void copyFrom(SurfaceControl other) {",
+      "735": "public void copyFrom(BLASTBufferQueue queue) {",
+      "1225": "public void setFrameRate(@NonNull FrameRateParams frameRateParams) {",
+      "1239": "throw new IllegalArgumentException(\"Invalid argument to Surface.setFrameRate()\");",
+      "1282": "public void setFrameRate(@FloatRange(from = 0.0) float frameRate,"
+    }
+  },
+  "ActivityRecord": {
+    "file": "frameworks/base/services/core/java/com/android/server/wm/ActivityRecord.java",
+    "lines": {
+      "659": "boolean firstWindowDrawn;",
+      "1149": "if (mStartingData != null || firstWindowDrawn) {",
+      "1151": "pw.print(\" firstWindowDrawn=\"); pw.println(firstWindowDrawn);",
+      "2519": "removeStartingWindow();",
+      "2570": "removeStartingWindow();",
+      "2593": "removeStartingWindow();"
+    }
+  },
+  "StartingSurfaceController": {
+    "file": "frameworks/base/services/core/java/com/android/server/wm/StartingSurfaceController.java",
+    "lines": {
+      "83": "StartingSurface createSplashScreenStartingSurface(ActivityRecord activity, int theme) {"
+    }
+  },
+  "Transitions.java": {
+    "file": "frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/Transitions.java",
+    "lines": {
+      "1030": "boolean consumed = active.mHandler.startAnimation(token, active.mInfo,",
+      "1067": "boolean consumed = mHandlers.get(i).startAnimation(transition, info, startT, finishT,",
+      "1212": "mOrganizer.finishTransition(active.mToken, wct);",
+      "1622": "public void onTransitionReady(IBinder iBinder, TransitionInfo transitionInfo,",
+      "1627": "mMainExecutor.execute(() -> Transitions.this.onTransitionReady("
+    }
+  },
+  "DefaultTransitionHandler": {
+    "file": "frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java",
+    "lines": {
+      "416": "startTransaction.setPosition(change.getLeash(),",
+      "421": "startTransaction.setWindowCrop(change.getLeash(),",
+      "440": "startTransaction.setPosition(change.getLeash(),"
+    }
+  },
+  "StageCoordinator": {
+    "file": "frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/splitscreen/StageCoordinator.java",
+    "lines": {
+      "446": "R.string.dock_non_resizeble_failed_to_dock_text, Toast.LENGTH_SHORT);",
+      "490": "R.string.dock_non_resizeble_failed_to_dock_text, Toast.LENGTH_SHORT);",
+      "657": "prepareEnterSplitScreen(wct, task, stagePosition, false /* resizeAnim */,",
+      "1009": ".setBounds(task.getToken(), null);",
+      "1033": "updateWindowBounds(mSplitLayout, wct);",
+      "1113": "updateWindowBounds(mSplitLayout, wct);"
+    }
+  },
+  "BLASTSyncEngine": {
+    "file": "frameworks/base/services/core/java/com/android/server/wm/BLASTSyncEngine.java",
+    "lines": {
+      "150": "private SyncGroup(TransactionReadyListener listener, int id, String name) {",
+      "337": "final SyncGroup dependency = wc.getSyncGroup();",
+      "350": "wc.setSyncGroup(this);"
+    }
+  },
+  "DisplayRotation": {
+    "file": "frameworks/base/services/core/java/com/android/server/wm/DisplayRotation.java",
+    "lines": {
+      "551": "int rotation = rotationForOrientation(lastOrientation, oldRotation);",
+      "1022": "final int rotation = rotationForOrientation(mLastOrientation, oldRotation);",
+      "1051": "int rotationForOrientation(@ScreenOrientation int orientation,"
+    }
+  },
+  "ActivityMetricsLogger": {
+    "file": "frameworks/base/services/core/java/com/android/server/wm/ActivityMetricsLogger.java",
+    "lines": {
+      "622": "LaunchingState notifyActivityLaunching(Intent intent) {",
+      "623": "return notifyActivityLaunching(intent, null /* caller */, IGNORE_CALLER);",
+      "632": "LaunchingState notifyActivityLaunching(Intent intent, @Nullable ActivityRecord caller,",
+      "840": "TransitionInfoSnapshot notifyWindowsDrawn(@NonNull ActivityRecord r) {",
+      "841": "if (DEBUG_METRICS) Slog.i(TAG, \"notifyWindowsDrawn \" + r);",
+      "846": "if (DEBUG_METRICS) Slog.i(TAG, \"notifyWindowsDrawn not pending drawn \" + info);"
+    }
+  },
+  "VSyncReactor": {
+    "file": "frameworks/native/services/surfaceflinger/Scheduler/VSyncReactor.cpp",
+    "lines": {
+      "154": "bool VSyncReactor::periodConfirmed(nsecs_t vsync_timestamp, std::optional<nsecs_t> HwcVsyncPeriod) {",
+      "171": "const bool periodIsChanging = newPeriod && (newPeriod->ns() != mTracker.currentPeriod());",
+      "172": "if (mSupportKernelIdleTimer && !periodIsChanging) {",
+      "189": "bool VSyncReactor::addHwVsyncTimestamp(nsecs_t timestamp, std::optional<nsecs_t> hwcVsyncPeriod,"
+    }
+  },
+  "RefreshRateSelector": {
+    "file": "frameworks/native/services/surfaceflinger/Scheduler/RefreshRateSelector.cpp",
+    "lines": {
+      "134": "if (RefreshRateSelector::getFrameRateDivisor(mode1->getPeakFps(),",
+      "143": "std::string toString(const RefreshRateSelector::PolicyVariant& policy) {",
+      "147": "policy,",
+      "148": "[](const RefreshRateSelector::DisplayManagerPolicy& policy) {",
+      "287": "\", primaryRanges=%s, appRequestRanges=%s idleScreenConfig=%s}\",",
+      "291": "idleScreenConfigOpt ? idleScreenConfigOpt->toString().c_str()",
+      "368": "isFractionalPairOrMultiple(refreshRate, layer.desiredRefreshRate)) {",
+      "417": "float RefreshRateSelector::calculateLayerScoreLocked(const LayerRequirement& layer, Fps refreshRate,",
+      "450": "const int divisor = getFrameRateDivisor(refreshRate, layer.desiredRefreshRate);",
+      "476": "auto RefreshRateSelector::getRankedFrameRates(const std::vector<LayerRequirement>& layers,",
+      "487": "cache.result = getRankedFrameRatesLocked(layers, signals, pacesetterFps);",
+      "506": "auto RefreshRateSelector::getRankedFrameRatesLocked(const std::vector<LayerRequirement>& layers,",
+      "534": "if (signals.powerOnImminent) {",
+      "535": "ALOGV(\"Power On Imminent\");",
+      "539": "return {ranking, GlobalSignals{.powerOnImminent = true}};",
+      "655": "if (signals.touch && !hasExplicitVoteLayers) {",
+      "660": "return {ranking, GlobalSignals{.touch = true}};",
+      "666": "if (!signals.touch && signals.idle &&",
+      "783": "const float layerScore = calculateLayerScoreLocked(layer, fps, isSeamlessSwitch);",
+      "960": "auto RefreshRateSelector::getFrameRateOverrides(const std::vector<LayerRequirement>& layers,",
+      "1066": "const auto layerScore = calculateLayerScoreLocked(*layer, fps, isSeamlessSwitch);",
+      "1612": "int RefreshRateSelector::getFrameRateDivisor(Fps displayRefreshRate, Fps layerFrameRate) {",
+      "1628": "bool RefreshRateSelector::isFractionalPairOrMultiple(Fps smaller, Fps bigger) {",
+      "1630": "return isFractionalPairOrMultiple(bigger, smaller);"
+    }
+  },
+  "FrameTimeline.cpp": {
+    "file": "frameworks/native/services/surfaceflinger/FrameTimeline/FrameTimeline.cpp",
+    "lines": {
+      "56": "std::chrono::nanoseconds presentTime(predictions.presentTime - baseTime);",
+      "60": "std::chrono::duration<double, std::milli>(presentTime).count());",
+      "83": "std::chrono::nanoseconds presentTime(std::max<nsecs_t>(0, actuals.presentTime - baseTime));",
+      "106": "std::string jankTypeBitmaskToString(int32_t jankType) {",
+      "107": "if (jankType == JankType::None) {",
+      "112": "if (jankType & JankType::DisplayHAL) {",
+      "117": "janks.emplace_back(\"SurfaceFlinger deadline missed (while in HWC)\");",
+      "121": "janks.emplace_back(\"SurfaceFlinger deadline missed (while in GPU comp)\");",
+      "362": "void SurfaceFrame::setActualStartTime(nsecs_t actualStartTime) {",
+      "367": "void SurfaceFrame::setActualQueueTime(nsecs_t actualQueueTime) {",
+      "568": "void SurfaceFrame::classifyJankLocked(int32_t displayFrameJankType, const Fps& refreshRate,",
+      "602": "const nsecs_t deadlineDelta = mActuals.endTime - mPredictions.endTime;",
+      "697": "void SurfaceFrame::onPresent(nsecs_t presentTime, int32_t displayFrameJankType, Fps refreshRate,",
+      "1035": "void FrameTimeline::DisplayFrame::setPredictions(PredictionState predictionState,",
+      "1041": "void FrameTimeline::DisplayFrame::setActualStartTime(nsecs_t actualStartTime) {",
+      "1045": "void FrameTimeline::DisplayFrame::setActualEndTime(nsecs_t actualEndTime) {",
+      "1053": "void FrameTimeline::DisplayFrame::classifyJank(nsecs_t& deadlineDelta, nsecs_t& deltaToVsync,",
+      "1187": "void FrameTimeline::DisplayFrame::onPresent(nsecs_t signalTime, nsecs_t previousPresentTime) {"
+    }
+  },
+  "InputReader": {
+    "file": "frameworks/native/services/inputflinger/reader/InputReader.cpp",
+    "lines": {
+      "149": "\"InputReader\", [this]() { loopOnce(); }, [this]() { mEventHub->wake(); },",
+      "163": "void InputReader::loopOnce() {",
+      "187": "std::vector<RawEvent> events = mEventHub->getEvents(timeoutMillis);",
+      "194": "mPendingArgs += processEventsLocked(events.data(), events.size());",
+      "252": "std::list<NotifyArgs> InputReader::processEventsLocked(const RawEvent* rawEvents, size_t count) {",
+      "267": "out += processEventsForDeviceLocked(deviceId, rawEvent, batchSize);"
+    }
+  },
+  "EventHub": {
+    "file": "frameworks/native/services/inputflinger/reader/EventHub.cpp",
+    "lines": {
+      "1879": "std::vector<RawEvent> EventHub::getEvents(int timeoutMillis) {"
+    }
+  },
+  "InputEventReceiver.java": {
+    "file": "frameworks/base/core/java/android/view/InputEventReceiver.java",
+    "lines": {
+      "56": "private static native void nativeFinishInputEvent(long receiverPtr, int seq, boolean handled);",
+      "145": "finishInputEvent(event, false);",
+      "213": "public final void finishInputEvent(InputEvent event, boolean handled) {",
+      "292": "private void dispatchInputEvent(int seq, InputEvent event) {",
+      "297": "\"dispatchInputEvent \" + getShortDescription(event));"
+    }
+  },
+  "MotionEvent.java": {
+    "file": "frameworks/base/core/java/android/view/MotionEvent.java",
+    "lines": {
+      "286": "public static final int ACTION_POINTER_UP       = 6;",
+      "417": "public static final int ACTION_POINTER_1_UP     = ACTION_POINTER_UP | 0x0000;",
+      "1935": "private static native int nativeFindPointerIndex(long nativePtr, int pointerId);",
+      "1938": "private static native int nativeGetHistorySize(long nativePtr);",
+      "2758": "public final int getPointerId(int pointerIndex) {",
+      "2788": "public final int findPointerIndex(int pointerId) {",
+      "2789": "return nativeFindPointerIndex(mNativePtr, pointerId);",
+      "3218": "public final int getHistorySize() {",
+      "3886": "public final int getPointerIdBits() {",
+      "3962": "appendUnless(i, msg, \", id[\" + i + \"]=\", getPointerId(i));",
+      "3980": "appendUnless(0, msg, \", historySize=\", getHistorySize());",
+      "4037": "return \"ACTION_POINTER_UP(\" + index + \")\";"
+    }
+  },
+  "Layer.h@surfaceflinger/Layer.h": {
+    "file": "frameworks/native/services/surfaceflinger/Layer.h",
+    "lines": {
+      "543": "const std::string mBlastTransactionName{\"BufferTX - \" + mName};"
+    }
+  },
+  "Layer.cpp@surfaceflinger": {
+    "file": "frameworks/native/services/surfaceflinger/Layer.cpp",
+    "lines": {
+      "1367": "SFTRACE_INT(mBlastTransactionName.c_str(), pendingBuffers);"
+    }
+  },
+  "GraphicsEnvironment.java": {
+    "file": "frameworks/base/core/java/android/os/GraphicsEnvironment.java",
+    "lines": {
+      "72": "private static final String ANGLE_DRIVER_NAME = \"angle\";",
+      "73": "private static final String ANGLE_DRIVER_VERSION_NAME = \"\";",
+      "74": "private static final long ANGLE_DRIVER_VERSION_CODE = 0;",
+      "122": "private static final String ANGLE_GL_DRIVER_CHOICE_ANGLE = \"angle\";",
+      "435": "Log.v(TAG, \"  angle_gl_driver_selection_pkgs=\" + optInPackages);"
+    }
+  },
+  "PerformanceHintManager.java": {
+    "file": "frameworks/base/core/java/android/os/PerformanceHintManager.java",
+    "lines": {
+      "78": "public Session createHintSession(@NonNull int[] tids, long initialTargetWorkDurationNanos) {",
+      "231": "public void reportActualWorkDuration(long actualDurationNanos) {",
+      "234": "nativeReportActualWorkDuration(mNativeSessionPtr, actualDurationNanos);",
+      "325": "public void reportActualWorkDuration(@NonNull WorkDuration workDuration) {"
+    }
+  },
+  "GameManager.java": {
+    "file": "frameworks/base/core/java/android/app/GameManager.java",
+    "lines": {
+      "122": "public @GameMode int getGameMode() {",
+      "139": "public @GameMode int getGameMode(@NonNull String packageName) {",
+      "158": "gameMode = mService.getGameMode(packageName,"
+    }
+  },
+  "LocalDisplayAdapter": {
+    "file": "frameworks/base/services/core/java/com/android/server/display/LocalDisplayAdapter.java",
+    "lines": {
+      "137": "tryConnectDisplayLocked(physicalDisplayId);",
+      "202": "private void tryDisconnectDisplayLocked(long physicalDisplayId) {",
+      "1628": "tryDisconnectDisplayLocked(physicalDisplayId);"
+    }
+  }
+}

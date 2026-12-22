@@ -4,9 +4,9 @@
 
 先用 6 节短课串起通信、一帧和归因，再按工作场景选 SystemUI、Vulkan 或接口协作专题。17 个模块各有一节图解导读，深度页顶部可以展开源码和实验。进度只保存在本浏览器。时序图为机制示意，不能代替实测 trace。
 
-[旧版 17 节交互总览](legacy.html) · [原始总纲与术语表](courses/catalog.html)
+[旧版 17 节交互总览](legacy.html) · [模块与术语表](courses/catalog.html)
 
-图解内容在 `atlas/lessons.js`。更新静态深度页后运行 `python atlas/build.py` 重建索引与入口。该脚本会将导出的原始首页和总纲保存为旧版入口。发布时保留 atlas 目录。
+[跨模块精读](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/#paths) 从 173 章中选出 35 章，用一次下拉串联通信、渲染与显示。[Perfetto 实验室](https://klkjjhjkhjhg.github.io/android-graphics-course/labs/) 提供公开 trace、SQL 和盲测练习。
 
 设计参考包括 [Android Basics 的分路径学习和测验](https://developer.android.com/courses/android-basics-compose/course) 与 [Mermaid 时序图技能的参与者和范围约定](https://www.skills.sh/naykel76/skills-and-guidelines/mermaid-diagram)。本站用本地 SVG 和 HTML 绘制。技术参考包括 [Binder](https://source.android.com/docs/core/architecture/ipc/binder-overview)、[图形架构](https://source.android.com/docs/core/graphics)、[同步框架](https://source.android.com/docs/core/graphics/sync) 和 [FrameTimeline](https://perfetto.dev/docs/data-sources/frametimeline)。
 
@@ -32,22 +32,13 @@
 | M16 | Vulkan 与 App 渲染路径 | 5 | [`courses/m16-vulkan-app-path/`](courses/m16-vulkan-app-path/) |
 | M17 | Display Pipeline 与可变刷新 | 3 | [`courses/m17-display-pipeline/`](courses/m17-display-pipeline/) |
 
-每章固定六块：结论 / 为什么 / 调用链 / 数据结构 / 三段式误解 / 动手观测；章内 `文件:行号` 锚点全部对照
-`android-16.0.0_r1` 源码树校验，配图由正文自己的调用链锚点生成（节点可点开看源码位置）。
-课程进度与未决项见 [原始总纲](courses/catalog.html)。
+## 维护课程
 
-## 目录结构
+- 在 `atlas/lessons.js` 编辑全景和专题导读。在 `atlas/chapters/mXX.txt` 编辑章节。每章依次写标题、结论、图示、图注、两段机制说明、自测、实验、源码和关联入口，以空行分章。
+- `atlas/modules.json` 指定模块内学习顺序。保留原章号供旧书签定位。图示由 `atlas/diagrams.py` 渲染。
+- 使用 Python 3.10+ 运行 `python -X utf8 atlas/build.py` 生成模块页面和索引，再用 `python -X utf8 atlas/build.py --check` 检查一致性。如有本地 Android 16 源码树，可追加 `--aosp 路径` 校验引文。
+- 站点直接发布仓库根目录。提交修改时包含生成的 `courses/m*/index.html` 和 `atlas/index.js`。实验文件位于 `labs/`。
 
-| | |
-|---|---|
-| `index.html` | M0 legacy 课程页（17 节），正文**未改动**，只在 `<body>` 顶部加了一条导航（`site-nav`） |
-| `courses/index.html` | 深度课程总纲：模块树 + 34 个词条索引 + 进度清单 |
-| `courses/<mid>/index.html` | 每模块一页，章为页内锚点，如 `courses/m09-surfaceflinger/index.html#m09-c07` |
-| `README.md` | 本文件 |
+## 源码与适用范围
 
-## 源码与构建
-
-本仓库只放**构建好的 HTML 发布件**。源码工作区是私有仓库
-[`klkjjhjkhjhg/course-deck`](https://github.com/klkjjhjkhjhg/course-deck)（设计层 `docs/design/`、章表 `spec/`、
-正文零件与锚点表 `courses/<mid>/src/`、门禁工具 `tools/`）。流程：改源码 → 跑全部门禁（结构 / 密度 / 调用链 /
-锚点 / 来源 / 页面 16 项）→ `tools/publish_public.py` 复制到本仓库 `courses/` → 提交推送。
+源码定位以 `android-16.0.0_r1` 为基准。`atlas/source-map.json` 中的短引文归原作者所有，原文件和许可见各章链接、[AOSP 许可说明](https://source.android.com/docs/setup/about/licenses)与 [Skia LICENSE](https://skia.googlesource.com/skia/+/main/LICENSE)。设备实现、配置和运行路径需另行验证。另见 [Binder 线程模型](https://source.android.com/docs/core/architecture/ipc/binder-threading)、[利用率钳制](https://docs.kernel.org/scheduler/sched-util-clamp.html) 与 [Vulkan 呈现信号量复用](https://docs.vulkan.org/guide/latest/swapchain_semaphore_reuse.html)。

@@ -1,0 +1,43 @@
+01 RenderProxy 在哪里把一帧交给渲染线程？
+JNI 传入帧信息，真正的线程切换发生在任务入队之后。
+seq Java UI,Native UI,RenderThread;01传入代理句柄与 FrameInfo;11校验长度，复制时间字段;11调用 DrawFrameTask.drawFrame;12把 run 投递到 RT 队列;11等待 mSignal，释放锁;22同步本帧状态;21发信号，等待者可竞争锁;10返回同步结果位
+前两列共用同一个线程。看箭头跨到第三列的位置，区分语言边界和调度边界。图中选择一次 UI 先进入等待的执行顺序。
+窗口渲染器创建期间，RenderProxy 为复用的 DrawFrameTask 绑定 RenderThread、CanvasContext 和目标节点。稳态下，ThreadedRenderer 把 FrameInfo 传给 HardwareRenderer。JNI 先检查数组长度，再把时间字段复制到代理提供的存储。数组里的帧时间与截止信息让渲染线程知道这次工作的调度背景。绘制指令本身保存在可从根节点访问的显示列表里。
+drawFrame 清空本次结果并记下 mSyncQueued，再调用 postAndWait。发送方持有互斥锁完成投递，条件等待会释放这把锁；RT 在同一把锁下发信号。即使 RT 已经工作，通知也不会在发送方建立这次等待之前直接穿过这个临界区。醒来后还要重新拿锁，返回的结果可同时包含多个标志。
+UI 线程卡在 native 方法里，能据此断定 JNI 复制很慢吗？|只能说明调用尚未返回。若此时 UI 在条件变量上睡眠，RT 尚未开始处理，先查队列前项和调度延迟，再量复制区间。
+在一帧下拉动画中对齐 UI 的同步调用、RT 的 DrawFrames 和线程状态，分别记录投递、开始运行、解除等待三处时间。|若看不到入队事件，用包含它的调用区间给出时间上下界。不要把整个调用耗时归给数据复制。
+ThreadedRenderer.java:816=窗口发起绘制;HardwareRenderer.java:486,487=传入 native 代理;android_graphics_HardwareRenderer:293,296,297,298=句柄与数组边界;RenderProxy:64,182=绑定上下文和复用任务;DrawFrameTask:75,76,85,86,221=入队、等待、通知
+0311 0205 0402
+
+02 DrawFrameTask 为什么有时提前唤醒 UI？
+能否早唤醒由 prepareTextures 决定，本帧能否进入 draw 另看跳过原因。
+fork syncFrameState 返回值 × 是否有跳过原因;允许早唤醒 · 可画|通知 UI|再进入 draw;允许早唤醒 · 跳过|通知 UI|处理遗留工作;不能早唤醒 · 可画|先执行 draw 路径|后段通知 UI;不能早唤醒 · 跳过|先处理遗留工作|后段通知 UI
+四行是两个条件的逻辑组合，未承诺每台设备都能复现每种组合。先横向读执行顺序，再纵向比较同一列。draw 内部仍可能提前返回。
+run 创建 MODE_FULL 的 TreeInfo。syncFrameState 先尝试 makeCurrent，处理待更新图层并准备渲染树，再检查输出目标。缺目标会设置 NoOutputTarget 和对应结果位，有目标但上下文停止会记录 ContextIsStopped。最终有跳过原因就打上 FrameDropped 位。RT 用 skippedFrameReason 决定是否调用 draw。
+另一条线索是可变图片的生命周期。FULL 模式起初允许准备纹理，SkiaDisplayList 遇到 pinImages 失败会把 prepareTextures 清为 false。任务先取好后续需要的局部数据，再按这个值决定能否立即通知 UI。延后路径走过绘制或跳过处理以及可选的完成回调后才通知。跳过时也可能 flush 已有上传并收尾线程池任务，早唤醒和晚唤醒都不能证明显示完成。
+如果没有输出目标，UI 一定要等到任务末尾吗？|缺目标决定跳过绘制。若 prepareTextures 仍为 true，UI 仍可在跳过处理前得到通知。不要根据一条丢帧标记倒推唤醒分支。
+把有目标、无目标、可变图片固定失败三张条件卡分别代入图中。在可调试构建对照两个 unblockUiThread 调用点、跳过原因和 RT 绘制入口。|对每次观察分别写出能否早通知和能否进入 draw。只有公开 trace 时，UI 真正重新运行的时刻只是通知时间的上界。
+TreeInfo.cpp:25=初始条件;SkiaDisplayList:100,104=图片固定失败的写入点;DrawFrameTask:106,107,125,126,141,148,152,159,160=两个条件与两处通知;DrawFrameTask:191,195,199,203,213,216=准备树、输出检查和返回值
+0401 0616 0404
+
+03 为什么平移后新旧位置都可能要画？
+属性同步时，渲染线程在复制前后分别考虑旧位置和新位置的损伤。
+flow UI 写平移量|设置脏位|暂存属性|全量同步|旧位置标脏|复制属性|新位置标脏|合并影响|本帧损伤
+假设一个宽 40 的不透明方块从横坐标 10 移到 35。旧区间 [10,50) 和新区间 [35,75) 的并集为 [10,75)。只画新区间，左边可能留下旧像素。
+Java 发起 translationX 修改时，JNI 将变化写到 staging 属性并设置相应字段标志。RenderNode 的 prepareTreeImpl 在 MODE_FULL 下推进暂存属性。若 mDirtyPropertyFields 非零，先清除标志，在旧变换下对自身标脏，再退出旧变换并用 syncProperties 将暂存值复制给当前属性。
+新属性可能改变矩阵或效果，RT 再压入新变换并对自身标脏。两次标脏让后续损伤累计能覆盖移动前后。父变换、裁剪、阴影和多次引用同一节点都会影响最终范围。属性副本、DisplayList 内容和窗口缓冲分别管理，不要据两份属性推算窗口缓冲数。
+没有触发新的 onDraw 就没有新像素吗？|记录可以复用，但相同指令通过新变换回放后覆盖的屏幕区域会改变，仍可能有 GPU 工作。
+画出一个 40×20 的矩形，分别平移 25 和 50 个单位。计算两个矩形并集面积及最小外接矩形面积，再给父容器加裁剪。|第二次移动的并集面积为 1600，外接面积为 1800。损伤保守合并会过估，最终提交区域还受后端和缓冲年龄影响。
+android_graphics_RenderNode:266,267,423=写入与暂存读回;RenderNode.cpp:236,237,304,320,321,322,323,324,342,343=全量同步及两处损伤;DrawFrameTask:103,191=模式来源
+0308 0615 0504
+
+04 UI、RT 和 GPU 分别在等什么？
+先找到等待的对象和释放条件，才能判断等待是否传到了 UI。
+time 12;UI|0-1记录,1-4等同步,4-6下一任务;RT|1-4准备树,4-7等槽位,7-8提交;GPU|0-5前序工作,8-11本帧工作;消费端|5-7释放旧槽,11-12读取
+教学示意，单位为 ms。假设在 4 ms 已提前通知 UI，等待槽位发生在之后的取帧阶段。UI 的本次等待不包含 4 到 7 ms，但下一帧仍可能排在 RT 工作后。
+UI 在 postAndWait 等条件变量。生产者取缓冲时，BufferQueue 可能因为没有可用槽而在条件变量上等待。拿到槽后，还要看一并交付的 fence，生产者可以把依赖交给 GPU。仅看 CPU 侧 dequeue 调用的长短，无法量出后续全部硬件等待。
+同一个 wait 名称也会误导。此版本 CanvasContext 的 mFrameFences 保存 std::future，waitOnFences 调 get 等待线程池工作。图形同步文件 fd 走的是另一套传递路径。reserveNext 也可能早于通知，因而要按实际阻塞栈确定顺序，再解释是否拖住 UI。
+RT 在 waitOnFences 内停了 3 ms，能把这段记作 GPU 忙吗？|先找 CommonPool 的任务与完成时刻。即便某个任务内部又等待硬件，也需要更深的栈或硬件信号证据。
+对照图把“等槽位”改到同步完成之前，保持其他工作量不变。沿依赖箭头判断哪些边界推迟，再在 Perfetto 检查线程状态和唤醒来源。|若新的等待落在通知前且无法重叠，它会延长 UI 本次等待。若线程已经 Runnable，后续延迟还需拆出等 CPU 的部分。
+DrawFrameTask:85,86,126,160=UI 同步;CanvasContext.cpp:530,1084,1088,1095=预留与线程池收尾;CanvasContext.h:361=等待对象实际类型;BufferQueueProducer:442,448,546=等待槽位;Surface.cpp@libs/gui/Surface.cpp:651,711=交给生产者的依赖
+0208 0806 1407

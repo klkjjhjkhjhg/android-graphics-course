@@ -1,47 +1,98 @@
+// The page is a complete linear reference without JavaScript. With JS it
+// opens one lesson at a time, leaving the URL as the canonical bookmark.
 (()=>{
-const chapters=[...document.querySelectorAll('section.chapter')]
-const bar=document.createElement('div')
-bar.className='atlas-bar no-print'
-bar.innerHTML='<a href="../index.html">← 继续图解</a><a href="../index.html#library">检索 173 章</a><button type="button">展开源码与实验</button>'
-document.body.prepend(bar)
-const style=document.createElement('style')
-style.textContent=`
-html{scroll-behavior:auto!important}
-.atlas-bar{display:flex;justify-content:center;align-items:center;gap:4vw;padding:9px 0;background:#102d3d;position:sticky;top:0;z-index:70;font-size:14px}
-.atlas-bar a,.atlas-bar button{color:white;font:inherit}
-.atlas-bar button{cursor:pointer;background:#006e61;padding:6px;border:none}
-.chapter{scroll-margin-top:66px}
-.atlas-note{color:#006e61;margin:14px 0}
-@media screen{body.brief .chapter :is(.blk-chain,.blk-data,.blk-mistakes,.blk-hands,.arch-figure){display:none}
-body.brief #m01-c01 .arch-figure{display:block}}
-`
-document.head.append(style)
-const toggle=bar.querySelector('button')
-function mode(short){
- document.body.classList.toggle('brief',short)
- toggle.textContent=short?'展开源码与实验':'收起源码与实验'
-}
-function change(){
- const el=chapters.find(c=>c.getBoundingClientRect().bottom>75)||chapters[0]
- const y=el.getBoundingClientRect().top
- mode(!document.body.classList.contains('brief'))
- scrollBy(0,el.getBoundingClientRect().top-y)
-}
-toggle.onclick=change
-for(const c of chapters){
- const note=document.createElement('div')
- note.className='atlas-note no-print'
- const m=+c.id.slice(1,3)
- const r=[0,3,3,1,1,1,2,2,2,2,2,3,1,1,1,1,2,2][m]
- note.innerHTML='<a href="../index.html#lesson/'+(m+5)+'/'+r+'">先看本模块图解 →</a>　·　顶部可切换源码索引与实验'
- c.querySelector('.lead').after(note)
-}
-mode(!location.hash||/^#m\d+-c\d+$/.test(location.hash))
-let current
-function remember(){
- const c=chapters.find(el=>el.getBoundingClientRect().bottom>85 && el.getBoundingClientRect().top<innerHeight*.6)
- if(c&&current!==c.id){current=c.id;try{localStorage.setItem('agc.chapter',current)}catch{}}
-}
-addEventListener('scroll',remember,{passive:true})
-addEventListener('pageshow',remember)
+ const all=[...document.querySelectorAll('.chapter')]
+ const byId=new Map(all.map(c=>[c.id,c]))
+ const nav=[...document.querySelectorAll('aside nav a')]
+ const bar=document.querySelector('.progress')
+ const menu=document.getElementById('menu')
+ const store=(k,v)=>{try{localStorage.setItem('agc.'+k,v)}catch{}}
+ const read=k=>{try{return localStorage.getItem('agc.'+k)}catch{return null}}
+ const done=c=>read('complete.'+c.id)==='1'
+ let chapter
+ function progress(){
+   const n=all.filter(done).length
+   bar.hidden=false
+   bar.querySelector('progress').value=n
+   bar.querySelector('span').textContent=n+' / '+all.length+' 已学'
+   nav.forEach((a,i)=>{
+     a.classList.toggle('checked',done(all[i]))
+     a.querySelector('b').textContent=done(all[i])?'✓':all[i].id.slice(-2)
+   })
+   const marker=chapter.querySelector('.mark')
+   marker.hidden=false
+   marker.textContent=done(chapter)?'✓ 已学 · 撤销':'标为已学'
+   marker.setAttribute('aria-pressed',String(done(chapter)))
+ }
+ function showMenu(open){
+   document.body.classList.toggle('open',open)
+   menu.setAttribute('aria-expanded',String(open))
+   menu.textContent=open?'收起':'目录'
+ }
+ function render(){
+   const id=location.hash.slice(1)
+   const resumed=byId.get(read('chapter'))
+   chapter=byId.get(id)||(!id&&resumed)||all[0]
+   showMenu(false)
+   all.forEach((c,i)=>{
+     c.hidden=chapter!==c
+     if(chapter===c)nav[i].setAttribute('aria-current','page')
+     else nav[i].removeAttribute('aria-current')
+   })
+   store('chapter',chapter.id)
+   document.title=chapter.querySelector('h2').textContent+' · '+chapter.id.toUpperCase()
+   progress()
+   window.scrollTo(0,0)
+   chapter.querySelector('h2').focus({preventScroll:true})
+   const current=nav[all.indexOf(chapter)],pane=document.getElementById('side')
+   if(current.offsetTop>pane.clientHeight-40)pane.scrollTop=current.offsetTop-pane.clientHeight*.5
+ }
+ for(const c of all){
+   c.querySelector('.mark').onclick=()=>{store('complete.'+c.id,done(c)?'0':'1');progress()}
+   const fig=c.querySelector('figure')
+   const items=[...fig.querySelectorAll('[data-step]')]
+   const button=fig.querySelector('[data-focus]')
+   fig.querySelector('.focus-controls').hidden=false
+   let selected=-1
+   function focus(i){
+     selected=i
+     fig.classList.toggle('focusing',i>=0)
+     items.forEach((el,n)=>el.classList.toggle('lit',n===i))
+     button.textContent=i<0?'分步看':(i+1)+' / '+items.length+' · 全图'
+     if(i>=0){
+       const rect=items[i].getBoundingClientRect()
+       if(rect.top<56||rect.bottom>innerHeight-40)items[i].scrollIntoView({block:'center'})
+     }
+   }
+   items.forEach((item,i)=>{
+     item.tabIndex=0
+     item.setAttribute('role','button')
+     item.onclick=()=>focus(selected===i?-1:i)
+     item.onkeydown=ev=>{
+       if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();item.click()}
+     }
+   })
+   button.onclick=()=>focus(selected<0?0:-1)
+   fig.querySelectorAll('[data-move]').forEach(b=>{
+     b.onclick=()=>focus(selected<0?(+b.dataset.move>0?0:items.length-1):(selected+Number(b.dataset.move)+items.length)%items.length)
+   })
+ }
+ menu.hidden=false
+ menu.onclick=()=>showMenu(!document.body.classList.contains('open'))
+ nav.forEach(a=>a.onclick=()=>showMenu(false))
+ const print=document.getElementById('print')
+ print.hidden=false
+ print.onclick=()=>window.print()
+ let toClose=[]
+ addEventListener('beforeprint',()=>{
+   toClose=[...document.querySelectorAll('details:not([open])')]
+   toClose.forEach(el=>el.open=true)
+ })
+ addEventListener('afterprint',()=>toClose.forEach(el=>el.open=false))
+ addEventListener('hashchange',render)
+ addEventListener('pageshow',ev=>{if(ev.persisted){store('chapter',chapter.id);progress()}})
+ addEventListener('storage',progress)
+ addEventListener('keydown',ev=>{if(ev.key==='Escape')showMenu(false)})
+ document.body.classList.add('reading')
+ render()
 })()

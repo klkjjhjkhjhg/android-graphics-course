@@ -1,0 +1,54 @@
+01 ANGLE · 看到 GLES 调用会排除 Vulkan 吗？
+GLES 入口可能经 ANGLE 落到 Vulkan，须核实实际选择。
+flow GLES 应用|EGL 选择|ANGLE 实现|后端翻译|Vulkan 调用|提交|设备
+需要同时证明本进程选用 ANGLE 和它使用的实际后端。系统有 ANGLE 包或加载 Vulkan 库均不足以单独作证。
+GLES 描述上层接口，ANGLE 可以把状态变化与绘制操作翻译到所选后端。
+翻译层可以推迟或合并状态处理，调用次数与设备提交次数没有直接对应关系。
+看到 GLES 调用会排除 Vulkan 吗？|上层可调用 GLES，下层仍以 Vulkan 实现。一次 GL 调用也未必对应一次 Vulkan 提交。
+查看目标进程 EGL 实现选择和实际驱动调用栈，比较原生 GLES 与经 ANGLE 的两组记录。|上层可调用 GLES，下层仍以 Vulkan 实现。一次 GL 调用也未必对应一次 Vulkan 提交。
+GraphicsEnvironment.java:72,73,74,122,435=ANGLE · angle
+0613
+
+02 Vulkan WSI 与外部内存 · 两帧在途需要哪些不同的复用条件？
+应用交换链、显式外部内存和 HWUI 窗口路径要分别分析。
+net 应用 WSI|AcquireNextImageKHR 与提交|QueuePresentKHR;显式互操作|导入 AHardwareBuffer|单独处理外部同步;HWUI|自管 VulkanSurface|原生窗口入队
+两帧在途时将帧槽资源与 imageIndex 分开管理。提交 fence 不能证明呈现已消费等待信号量，重建交换链时核对旧资源的所有使用者。
+标准路径中获取图像返回 imageIndex 和相应同步条件。
+队列提交等待图像可用并发出渲染完成信号，呈现再等待它。CPU 帧槽用提交 fence 保护命令资源。外部缓冲导入则必须另查内存类型、布局、队列所有权和同步契约。 例如两个帧槽和三个交换链图像可以独立轮转。呈现完成依赖的生命周期不能只用提交 fence 判断。
+两帧在途需要哪些不同的复用条件？|帧槽 0 再用时先确认上次提交已结束。呈现等待信号量可按图像管理，重新获取并满足获取同步后再复用。处理 OUT_OF_DATE 时先安排安全重建。
+假设三个交换链图像按 2、0、1 返回，帧槽按 0、1、0 轮转。列出每次命令资源和呈现等待的信号对象。|帧槽 0 再用时先确认上次提交已结束。呈现等待信号量可按图像管理，重新获取并满足获取同步后再复用。处理 OUT_OF_DATE 时先安排安全重建。
+swapchain.cpp@libvulkan:2220,2618=swapchain.cpp · 实现位置;VulkanSurface.cpp@hwui:409,520=VulkanSurface.cpp · 实现位置;AHardwareBuffer:163,167,471=AHardwareBuffer_acquire
+0619
+
+03 ADPF 与 game mode · 调用性能提示后帧时间没变，如何解释？
+性能提示是输入，设备如何响应与帧结果需要另测。
+compare 不同控制面;ADPF|报告工作量与目标|观察调度响应;游戏模式|用户或系统策略|检查干预设置;实际效果|帧时间与功耗|对照复测
+提示调用成功不保证提频。保持模式和温度一致，再比较关键线程运行、等待和呈现尾延迟。
+ADPF 的提示会话把线程和工作目标联系起来，游戏模式是另一套面向场景的策略入口。
+若提示改善了 CPU 调度而图像仍在等待 GPU，帧率可能没有变化。
+调用性能提示后帧时间没变，如何解释？|提示可能已影响 CPU，但关键路径在 GPU 或队列。未看到响应也可能是能力、策略或采集不足。
+对齐提示、调度响应、CPU 工作、GPU 完成与呈现。另查当前游戏模式及温度。|提示可能已影响 CPU，但关键路径在 GPU 或队列。未看到响应也可能是能力、策略或采集不足。
+PerformanceHintManager.java:78,231,234,325=reportActualWorkDuration · createHintSession;GameManager.java:122,139,158=getGameMode
+1209
+
+04 Graphite / Dawn 在 App 侧 · Graphite、Dawn、Vulkan 是同一层的选择吗？
+同一设备的不同进程可以使用不同图形后端。
+tree 后端证据矩阵;应用自建|查实例与设备创建|确认自身栈;HWUI|查管线和直接上下文|区分 Ganesh;SF|查渲染引擎工厂|独立核实 Graphite
+Dawn 是可选后端，不能由 Graphite 存在反推已走 Dawn。分别保留三方 PID 和初始化证据。
+记录库、执行后端和设备 API 可以分别选择。
+分别检查自建应用、UI 框架和合成服务，不能把一次设备级的能力枚举当作每个进程的选型结果。
+Graphite、Dawn、Vulkan 是同一层的选择吗？|它们描述不同层次的实现。只找到 Vk 调用时不能唯一恢复上层库。
+分别画出 Graphite 的记录层和可选设备后端，再与 Ganesh 的直接上下文对照。|它们描述不同层次的实现。只找到 Vk 调用时不能唯一恢复上层库。
+RenderEngine.cpp@libs/renderengine:49,58,64=Graphite;RenderThread.cpp@hwui/renderthread:237,250=RenderThread.cpp · 实现位置
+0609
+
+05 Vulkan 扩展与运行时验收 · 声称支持某扩展需要哪些证据？
+可枚举、已启用、确实调用与成功呈现是四级证据。
+compare 设备验收;枚举扩展|设备报告能力|可能支持;创建时启用|核对参数与返回|允许调用;实际帧|观察入口与结果|确认使用
+还要核对功能位、队列族和目标表面支持。驱动内部调度与硬件计数需设备侧材料。
+实例和设备扩展的范围不同。
+即便某个名字存在，也要看具体设备、启用列表与表面条件。遇到仅部分设备失败，保留驱动版本和创建参数做交叉比较。
+声称支持某扩展需要哪些证据？|能枚举未必已经启用，能调用也未必按请求实现全部行为。检查相关功能位和版本条件。
+为目标设备保存枚举结果、创建参数、调用返回和同一帧的结果，标明缺失项。|能枚举未必已经启用，能调用也未必按请求实现全部行为。检查相关功能位和版本条件。
+swapchain.cpp@libvulkan:1665,1674,1694,2404,2405,2618=CreateSwapchainKHR · QueuePresentKHR
+1007

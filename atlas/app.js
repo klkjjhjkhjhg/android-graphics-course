@@ -24,7 +24,7 @@ const landscape=`<div class="map" hidden>
 <span>↕ Composer HAL</span>
 <a href="#lesson/15/2">硬件合成与显示设备</a>
 </div>`
-const link=id=>`<a class="chapter" href="${chapter(id)}"><small>${id.toUpperCase()}</small><span>${label(id).replaceAll('`','')}</span><b>↗</b></a>`
+const link=id=>`<a class="chapter" href="${chapter(id)}"><small>${id.toUpperCase()}</small><span>${label(id).replaceAll('`','')}</span><b>${read('complete.'+id)==='1'?'✓':'↗'}</b></a>`
 function diagram([title,type,people,edges]){
  const heads=people.split(','),rows=edges.split(';')
  if(title===lessons[0][0] || title===lessons[3][0]){
@@ -60,20 +60,22 @@ function render(){
  const [last,route]=(read('last')||'0/0').split('/').map(Number)
  const i=page==='lesson'&&lessons[n]?+n:last,r=page==='lesson'&&paths[t]?+t:route
  const [name,list]=paths[r],k=list.indexOf(i),L=lessons[i],deep=read('chapter')
+ const completed=modules.flatMap(m=>Object.keys(m[2])).filter(id=>read('complete.'+id)==='1').length
+ const resources=`<p>深读已完成 ${completed} / 173 章　<a href="${base}labs/index.html">Perfetto 实验室 ↗</a>　<a href="${base}courses/catalog.html#glossary">术语表 ↗</a></p>`
  const count=list.filter(finished).length
  const next=list[k+1]??list.find(j=>j!==i&&!finished(j))
  const destination=next==null?'#paths':url(next,r)
  if(page==='lesson')save('last',i+'/'+r)
  app.innerHTML=`<header><nav><a class="brand" href="#"><i></i> Android 图形架构</a>
  <a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header>
- <main>${page==='library'?`<section class="wide"><small>REFERENCE / 173</small><h1>深度章节</h1>
+ <main>${page==='library'?`<section class="wide"><small>REFERENCE / 173</small><h1>深度章节</h1>${resources}
  <input type="search" placeholder="搜索章节，如 Binder、模糊、M16" aria-label="搜索章节"><div id="results"></div></section>`:
- page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>选择学习路径</h1><p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
+ page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>选择学习路径</h1>${resources}<p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
  ${paths.map(([title,ids],j)=>`<article><small>0${j+1} / 已学 ${ids.filter(finished).length} · 共 ${ids.length} 节</small><h2>${title}</h2><p>${ids.map(id=>id>=6?moduleName(id-6):['通信','Binder','触摸','缓冲','帧时间','归因'][id]).join(' → ')}</p><a class="action" href="${url(ids.find(id=>!finished(id))??ids[0],j)}">进入路径 →</a></article>`).join('')}</section>`:
  `<aside><a href="#paths">切换路径 ⇄</a><h2>${k<0?'模块导读':name}</h2>
  ${k<0?'<a href="#library">查看全部模块 →</a>':`<progress max="${list.length}" value="${count}"></progress><small>已学 ${count} / ${list.length} 节</small>
  ${list.map((id,j)=>`<a class="step ${i===id?'active':''}" href="${url(id,r)}"><b>${finished(id)?'✓':num(j+1)}</b>${lessons[id][0]}</a>`).join('')}`}
- <p>进度保存在当前浏览器</p>
+ <p>深读 ${completed} / 173 章 · 本机保存</p><a href="${base}labs/index.html">Perfetto 实验室 ↗</a>
  ${label(deep||'')?`<a class="resume" href="${chapter(deep)}">续读 · ${deep.toUpperCase()} ↗<br>${label(deep)}</a>`:''}</aside>
  <section><small>${!page&&read('last')?'继续学习 / ':''}${i<6?'全景 '+num(i+1):'M'+num(i-5)+' · '+moduleName(i-6)}　/　约 3 分钟</small>
  <h1>${L[0]}</h1>
@@ -85,8 +87,23 @@ function render(){
  <a class="action" id="go" href="${k<0?'#library':destination}">${finished(i)?'':'学完并'}${k<0?'返回目录':next==null?'选择专题':'继续'} →</a></div>
  <h2>深入阅读 <small>选读 · 源码与实验</small></h2>
  ${L[7].split(' ').map(s=>link('m'+s.slice(0,2)+'-c'+s.slice(2))).join('')}
+ ${i>=6?`<a class="guide" href="${chapter(Object.keys(modules[i-6][2])[0])}">从本模块推荐起点开始 →</a>`:''}
  </section>`}</main>
- <footer><a href="${base}legacy.html">旧版交互总览</a><a href="${base}courses/catalog.html">原始总纲</a><a href="https://source.android.com/docs/core/architecture/ipc/binder-overview">Binder 原理 ↗</a><a href="https://source.android.com/docs/core/graphics">图形架构 ↗</a><a href="https://perfetto.dev/docs/data-sources/frametimeline">FrameTimeline ↗</a></footer>`
+ <footer><a href="${base}legacy.html">旧版交互总览</a><a href="${base}courses/catalog.html">术语表</a><a href="https://source.android.com/docs/core/architecture/ipc/binder-overview">Binder 原理 ↗</a><a href="https://source.android.com/docs/core/graphics">图形架构 ↗</a><a href="https://perfetto.dev/docs/data-sources/frametimeline">FrameTimeline ↗</a></footer>`
+ if(page==='paths'){
+ const stages=[
+ ['读懂通信与线程边界','0112 0105 0207 0210'],
+ ['跟一次下拉到绘制交接','1101 1302 1306 1201 0302 0402'],
+ ['拆解绘制成本','0502 0509 0608 0615 0801'],
+ ['跟踪 Vulkan 提交与同步','0805 0807 0619 1602 0620'],
+ ['解释合成与实际刷新','0910 0903 1003 0710 1206 1702'],
+ ['独立诊断与跨团队交接','1501 1403 1408 1405 1407 1409 1505 1507 1508']]
+ app.querySelector('.wide').insertAdjacentHTML('beforeend','<h2>跨模块精读 · 35 章</h2><p>全景学完后，每次选一个问题。勾选章节后回到这里，继续下一章。</p>'+stages.map(([name,keys],j)=>{
+ const ids=keys.split(' ').map(s=>'m'+s.slice(0,2)+'-c'+s.slice(2))
+ const pending=ids.filter(id=>read('complete.'+id)!=='1')
+ return `<article><small>阶段 0${j+1} · 已学 ${ids.length-pending.length} / ${ids.length}</small><h2>${name}</h2><details><summary>查看章节</summary>${ids.map(link).join('')}</details><a class="action" href="${chapter(pending[0]||ids[0])}">${pending.length?'继续学习':'复习'} →</a></article>`
+ }).join(''))
+ }
  if(page==='library'){
  const input=app.querySelector('input')
  function filter(){
