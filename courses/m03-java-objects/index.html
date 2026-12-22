@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/8/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/8/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 03　·　12 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/8/1">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m03-c01" aria-labelledby="title-0301">
-<div class="eyebrow"><span>M03-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C01　/　图解与练习</span></div>
 <h2 id="title-0301" tabindex="-1">View 树的第一次挂载与后续更新有何不同？</h2>
 <p class="answer">首次挂载要把整棵树接到窗口服务，已有通知行更新通常沿原来的根请求工作。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 03.01　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">通知栏出现一条新内容</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">窗口还未建立</span><span class="edge">setView 与新增窗口</span><span class="target">建立根和窗口关系</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">已有行只换同尺寸图标</span><span class="edge">内容失效</span><span class="target">沿原树安排绘制</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">已有文字改变行高</span><span class="edge">请求布局并更新内容</span><span class="target">可能重新测量和布局</span></div></div><figcaption>以同一个面板窗口为前提。通知条目也可能被列表容器回收重绑，子 View 的加入与整个窗口的首次注册不能画成同一步。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m03-java-objects/index.html#m03-c02"><small>下一章 →</small>invalidate 走硬件加速时，脏矩形传到哪儿？</a></div>
 </section>
 <section class="chapter" id="m03-c02" aria-labelledby="title-0302">
-<div class="eyebrow"><span>M03-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C02　/　图解与练习</span></div>
 <h2 id="title-0302" tabindex="-1">invalidate 走硬件加速时，脏矩形传到哪儿？</h2>
 <p class="answer">硬件加速的 ViewGroup 会转入后代失效通知并返回，软件路径才继续向上传矩形。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 03.02　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">ViewGroup.invalidateChild 检查挂载信息与硬件加速</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">已挂载且硬件加速</span><span class="edge">onDescendantInvalidated</span><span class="target">通知父级并提前返回</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">已挂载且软件绘制</span><span class="edge">变换、偏移与裁剪</span><span class="target">invalidateChildInParent</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">尚未挂载</span><span class="edge">缺少窗口关联</span><span class="target">不能推断已有窗口刷新</span></div></div><figcaption>假设子 View 在父坐标 (20,10)，局部损伤是 [0,0,8,6]。软件路径在无变换、无滚动且未裁剪时可得到 [20,10,28,16]。这一步不能替代硬件路径的 RT 损伤计算。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m03-c01">← 上一章</a><a class="next" data-next href="../m03-java-objects/index.html#m03-c03"><small>下一章 →</small>再次 requestLayout 会预约第二次遍历吗？</a></div>
 </section>
 <section class="chapter" id="m03-c03" aria-labelledby="title-0303">
-<div class="eyebrow"><span>M03-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C03　/　图解与练习</span></div>
 <h2 id="title-0303" tabindex="-1">再次 requestLayout 会预约第二次遍历吗？</h2>
 <p class="answer">同一根已有遍历预约时会合并请求，真正布局期间的新请求另有处理。</p>
 <figure class="diagram seq" aria-label="交互时序"><div class="figtop"><b>图 03.03　交互时序</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="lanes" style="--n:4"><div class="heads"><b>子 View</b><b>ViewRootImpl</b><b>消息队列</b><b>帧调度</b></div><div class="step " data-step="1" style="--a:0;--b:1"><span class="ordinal">01</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">子 View <span>→</span> ViewRootImpl</b><span class="signal right">沿父级传播 requestLayout</span></div><div class="step " data-step="2" style="--a:1;--b:1"><span class="ordinal">02</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">ViewRootImpl <span>↻</span></b><span class="signal local">设 mLayoutRequested</span></div><div class="step " data-step="3" style="--a:1;--b:2"><span class="ordinal">03</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">ViewRootImpl <span>→</span> 消息队列</b><span class="signal right">首次预约加入屏障</span></div><div class="step " data-step="4" style="--a:1;--b:3"><span class="ordinal">04</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">ViewRootImpl <span>→</span> 帧调度</b><span class="signal right">注册 traversal 回调</span></div><div class="step " data-step="5" style="--a:0;--b:1"><span class="ordinal">05</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">子 View <span>→</span> ViewRootImpl</b><span class="signal right">又一次变更到达</span></div><div class="step " data-step="6" style="--a:1;--b:1"><span class="ordinal">06</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">ViewRootImpl <span>↻</span></b><span class="signal local">已有预约，避免重复注册</span></div><div class="step " data-step="7" style="--a:1;--b:3"><span class="ordinal">07</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">帧调度 <span>→</span> ViewRootImpl</b><span class="signal left">执行 doTraversal</span></div><div class="step " data-step="8" style="--a:1;--b:2"><span class="ordinal">08</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">ViewRootImpl <span>→</span> 消息队列</b><span class="signal right">移除屏障</span></div><div class="step " data-step="9" style="--a:1;--b:1"><span class="ordinal">09</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">ViewRootImpl <span>↻</span></b><span class="signal local">进入 performTraversals</span></div></div></div><figcaption>图中第二次变化发生在 doTraversal 之前，且假定通知传到了根。父容器已有布局请求时，它还可能更早被合并。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m03-c02">← 上一章</a><a class="next" data-next href="../m03-java-objects/index.html#m03-c04"><small>下一章 →</small>为什么一个子项可能被测量两次？</a></div>
 </section>
 <section class="chapter" id="m03-c04" aria-labelledby="title-0304">
-<div class="eyebrow"><span>M03-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C04　/　图解与练习</span></div>
 <h2 id="title-0304" tabindex="-1">为什么一个子项可能被测量两次？</h2>
 <p class="answer">父容器有时要先估计自身尺寸，再用最终约束重新测量依赖父尺寸的子项。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 03.04　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">父宽最多 360</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">首轮约束</span><b class="target">两项请求填满父宽</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">内容决策</span><b class="target">父宽定为 300</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">扣除左右各 12</span><b class="target">子宽精确为 276</b></div><div class="step " data-step="4" ><span class="ordinal">04</span><span class="edge">再测候选项</span><b class="target">检查能否复用结果</b></div></div><figcaption>示例用像素，假设有两个符合条件的 MATCH_PARENT 子项且无外边距。初次宽度上限为 336。第二轮得到 EXACTLY 276，两轮规格不同。</figcaption></figure>
@@ -80,7 +82,7 @@
 <div class="turn"><a href="#m03-c03">← 上一章</a><a class="next" data-next href="../m03-java-objects/index.html#m03-c05"><small>下一章 →</small>改 bounds 和改 translationX 差在哪？</a></div>
 </section>
 <section class="chapter" id="m03-c05" aria-labelledby="title-0305">
-<div class="eyebrow"><span>M03-C05　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C05　/　图解与练习</span></div>
 <h2 id="title-0305" tabindex="-1">改 bounds 和改 translationX 差在哪？</h2>
 <p class="answer">layout 改变父容器分配的边界，translationX 在已有边界上叠加绘制变换。</p>
 <figure class="diagram layers" aria-label="图层剖面"><div class="figtop"><b>图 03.05　图层剖面</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">同一条 100 px 扫描线 · 三种情况独立比较</div><div class="step " data-step="1" ><span class="ordinal">01</span><b>初始布局</b><div class="plane"><i style="left:10%;width:40%"></i></div><span>left=10，right=50</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>平移 25</b><div class="plane"><i style="left:35%;width:40%"></i></div><span>left=10，translationX=25</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><b>重新布局</b><div class="plane"><i style="left:35%;width:40%"></i></div><span>left=35，translationX=0</span></div></div><figcaption>后两行在屏幕上的横向覆盖相同，参与父级布局计算的边界却不同。示例忽略滚动、缩放、裁剪和父变换。</figcaption></figure>
@@ -95,7 +97,7 @@
 <div class="turn"><a href="#m03-c04">← 上一章</a><a class="next" data-next href="../m03-java-objects/index.html#m03-c06"><small>下一章 →</small>父容器跳过 onDraw，子 View 为什么还可见？</a></div>
 </section>
 <section class="chapter" id="m03-c06" aria-labelledby="title-0306">
-<div class="eyebrow"><span>M03-C06　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C06　/　图解与练习</span></div>
 <h2 id="title-0306" tabindex="-1">父容器跳过 onDraw，子 View 为什么还可见？</h2>
 <p class="answer">容器的自身内容和派发孩子绘制由不同入口负责。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 03.06　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">容器需要重新录制时如何处理子项？</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">普通绘制</span><span class="edge">draw 调用 onDraw</span><span class="target">再经 dispatchDraw 画子项</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">满足跳过自身绘制条件</span><span class="edge">直接进入 dispatchDraw</span><span class="target">仍会处理子项</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">已有记录可复用</span><span class="edge">可能只更新子列表</span><span class="target">无需重跑自身 onDraw</span></div></div><figcaption>图选硬件加速下三种常见情况。最后一行是在决定是否重录时就分出去，先于前两行的绘制逻辑。</figcaption></figure>
@@ -110,7 +112,7 @@
 <div class="turn"><a href="#m03-c05">← 上一章</a><a class="next" data-next href="../m03-java-objects/index.html#m03-c07"><small>下一章 →</small>硬件加速窗口里为什么还会出现软件 Canvas？</a></div>
 </section>
 <section class="chapter" id="m03-c07" aria-labelledby="title-0307">
-<div class="eyebrow"><span>M03-C07　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C07　/　图解与练习</span></div>
 <h2 id="title-0307" tabindex="-1">硬件加速窗口里为什么还会出现软件 Canvas？</h2>
 <p class="answer">窗口能力、当前绘制目标和 View 层类型是三个独立的观察点。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 03.07　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">同一个 View 的三次绘制</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">正常窗口录制</span><span class="edge">RecordingCanvas</span><span class="target">记录到 RenderNode</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">另画到可写 Bitmap</span><span class="edge">软件 Canvas</span><span class="target">CPU 改写像素</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">窗口内软件层</span><span class="edge">先构造绘制缓存</span><span class="target">再把位图记入硬件列表</span></div></div><figcaption>第二行不改变原窗口属性。第三行表示一条可能的缓存路径，缓存建立与最终回放可能发生在不同阶段。</figcaption></figure>
@@ -125,7 +127,7 @@
 <div class="turn"><a href="#m03-c06">← 上一章</a><a class="next" data-next href="../m03-java-objects/index.html#m03-c08"><small>下一章 →</small>alpha 从 Java 属性到 RT 经历哪些状态？</a></div>
 </section>
 <section class="chapter" id="m03-c08" aria-labelledby="title-0308">
-<div class="eyebrow"><span>M03-C08　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C08　/　图解与练习</span></div>
 <h2 id="title-0308" tabindex="-1">alpha 从 Java 属性到 RT 经历哪些状态？</h2>
 <p class="answer">修改会先进入暂存属性并标记变化，在全量同步时进入渲染侧属性。</p>
 <figure class="diagram state" aria-label="状态迁移"><div class="figtop"><b>图 03.08　状态迁移</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">当前值 1.0</span><span class="edge">UI 设置为 0.6</span><span class="target">暂存 0.6，当前仍为 1.0</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">暂存 0.6</span><span class="edge">同步前再改为 0.4</span><span class="target">暂存 0.4，脏位保留</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">全量树准备</span><span class="edge">消费属性脏位</span><span class="target">当前更新到 0.4</span></div><div class="step " data-step="4" ><span class="ordinal">04</span><span class="origin">同步结束</span><span class="edge">复用已有绘制指令</span><span class="target">按新透明度处理内容</span></div></div><figcaption>图选直接操作 RenderNode、两次写入之间没有同步且没有独立动画的例子。中间的 0.6 不一定产生任何显示帧。</figcaption></figure>
@@ -140,7 +142,7 @@
 <div class="turn"><a href="#m03-c07">← 上一章</a><a class="next" data-next href="../m03-java-objects/index.html#m03-c09"><small>下一章 →</small>一条 drawRect 怎样成为 DisplayList 指令？</a></div>
 </section>
 <section class="chapter" id="m03-c09" aria-labelledby="title-0309">
-<div class="eyebrow"><span>M03-C09　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C09　/　图解与练习</span></div>
 <h2 id="title-0309" tabindex="-1">一条 drawRect 怎样成为 DisplayList 指令？</h2>
 <p class="answer">硬件录制时矩形先进入 HWUI 显示列表，回放时才送往实际目标画布。</p>
 <figure class="diagram seq" aria-label="交互时序"><div class="figtop"><b>图 03.09　交互时序</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="lanes" style="--n:4"><div class="heads"><b>Java 录制</b><b>HWUI JNI</b><b>HWUI 记录器</b><b>目标画布</b></div><div class="step " data-step="1" style="--a:0;--b:1"><span class="ordinal">01</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">Java 录制 <span>→</span> HWUI JNI</b><span class="signal right">nDrawRect 传浮点边界和 Paint</span></div><div class="step " data-step="2" style="--a:1;--b:2"><span class="ordinal">02</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">HWUI JNI <span>→</span> HWUI 记录器</b><span class="signal right">分派到当前记录画布</span></div><div class="step " data-step="3" style="--a:2;--b:2"><span class="ordinal">03</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">HWUI 记录器 <span>↻</span></b><span class="signal local">结束录制，写入暂存列表</span></div><div class="step " data-step="4" style="--a:2;--b:2"><span class="ordinal">04</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">HWUI 记录器 <span>↻</span></b><span class="signal local">树同步后当前列表生效</span></div><div class="step " data-step="5" style="--a:2;--b:3"><span class="ordinal">05</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">HWUI 记录器 <span>→</span> 目标画布</b><span class="signal right">回放 draw 指令</span></div></div></div><figcaption>第二列到第三列的关键是当前 canvas 指向记录器。最后一个箭头跨过了结束录制和 RT 树同步，图中省略了调用栈的中间包装。</figcaption></figure>
@@ -155,7 +157,7 @@
 <div class="turn"><a href="#m03-c08">← 上一章</a><a class="next" data-next href="../m03-java-objects/index.html#m03-c10"><small>下一章 →</small>记录过期、节点销毁和 GPU 释放是同一时刻吗？</a></div>
 </section>
 <section class="chapter" id="m03-c10" aria-labelledby="title-0310">
-<div class="eyebrow"><span>M03-C10　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C10　/　图解与练习</span></div>
 <h2 id="title-0310" tabindex="-1">记录过期、节点销毁和 GPU 释放是同一时刻吗？</h2>
 <p class="answer">显示列表、RenderNode 与 GPU 资源的持有者不同，失效和回收可以相隔多帧。</p>
 <figure class="diagram state" aria-label="状态迁移"><div class="figtop"><b>图 03.10　状态迁移</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">内容变化</span><span class="edge">设置失效提示</span><span class="target">可能需要重录</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">结束新录制</span><span class="edge">更新暂存列表</span><span class="target">等待树同步</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">同步列表</span><span class="edge">处理旧引用</span><span class="target">新列表用于回放</span></div><div class="step " data-step="4" ><span class="ordinal">04</span><span class="origin">显式丢弃列表</span><span class="edge">清空绘制内容</span><span class="target">节点仍能再次录制</span></div></div><figcaption>每一行描述对应操作的效果。丢弃是独立选择，不能把最后一行当成每帧必经的收尾。</figcaption></figure>
@@ -170,7 +172,7 @@
 <div class="turn"><a href="#m03-c09">← 上一章</a><a class="next" data-next href="../m03-java-objects/index.html#m03-c11"><small>下一章 →</small>Java 交付给 native 的是指针、像素还是时间信息？</a></div>
 </section>
 <section class="chapter" id="m03-c11" aria-labelledby="title-0311">
-<div class="eyebrow"><span>M03-C11　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C11　/　图解与练习</span></div>
 <h2 id="title-0311" tabindex="-1">Java 交付给 native 的是指针、像素还是时间信息？</h2>
 <p class="answer">根节点保留绘制记录，帧调用传入代理句柄和时间数据，再取回同步标志。</p>
 <figure class="diagram net" aria-label="数据与控制"><div class="figtop"><b>图 03.11　数据与控制</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">View 树</span><span class="edge">更新并引用子列表</span><span class="target">根 RenderNode</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">HardwareRenderer</span><span class="edge">mNativeProxy</span><span class="target">本进程 RenderProxy</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">FrameInfo 数组</span><span class="edge">JNI 复制时间字段</span><span class="target">DrawFrameTask</span></div><div class="step " data-step="4" ><span class="ordinal">04</span><span class="origin">同步结果位</span><span class="edge">需要重绘或重取目标</span><span class="target">ViewRootImpl 后续动作</span></div></div><figcaption>三种载荷不要混写。根节点保存结构关系，代理句柄选择上下文，时间字段描述这次调度。图中没有通过 JNI 复制一张完整窗口位图。</figcaption></figure>
@@ -185,7 +187,7 @@
 <div class="turn"><a href="#m03-c10">← 上一章</a><a class="next" data-next href="../m03-java-objects/index.html#m03-c12"><small>下一章 →</small>Force Dark、拉伸和 SurfaceView 打孔在哪层起效？</a></div>
 </section>
 <section class="chapter" id="m03-c12" aria-labelledby="title-0312">
-<div class="eyebrow"><span>M03-C12　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M03-C12　/　图解与练习</span></div>
 <h2 id="title-0312" tabindex="-1">Force Dark、拉伸和 SurfaceView 打孔在哪层起效？</h2>
 <p class="answer">颜色调整、几何效果和透出下层内容沿不同机制生效。</p>
 <figure class="diagram layers" aria-label="图层剖面"><div class="figtop"><b>图 03.12　图层剖面</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">窗口在上，SurfaceView 的独立内容在下 · 取一条扫描线</div><div class="step " data-step="1" ><span class="ordinal">01</span><b>上层遮挡物</b><div class="plane"><i style="left:45%;width:20%"></i></div><span>悬浮通知覆盖中间区域</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>父窗口开孔范围</b><div class="plane"><i style="left:20%;width:60%"></i></div><span>本行彩色区代表透出区域</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><b>下层内容</b><div class="plane"><i style="left:20%;width:60%"></i></div><span>扣除遮挡后剩两段可见</span></div></div><figcaption>假设父窗口在 [20,80) 完全透明，上层 [45,65) 完全不透明。下方能看到 [20,45) 和 [65,80)。这里只算覆盖关系，不能由此推断硬件合成类型。</figcaption></figure>

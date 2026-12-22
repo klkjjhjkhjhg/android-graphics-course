@@ -51,11 +51,12 @@ function studio(page,n,t){
  const current=read('practice')||'0/15'
  const [last,len]=current.split('/').map(Number)
  const j=cases[last]?last:0
- const id=resumeStudy(read)
- const chapterId=read('chapter')
- app.innerHTML=`<header><nav><a class="brand" href="#"><i></i>Android 图形架构</a><a href="#map">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header><main class="studio"></main><footer><a href="#lesson/${read('last')||'0/0'}">继续图解导读</a><a href="${base}labs/index.html">Perfetto 实验室</a><a href="${base}courses/catalog.html#glossary">术语表</a>进度保存在本浏览器</footer>`
+ const id=resumeStudy()
+ const chapterId=journal.pointer('chapter')
+ app.innerHTML=`<header><nav><a class="brand" href="#"><i></i>Android 图形架构</a><a href="#records">我的记录</a><a href="#map">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header><main class="studio"></main><footer><a href="#lesson/${read('last')||'0/0'}">继续图解导读</a><a href="${base}labs/index.html">Perfetto 实验室</a><a href="${base}courses/catalog.html#glossary">术语表</a>记录保存在本机，可手动同步</footer>`
  const root=app.querySelector('main')
- if(page==='theory')theoryReader(root,units[+n-1]?+n:1,+t===30?30:15)
+ if(page==='records')journal.center(root)
+ else if(page==='theory')theoryReader(root,units[+n-1]?+n:1,+t===30?30:15)
  else if(page==='session')practice(root,cases[+n]?+n:j,+t===30?30:15)
  else if(page==='map')atlasMap(root,+n||1,+t||0)
  else {
@@ -67,7 +68,7 @@ function studio(page,n,t){
  }
  root.innerHTML=`${theoryHome()}
  <h2>学后复核 · 三个现场</h2>${cases.map((c,i)=>`<div class="case"><div><small>0${i+1}　${c.name}</small><h3>${c.title}</h3></div><div class="actions">${start(i,15)}${start(i,30)}</div></div>`).join('')}
- <div class="actions"><a href="${studyURL(id,base)}">${read('study')?'继续':'开始'}精读 · ${id.toUpperCase()} →</a>${label(chapterId||'')?`<a href="${chapter(chapterId)}">模块续读 · ${chapterId.toUpperCase()}</a>`:''}<a href="#paths">全部路径</a></div>`
+ <div class="actions"><a href="${studyURL(id,base)}">${journal.pointer('study')?'继续':'开始'}精读 · ${id.toUpperCase()} →</a>${label(chapterId||'')?`<a href="${chapter(chapterId)}">模块续读 · ${chapterId.toUpperCase()}</a>`:''}<a href="#paths">全部路径</a></div>`
  }
  document.title=root.querySelector('h1').textContent+' · Android 图形架构'
 }
@@ -78,7 +79,7 @@ function atlasMap(root,m,lens){
  const labels=['职责','通信','数据','同步']
  const focus=labels[lens]?lens:0
  const [folder,title,entries]=modules[cur-1]
- root.innerHTML=`<small>FRAME ATLAS　/　07 个交接点</small><h1>一次下拉的图形链路</h1>${returnTheory()}　${read('practice')?'<a href="#session/'+read('practice').replace(/[^0-9/]/g,'')+'">← 返回上次会诊</a>　':''}${read('study')?'<a href="'+studyURL(resumeStudy(read),base)+'">继续精读 →</a>':''}
+ root.innerHTML=`<small>FRAME ATLAS　/　07 个交接点</small><h1>一次下拉的图形链路</h1>${returnTheory()}　${read('practice')?'<a href="#session/'+read('practice').replace(/[^0-9/]/g,'')+'">← 返回上次会诊</a>　':''}${journal.pointer('study')?'<a href="'+studyURL(resumeStudy(),base)+'">继续精读 →</a>':''}
  <div class="actions">${labels.map((v,i)=>`<a aria-current="${focus===i}" href="#map/${cur}/${i}">${v}</a>`).join('')}</div>
  <p>沿需要重绘的 View 路径阅读。箭头表示职责交接，GPU 写入可与缓冲交付重叠。点选一行查看关联模块。</p>
  <div class="atlas-grid"><div class="chain">${handoffs.map((row,i)=>`<a href="#map/${row[5][0]}/${focus}" aria-current="${idx===i}"><b>0${i+1}　${row[0]}</b><span>${row[focus+1]}</span></a>`).join('')}</div>
@@ -91,9 +92,10 @@ function atlasMap(root,m,lens){
 function practice(root,j,len){
  const c=cases[j],s=stateOf(j,len),total=len===15?3:5
  const persist=()=>{save('practice',j+'/'+len);save(stateKey(j,len),JSON.stringify(s))}
+ let browsing=true
  const paint=()=>{
  clearInterval(clockHandle)
- persist()
+ if(!browsing)persist()
  const [q,opts,correct,feedback]=c.rows[s.i],answered=s.a[s.i]!=null
  root.innerHTML=`<small>${c.name}　/　${len} 分钟　·　第 ${s.i+1} / ${total} 步　·　建议 ${[3,7,5,8,7][s.i]} 分钟</small><h1>${c.title}</h1>
  <div class="actions"><a href="#map/${c.m}">定位到架构地图</a> <a href="${practiceHref(j,len===15?30:15)}">切换到独立的 ${len===15?30:15} 分钟任务</a></div>
@@ -116,9 +118,10 @@ function practice(root,j,len){
  if(extend)extend.onclick=()=>{save(stateKey(j,30),JSON.stringify({...s,i:3,done:false}));location.hash=practiceHref(j,30)}
  bind('again',()=>{s.k=-1;s.i=0;s.done=false;s.a={}})
  }
- paint()
+ paint();browsing=false
 }
 function animate(box,c,s,persist){
+ let browsing=true
  const ticks=c.sample?['212540','212562']:c.rounds?['第 1 轮','第 2 轮','第 3 轮','第 4 轮']:['0','4','8','12','16 ms']
  const end=c.sample?2:c.rounds?4:16
  const last=c.events.length-1
@@ -129,7 +132,7 @@ function animate(box,c,s,persist){
  const play=box.querySelector('#play')
  const stop=()=>{clearInterval(clockHandle);play.textContent=s.k===last?'重播':'播放'}
  const show=k=>{
- s.k=k;persist()
+ s.k=k;if(!browsing)persist()
  box.querySelectorAll('[data-index]').forEach(btn=>{
  const i=Number(btn.dataset.index),e=c.events[i]
  btn.className=i>k?'future':i===k?'now':'past'
@@ -150,4 +153,5 @@ function animate(box,c,s,persist){
  box.querySelector('#all').onclick=()=>{stop();show(last)}
  box.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>{show(+b.dataset.index);stop()})
  show(s.k)
+ browsing=false
 }

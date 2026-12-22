@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/14/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/14/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 09　·　11 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/14/2">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m09-c01" aria-labelledby="title-0901">
-<div class="eyebrow"><span>M09-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M09-C01　/　图解与练习</span></div>
 <h2 id="title-0901" tabindex="-1">SF 架构与进程/线程模型 · 接收线程忙，是否意味着 SF 主线程正在合成？</h2>
 <p class="answer">SF 跨接事务接收、状态提交与显示输出。</p>
 <figure class="diagram tree" aria-label="结构与职责"><div class="figtop"><b>图 09.01　结构与职责</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">SF 执行角色</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">Binder 线程</span><span class="edge">接收状态</span><span class="target">排入事务队列</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">主线程</span><span class="edge">提交与合成</span><span class="target">组织输出</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">渲染执行端</span><span class="edge">按需绘制</span><span class="target">交付目标</span></div></div><figcaption>线程池启动和主循环各有入口。先核实线程归属，别把应用 CanvasContext 当成 SF 合成调用。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m09-surfaceflinger/index.html#m09-c10"><small>下一章 →</small>SF 与应用的交互 · 提交顺序能推出跨队列生效顺序吗？</a></div>
 </section>
 <section class="chapter" id="m09-c10" aria-labelledby="title-0910">
-<div class="eyebrow"><span>M09-C10　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M09-C10　/　图解与练习</span></div>
 <h2 id="title-0910" tabindex="-1">SF 与应用的交互 · 提交顺序能推出跨队列生效顺序吗？</h2>
 <p class="answer">Binder 入口排队后，事务还需通过就绪检查。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 09.10　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">setTransactionState</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">queueTransaction</span><b class="target">待收集项</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">按 applyToken</span><b class="target">候选队列</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">检查条件</span><b class="target">应用事务</b></div></div><figcaption>入口接纳不等同于立即可应用。跨队列屏障、时间要求和缓冲就绪条件都可能让事务延至后续周期。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m09-c01">← 上一章</a><a class="next" data-next href="../m09-surfaceflinger/index.html#m09-c02"><small>下一章 →</small>从 Layer 快照到逐屏可见区 · 一个 Layer 在两个显示器上的可见面积一样吗？</a></div>
 </section>
 <section class="chapter" id="m09-c02" aria-labelledby="title-0902">
-<div class="eyebrow"><span>M09-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M09-C02　/　图解与练习</span></div>
 <h2 id="title-0902" tabindex="-1">从 Layer 快照到逐屏可见区 · 一个 Layer 在两个显示器上的可见面积一样吗？</h2>
 <p class="answer">请求的图层状态需要经过层级与输出空间计算才能得到可见区域。</p>
 <figure class="diagram layers" aria-label="图层剖面"><div class="figtop"><b>图 09.02　图层剖面</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">简化为 100 单位宽的水平切片</div><div class="step " data-step="1" ><span class="ordinal">01</span><b>子层请求</b><div class="plane"><i style="left:10%;width:80%"></i></div><span>局部请求范围</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>父裁剪</b><div class="plane"><i style="left:20%;width:50%"></i></div><span>映射到同一坐标</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><b>无额外遮挡</b><div class="plane"><i style="left:20%;width:50%"></i></div><span>输出可见区域</span></div></div><figcaption>子层请求 [10,90)，父层仅允许 [20,70)，在同坐标且无遮挡时交集为 [20,70)。多显示器还需各自变换。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m09-c10">← 上一章</a><a class="next" data-next href="../m09-surfaceflinger/index.html#m09-c03"><small>下一章 →</small>CompositionEngine 的策略预测与合成 · 异步准备一定能缩短关键路径吗？</a></div>
 </section>
 <section class="chapter" id="m09-c03" aria-labelledby="title-0903">
-<div class="eyebrow"><span>M09-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M09-C03　/　图解与练习</span></div>
 <h2 id="title-0903" tabindex="-1">CompositionEngine 的策略预测与合成 · 异步准备一定能缩短关键路径吗？</h2>
 <p class="answer">每个输出按策略准备合成，必要时生成客户端目标。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 09.03　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">Output 准备路径</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">同步准备</span><span class="edge">prepareFrame</span><span class="target">进入 finishFrame</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">异步预测成功</span><span class="edge">沿用准备结果</span><span class="target">进入 finishFrame</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">异步预测未命中</span><span class="edge">按实际策略补做</span><span class="target">进入 finishFrame</span></div></div><figcaption>异步准备允许策略选择与部分渲染重叠，预测失败需检查结果是否可用。设备能处理全部图层时不必为它们重画客户端目标。</figcaption></figure>
@@ -80,7 +82,7 @@
 <div class="turn"><a href="#m09-c02">← 上一章</a><a class="next" data-next href="../m09-surfaceflinger/index.html#m09-c04"><small>下一章 →</small>CLIENT 与 DEVICE 如何协商 · 只新增一层就变 CLIENT，能说平面用尽吗？</a></div>
 </section>
 <section class="chapter" id="m09-c04" aria-labelledby="title-0904">
-<div class="eyebrow"><span>M09-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M09-C04　/　图解与练习</span></div>
 <h2 id="title-0904" tabindex="-1">CLIENT 与 DEVICE 如何协商 · 只新增一层就变 CLIENT，能说平面用尽吗？</h2>
 <p class="answer">合成类型是本次输入与设备协商的结果。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 09.04　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">合成协商</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">提交候选</span><span class="edge">各层期望类型</span><span class="target">设备验证</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">类型变更</span><span class="edge">接受调整</span><span class="target">准备客户端目标</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">呈现</span><span class="edge">交付混合结果</span><span class="target">取回依赖</span></div></div><figcaption>给视频层叠加透明模糊窗口，比较验证前后 CLIENT 和 DEVICE。层数没变也可能因效果、格式或带宽改变决策。</figcaption></figure>
@@ -95,7 +97,7 @@
 <div class="turn"><a href="#m09-c03">← 上一章</a><a class="next" data-next href="../m09-surfaceflinger/index.html#m09-c05"><small>下一章 →</small>RenderEngine 与客户端目标 · 客户端合成就是应用重画吗？</a></div>
 </section>
 <section class="chapter" id="m09-c05" aria-labelledby="title-0905">
-<div class="eyebrow"><span>M09-C05　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M09-C05　/　图解与练习</span></div>
 <h2 id="title-0905" tabindex="-1">RenderEngine 与客户端目标 · 客户端合成就是应用重画吗？</h2>
 <p class="answer">RenderEngine 可为设备合成准备一张已经混合的目标图像。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 09.05　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">客户端合成</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">获取目标缓冲</span><b class="target">构造输入层</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">drawLayers</span><b class="target">完成依赖</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">交付目标</span><b class="target">Composer</b></div></div><figcaption>客户端目标承载需要 SF 绘制的那部分层。检查目标是否复用、RenderEngine 在哪条线程执行，以及返回的同步对象何时满足。</figcaption></figure>
@@ -110,7 +112,7 @@
 <div class="turn"><a href="#m09-c04">← 上一章</a><a class="next" data-next href="../m09-surfaceflinger/index.html#m09-c07"><small>下一章 →</small>帧调度与 vsync 处理 · 有 commit 就一定调用设备呈现吗？</a></div>
 </section>
 <section class="chapter" id="m09-c07" aria-labelledby="title-0907">
-<div class="eyebrow"><span>M09-C07　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M09-C07　/　图解与练习</span></div>
 <h2 id="title-0907" tabindex="-1">帧调度与 vsync 处理 · 有 commit 就一定调用设备呈现吗？</h2>
 <p class="answer">提交状态和生成新显示结果是两个调度问题。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 09.07　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">调度请求</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">触发周期</span><b class="target">commit</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">应用变化</span><b class="target">判断是否合成</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">composite</span><b class="target">输出更新</b></div></div><figcaption>区分刷新需求、状态提交和真正输出。已有内容只改位置可产生新的显示工作，消耗一次调度不保证每层都有新缓冲。</figcaption></figure>
@@ -125,7 +127,7 @@
 <div class="turn"><a href="#m09-c05">← 上一章</a><a class="next" data-next href="../m09-surfaceflinger/index.html#m09-c08"><small>下一章 →</small>显示与 HDR 输出 · 外接显示偏色，先归给应用吗？</a></div>
 </section>
 <section class="chapter" id="m09-c08" aria-labelledby="title-0908">
-<div class="eyebrow"><span>M09-C08　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M09-C08　/　图解与练习</span></div>
 <h2 id="title-0908" tabindex="-1">显示与 HDR 输出 · 外接显示偏色，先归给应用吗？</h2>
 <p class="answer">同一内容面向不同输出时可以使用不同的颜色策略。</p>
 <figure class="diagram net" aria-label="数据与控制"><div class="figtop"><b>图 09.08　数据与控制</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">内屏支持 HDR</span><span class="edge">匹配内容与模式</span><span class="target">检查亮度余量</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">外屏仅 SDR</span><span class="edge">需要适配</span><span class="target">检查映射位置</span></div></div><figcaption>同一组图层可以面向不同输出。按 display 分别取目标色域、合成类型和最终标签，不能拿内屏能力解释外屏。</figcaption></figure>
@@ -140,7 +142,7 @@
 <div class="turn"><a href="#m09-c07">← 上一章</a><a class="next" data-next href="../m09-surfaceflinger/index.html#m09-c09"><small>下一章 →</small>性能与内存 · 为什么不能把应用和 SF 的内存数直接相加？</a></div>
 </section>
 <section class="chapter" id="m09-c09" aria-labelledby="title-0909">
-<div class="eyebrow"><span>M09-C09　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M09-C09　/　图解与练习</span></div>
 <h2 id="title-0909" tabindex="-1">性能与内存 · 为什么不能把应用和 SF 的内存数直接相加？</h2>
 <p class="answer">先按分配身份和工作阶段归类，避免重复计算共享资源。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 09.09　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">SF 开销</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">目标分配</span><span class="edge">尺寸与格式</span><span class="target">驻留内存</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">客户端合成</span><span class="edge">覆盖面积与重用</span><span class="target">GPU 时间</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">设备提交</span><span class="edge">服务与依赖</span><span class="target">呈现等待</span></div></div><figcaption>双缓冲 1080×2400 四字节目标的紧密像素量约 19.78 MiB。用实际分配核实数量，按 ID 去掉共享对象重复统计。</figcaption></figure>
@@ -155,7 +157,7 @@
 <div class="turn"><a href="#m09-c08">← 上一章</a><a class="next" data-next href="../m09-surfaceflinger/index.html#m09-c06"><small>下一章 →</small>Graphite 在 SF · 哪条证据最能确认目标设备使用 Graphite？</a></div>
 </section>
 <section class="chapter" id="m09-c06" aria-labelledby="title-0906">
-<div class="eyebrow"><span>M09-C06　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M09-C06　/　图解与练习</span></div>
 <h2 id="title-0906" tabindex="-1">Graphite 在 SF · 哪条证据最能确认目标设备使用 Graphite？</h2>
 <p class="answer">Graphite 可用与当前进程正在使用 Graphite 需要不同证据。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 09.06　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">Graphite 证据</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">实现文件</span><span class="edge">代码可见</span><span class="target">候选</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">创建工厂</span><span class="edge">配置选择</span><span class="target">接入</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">运行时记录</span><span class="edge">后端初始化</span><span class="target">确认生效</span></div></div><figcaption>SF 与应用是不同进程。即使两端均使用 Vulkan，也要独立证明其 Skia 后端。</figcaption></figure>
@@ -170,7 +172,7 @@
 <div class="turn"><a href="#m09-c09">← 上一章</a><a class="next" data-next href="../m09-surfaceflinger/index.html#m09-c11"><small>下一章 →</small>Threaded RenderEngine 的等待点 · 多一条执行线程，调用者就不会阻塞了吗？</a></div>
 </section>
 <section class="chapter" id="m09-c11" aria-labelledby="title-0911">
-<div class="eyebrow"><span>M09-C11　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M09-C11　/　图解与练习</span></div>
 <h2 id="title-0911" tabindex="-1">Threaded RenderEngine 的等待点 · 多一条执行线程，调用者就不会阻塞了吗？</h2>
 <p class="answer">异步执行把等待移到获取结果的地方，未必消除等待。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 09.11　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">Threaded RenderEngine</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">调用侧</span><span class="edge">投递绘制请求</span><span class="target">持有 future</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">执行线程</span><span class="edge">调用具体后端</span><span class="target">返回结果</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">设备队列</span><span class="edge">异步完成</span><span class="target">同步信号</span></div></div><figcaption>区分等待 CPU 结果和等待图像可读。把工作移到独立线程并不保证调用方没有同步点。</figcaption></figure>

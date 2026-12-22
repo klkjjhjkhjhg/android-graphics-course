@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/18/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/18/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 13　·　10 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/18/1">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m13-c01" aria-labelledby="title-1301">
-<div class="eyebrow"><span>M13-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M13-C01　/　图解与练习</span></div>
 <h2 id="title-1301" tabindex="-1">InputFlinger 架构与线程 · 哪个 PID 才是输入线程的宿主？</h2>
 <p class="answer">读取设备与选择输入目标由不同环节承担。</p>
 <figure class="diagram tree" aria-label="结构与职责"><div class="figtop"><b>图 13.01　结构与职责</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">输入线程</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">EventHub 与 Reader</span><span class="edge">读取并转换</span><span class="target">设备样本</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">Dispatcher</span><span class="edge">选择目标</span><span class="target">投递和回执</span></div></div><figcaption>用 adb shell ps -AT 找 InputReader 和 InputDispatcher 的所属 PID，再比对 system_server。组件名不保证独立进程。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m13-input/index.html#m13-c02"><small>下一章 →</small>输入事件从内核/设备到 App · DOWN 落点改变后 MOVE 必定重新选窗口吗？</a></div>
 </section>
 <section class="chapter" id="m13-c02" aria-labelledby="title-1302">
-<div class="eyebrow"><span>M13-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M13-C02　/　图解与练习</span></div>
 <h2 id="title-1302" tabindex="-1">输入事件从内核/设备到 App · DOWN 落点改变后 MOVE 必定重新选窗口吗？</h2>
 <p class="answer">输入先被转换成事件，再按窗口与手势状态投递。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 13.02　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">触屏事件</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">EventHub</span><b class="target">InputReader</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">规范化</span><b class="target">InputDispatcher</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">选择窗口</span><b class="target">InputChannel</b></div></div><figcaption>初始 DOWN 根据显示、坐标、窗口资格和安全策略确定目标。后续事件还需考虑已建立的手势归属。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m13-c01">← 上一章</a><a class="next" data-next href="../m13-input/index.html#m13-c03"><small>下一章 →</small>输入消费者与 View 事件分发 · finishInputEvent 能作为画面完成信号吗？</a></div>
 </section>
 <section class="chapter" id="m13-c03" aria-labelledby="title-1303">
-<div class="eyebrow"><span>M13-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M13-C03　/　图解与练习</span></div>
 <h2 id="title-1303" tabindex="-1">输入消费者与 View 事件分发 · finishInputEvent 能作为画面完成信号吗？</h2>
 <p class="answer">应用回执描述输入处理进度，后续画面仍需单独追踪。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 13.03　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">InputChannel</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">接收</span><b class="target">InputEventReceiver</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">交给根</span><b class="target">ViewRootImpl</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">处理结束</span><b class="target">finishInputEvent</b></div></div><figcaption>回执让发送方了解处理进度，但可能早于下一次绘制。查事件序号、批处理与最终完成通知。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m13-c02">← 上一章</a><a class="next" data-next href="../m13-input/index.html#m13-c06"><small>下一章 →</small>输入与渲染的衔接 · 手指每动一次都要重录通知内容吗？</a></div>
 </section>
 <section class="chapter" id="m13-c06" aria-labelledby="title-1306">
-<div class="eyebrow"><span>M13-C06　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M13-C06　/　图解与练习</span></div>
 <h2 id="title-1306" tabindex="-1">输入与渲染的衔接 · 手指每动一次都要重录通知内容吗？</h2>
 <p class="answer">手势改变属性后可以沿用原先的绘制内容。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 13.06　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">手势位移</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">更新 translationY</span><b class="target">同步属性</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">复用显示列表</span><b class="target">新变换</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">合成</span><b class="target">面板移动</b></div></div><figcaption>把纯位移与修改通知文字分开测。前者可能没有新的 onDraw，仍有同步、回放和显示成本。</figcaption></figure>
@@ -80,7 +82,7 @@
 <div class="turn"><a href="#m13-c03">← 上一章</a><a class="next" data-next href="../m13-input/index.html#m13-c04"><small>下一章 →</small>触摸滑动与递归/分发规则 · 子控件为什么收不到 UP？</a></div>
 </section>
 <section class="chapter" id="m13-c04" aria-labelledby="title-1304">
-<div class="eyebrow"><span>M13-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M13-C04　/　图解与练习</span></div>
 <h2 id="title-1304" tabindex="-1">触摸滑动与递归/分发规则 · 子控件为什么收不到 UP？</h2>
 <p class="answer">父容器接管手势时，原先的子目标可能收到取消。</p>
 <figure class="diagram seq" aria-label="交互时序"><div class="figtop"><b>图 13.04　交互时序</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="lanes" style="--n:2"><div class="heads"><b>父容器</b><b>子控件</b></div><div class="step " data-step="1" style="--a:0;--b:1"><span class="ordinal">01</span><div class="rails"><i></i><i></i></div><b class="actor">父容器 <span>→</span> 子控件</b><span class="signal right">分发 DOWN</span></div><div class="step " data-step="2" style="--a:0;--b:1"><span class="ordinal">02</span><div class="rails"><i></i><i></i></div><b class="actor">子控件 <span>→</span> 父容器</b><span class="signal left">消费并成为目标</span></div><div class="step " data-step="3" style="--a:0;--b:0"><span class="ordinal">03</span><div class="rails"><i></i><i></i></div><b class="actor">父容器 <span>↻</span></b><span class="signal local">后续 MOVE 触发拦截</span></div><div class="step " data-step="4" style="--a:0;--b:1"><span class="ordinal">04</span><div class="rails"><i></i><i></i></div><b class="actor">父容器 <span>→</span> 子控件</b><span class="signal right">发送 CANCEL</span></div><div class="step " data-step="5" style="--a:0;--b:0"><span class="ordinal">05</span><div class="rails"><i></i><i></i></div><b class="actor">父容器 <span>↻</span></b><span class="signal local">处理后续 MOVE</span></div></div></div><figcaption>假设没有禁止拦截的请求。子控件收到取消时应复位按压和速度状态，不能触发点击。</figcaption></figure>
@@ -95,7 +97,7 @@
 <div class="turn"><a href="#m13-c06">← 上一章</a><a class="next" data-next href="../m13-input/index.html#m13-c05"><small>下一章 →</small>输入事件的丢弃/合并/超时 · 两个 MOVE 中间少了采样点意味着丢失吗？</a></div>
 </section>
 <section class="chapter" id="m13-c05" aria-labelledby="title-1305">
-<div class="eyebrow"><span>M13-C05　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M13-C05　/　图解与练习</span></div>
 <h2 id="title-1305" tabindex="-1">输入事件的丢弃/合并/超时 · 两个 MOVE 中间少了采样点意味着丢失吗？</h2>
 <p class="answer">批量交付可以保留历史样本，丢弃和超时有另外的判据。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 13.05　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">样本少了的原因</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">批量消费</span><span class="edge">历史点仍在</span><span class="target">查 historySize</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">丢弃</span><span class="edge">查策略和目标变化</span><span class="target">确认原因</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">等待超时</span><span class="edge">查未完成分发</span><span class="target">核对 ANR 条件</span></div></div><figcaption>输入采样频率高于渲染频率时，一次 MOVE 可以携带多个历史点。</figcaption></figure>
@@ -110,7 +112,7 @@
 <div class="turn"><a href="#m13-c04">← 上一章</a><a class="next" data-next href="../m13-input/index.html#m13-c07"><small>下一章 →</small>输入延迟的构成 · 系统 trace 可以测出真实触屏到发光吗？</a></div>
 </section>
 <section class="chapter" id="m13-c07" aria-labelledby="title-1307">
-<div class="eyebrow"><span>M13-C07　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M13-C07　/　图解与练习</span></div>
 <h2 id="title-1307" tabindex="-1">输入延迟的构成 · 系统 trace 可以测出真实触屏到发光吗？</h2>
 <p class="answer">系统记录能量出部分软件延迟，物理端点需要额外观测。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 13.07　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">端到端延迟</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">物理接触</span><span class="edge">传感器采样</span><span class="target">需外部基准</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">事件时间</span><span class="edge">处理到系统呈现</span><span class="target">可用系统记录</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">扫描与响应</span><span class="edge">实际发光</span><span class="target">需光学观测</span></div></div><figcaption>若采样在 10 ms、系统呈现在 36 ms，可报告软件段 26 ms。物理端到端还缺两头。</figcaption></figure>
@@ -125,7 +127,7 @@
 <div class="turn"><a href="#m13-c05">← 上一章</a><a class="next" data-next href="../m13-input/index.html#m13-c08"><small>下一章 →</small>pointer ID、索引和手势接管 · 为什么第二根手指突然跳动？</a></div>
 </section>
 <section class="chapter" id="m13-c08" aria-labelledby="title-1308">
-<div class="eyebrow"><span>M13-C08　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M13-C08　/　图解与练习</span></div>
 <h2 id="title-1308" tabindex="-1">pointer ID、索引和手势接管 · 为什么第二根手指突然跳动？</h2>
 <p class="answer">跟踪手指要使用稳定的 pointer ID，每次重新查询索引。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 13.08　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">双指变化</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">初始索引 0</span><span class="edge">pointerId 4</span><span class="target">首指</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">初始索引 1</span><span class="edge">pointerId 9</span><span class="target">次指</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">首指离开后</span><span class="edge">pointerId 9</span><span class="target">可能变为索引 0</span></div></div><figcaption>按 ID 跟踪并每次重新查 index。系统手势接管还可能取消整个序列，需清理所有活动指针。</figcaption></figure>
@@ -140,7 +142,7 @@
 <div class="turn"><a href="#m13-c07">← 上一章</a><a class="next" data-next href="../m13-input/index.html#m13-c09"><small>下一章 →</small>输入性能与卡顿 · 主线程消费晚，应该先改渲染吗？</a></div>
 </section>
 <section class="chapter" id="m13-c09" aria-labelledby="title-1309">
-<div class="eyebrow"><span>M13-C09　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M13-C09　/　图解与练习</span></div>
 <h2 id="title-1309" tabindex="-1">输入性能与卡顿 · 主线程消费晚，应该先改渲染吗？</h2>
 <p class="answer">沿事件、接收、处理和呈现时刻拆开延迟。</p>
 <figure class="diagram time" aria-label="时间线 · ms"><div class="figtop"><b>图 13.09　时间线 · ms</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="ruler"><b>0</b><b>12.5</b><b>25 ms</b></div><div class="step " data-step="1" ><span class="ordinal">01</span><b>输入</b><div class="bands"><i class="tone0" style="left:4.00000%;width:12.00000%"></i></div><div class="spans"><span><i class="tone0"></i>1–4 投递</span></div></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>窗口</b><div class="bands"><i class="tone0" style="left:16.00000%;width:36.00000%"></i></div><div class="spans"><span><i class="tone0"></i>4–13 等消费</span></div></div><div class="step " data-step="3" ><span class="ordinal">03</span><b>内容</b><div class="bands"><i class="tone0" style="left:52.00000%;width:48.00000%"></i></div><div class="spans"><span><i class="tone0"></i>13–25 到显示</span></div></div></div><figcaption>示例时间线。三段分别为 3、9、12 ms。先确定相同样本触发哪次可见变更，不把最近的显示帧当作答案。</figcaption></figure>
@@ -155,7 +157,7 @@
 <div class="turn"><a href="#m13-c08">← 上一章</a><a class="next" data-next href="../m13-input/index.html#m13-c10"><small>下一章 →</small>输入边界与演进 · 锁屏无法下拉，是绘制失败吗？</a></div>
 </section>
 <section class="chapter" id="m13-c10" aria-labelledby="title-1310">
-<div class="eyebrow"><span>M13-C10　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M13-C10　/　图解与练习</span></div>
 <h2 id="title-1310" tabindex="-1">输入边界与演进 · 锁屏无法下拉，是绘制失败吗？</h2>
 <p class="answer">排查冲突先找手势归属在哪一步发生变化。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 13.10　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">锁屏下拉冲突</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">首次命中</span><span class="edge">确认目标窗口</span><span class="target">核对输入策略</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">中途接管</span><span class="edge">查取消与新接收者</span><span class="target">确认手势归属</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">画面没动</span><span class="edge">查属性和提交</span><span class="target">区分输入与渲染</span></div></div><figcaption>分别比较锁屏和解锁两次同方向滑动，记录首个不同的事件与窗口状态。</figcaption></figure>

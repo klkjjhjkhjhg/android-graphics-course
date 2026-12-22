@@ -125,7 +125,7 @@ def chapter(key,order,j):
         label='选择接下来的专题'
     previous=f'<a href="#{ident(order[j-1])}">← 上一章</a>' if j else ''
     return f'''<section class="chapter" id="{ident(key)}" aria-labelledby="title-{key}">
-<div class="eyebrow"><span>{ident(key).upper()}　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>{ident(key).upper()}　/　图解与练习</span></div>
 <h2 id="title-{key}" tabindex="-1">{e(titles[key])}</h2>
 <p class="answer">{e(answer)}</p>
 {draw(diagram,caption,key)}
@@ -156,10 +156,12 @@ def build_module(m,module):
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="{guide}">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="{guide}">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 {m:02}　·　{len(order)} 章</small>

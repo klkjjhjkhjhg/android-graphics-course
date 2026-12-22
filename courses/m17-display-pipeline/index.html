@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/22/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/22/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 17　·　3 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/22/2">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m17-c01" aria-labelledby="title-1701">
-<div class="eyebrow"><span>M17-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M17-C01　/　图解与练习</span></div>
 <h2 id="title-1701" tabindex="-1">Display mode 与刷新率选择 · 策略只准 60 Hz 时视频如何显示？</h2>
 <p class="answer">先确定允许的模式，再比较各层偏好与策略权重。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 17.01　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">刷新选择</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">硬约束</span><span class="edge">允许 60 与 120</span><span class="target">过滤 90</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">视频 24 fps</span><span class="edge">120 除以 24 为 5</span><span class="target">均匀重复</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">动画 60 fps</span><span class="edge">两档均整除</span><span class="target">再看权重和策略</span></div></div><figcaption>教学例只展示候选与节奏匹配，真实打分还受兼容类型、可见层权重、触摸和功耗政策影响。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m17-display-pipeline/index.html#m17-c02"><small>下一章 →</small>帧率请求怎么落地 · 为什么请求 60 fps，面板仍保持 120 Hz？</a></div>
 </section>
 <section class="chapter" id="m17-c02" aria-labelledby="title-1702">
-<div class="eyebrow"><span>M17-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M17-C02　/　图解与练习</span></div>
 <h2 id="title-1702" tabindex="-1">帧率请求怎么落地 · 为什么请求 60 fps，面板仍保持 120 Hz？</h2>
 <p class="answer">应用请求、回调速率、面板模式和实际更新可以不同。</p>
 <figure class="diagram track" aria-label="刷新节奏"><div class="figtop"><b>图 17.02　刷新节奏</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">60 fps 内容，固定刷新示例</div><div class="step " data-step="1" ><span class="ordinal">01</span><b>90 Hz</b><div class="ticks"><i class="tone1">A</i><i class="tone2">B</i><i class="tone2">B</i><i class="tone3">C</i><i class="tone0">D</i><i class="tone0">D</i></div><span>平均每张驻留 1.5 拍</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>120 Hz</b><div class="ticks"><i class="tone1">A</i><i class="tone1">A</i><i class="tone2">B</i><i class="tone2">B</i><i class="tone3">C</i><i class="tone3">C</i><i class="tone0">D</i><i class="tone0">D</i></div><span>每张驻留两拍</span></div></div><figcaption>固定 120 Hz 可每两拍呈现一次 60 fps 内容。请求和模式切换并非一一对应。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m17-c01">← 上一章</a><a class="next" data-next href="../m17-display-pipeline/index.html#m17-c03"><small>下一章 →</small>折叠屏与多屏 · 折叠后应该立即销毁旧图像吗？</a></div>
 </section>
 <section class="chapter" id="m17-c03" aria-labelledby="title-1703">
-<div class="eyebrow"><span>M17-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M17-C03　/　图解与练习</span></div>
 <h2 id="title-1703" tabindex="-1">折叠屏与多屏 · 折叠后应该立即销毁旧图像吗？</h2>
 <p class="answer">折叠可能改变显示拓扑，旧资源要按真实使用关系收尾。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 17.03　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">拓扑变化</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">同屏切模式</span><span class="edge">显示身份保留</span><span class="target">核对周期与尺寸</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">增删设备</span><span class="edge">重新枚举显示</span><span class="target">更新映射</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">折叠过渡</span><span class="edge">确认逻辑与物理关系</span><span class="target">处置旧目标</span></div></div><figcaption>记录切换前后的显示 ID、窗口归属、缓冲尺寸和首张正确图像。旧资源要等使用者完成后再安全释放。</figcaption></figure>

@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/17/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/17/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 12　·　10 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/17/1">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m12-c01" aria-labelledby="title-1201">
-<div class="eyebrow"><span>M12-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M12-C01　/　图解与练习</span></div>
 <h2 id="title-1201" tabindex="-1">Choreographer 帧回调顺序 · COMMIT 回调完成代表已经上屏吗？</h2>
 <p class="answer">应用帧回调按阶段安排，把状态更新放在遍历之前。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 12.01　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">INPUT</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">输入后</span><b class="target">ANIMATION</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">动画后</span><b class="target">INSETS_ANIMATION</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">布局和绘制</span><b class="target">TRAVERSAL</b></div><div class="step " data-step="4" ><span class="ordinal">04</span><span class="edge">应用收尾</span><b class="target">COMMIT</b></div></div><figcaption>顺序表示回调阶段，各阶段可为空。最后一项是应用侧回调，不能等同于 SF 提交或屏幕显示。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m12-frame-scheduling/index.html#m12-c02"><small>下一章 →</small>vsync 来源与分发 · VSync offset 能校准两套时钟吗？</a></div>
 </section>
 <section class="chapter" id="m12-c02" aria-labelledby="title-1202">
-<div class="eyebrow"><span>M12-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M12-C02　/　图解与练习</span></div>
 <h2 id="title-1202" tabindex="-1">vsync 来源与分发 · VSync offset 能校准两套时钟吗？</h2>
 <p class="answer">相位用于安排工作，跨时钟换算另需时钟证据。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 12.02　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">节拍预测</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">选目标时刻</span><b class="target">按相位安排通知</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">派发</span><b class="target">线程唤醒</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">竞争 CPU</span><b class="target">回调开始</b></div></div><figcaption>相位描述相对目标何时安排工作。若计划 7 ms 唤醒，7.2 ms 就绪，9 ms 开始，需拆开 0.2 ms 派发差和 1.8 ms 调度等待。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m12-c01">← 上一章</a><a class="next" data-next href="../m12-frame-scheduling/index.html#m12-c03"><small>下一章 →</small>帧回调与动画时间 · 动画进度该用当前执行时间还是帧时间？</a></div>
 </section>
 <section class="chapter" id="m12-c03" aria-labelledby="title-1203">
-<div class="eyebrow"><span>M12-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M12-C03　/　图解与练习</span></div>
 <h2 id="title-1203" tabindex="-1">帧回调与动画时间 · 动画进度该用当前执行时间还是帧时间？</h2>
 <p class="answer">动画进度用帧时间，剩余预算看实际执行时刻。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 12.03　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">动画时间</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">帧时间 100 ms</span><span class="edge">相对起点 80</span><span class="target">动画已过 20 ms</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">实际开始 104 ms</span><span class="edge">目标截止 110</span><span class="target">还剩 6 ms</span></div></div><figcaption>假设使用线性 100 ms 动画且帧时间已校正，当前进度为 20%。不能用 24% 替换帧时间进度。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m12-c02">← 上一章</a><a class="next" data-next href="../m12-frame-scheduling/index.html#m12-c06"><small>下一章 →</small>90 Hz 与 120 Hz · 90 Hz 如何显示平均 60 fps？</a></div>
 </section>
 <section class="chapter" id="m12-c06" aria-labelledby="title-1206">
-<div class="eyebrow"><span>M12-C06　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M12-C06　/　图解与练习</span></div>
 <h2 id="title-1206" tabindex="-1">90 Hz 与 120 Hz · 90 Hz 如何显示平均 60 fps？</h2>
 <p class="answer">固定刷新下，非整数比可能产生不均匀的驻留时间。</p>
 <figure class="diagram track" aria-label="刷新节奏"><div class="figtop"><b>图 12.06　刷新节奏</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">同一段约 66.67 ms，每格为该行的一次刷新</div><div class="step " data-step="1" ><span class="ordinal">01</span><b>90 Hz</b><div class="ticks"><i class="tone1">A</i><i class="tone1">A</i><i class="tone2">B</i><i class="tone3">C</i><i class="tone3">C</i><i class="tone0">D</i></div><span>每张交替维持两拍和一拍</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>120 Hz</b><div class="ticks"><i class="tone1">A</i><i class="tone1">A</i><i class="tone2">B</i><i class="tone2">B</i><i class="tone3">C</i><i class="tone3">C</i><i class="tone0">D</i><i class="tone0">D</i></div><span>每张都维持两拍</span></div></div><figcaption>90 Hz 的间隔可交替约 11.11 与 22.22 ms，平均约 16.67 ms。实际切换模式或可变刷新时重新测量。</figcaption></figure>
@@ -80,7 +82,7 @@
 <div class="turn"><a href="#m12-c03">← 上一章</a><a class="next" data-next href="../m12-frame-scheduling/index.html#m12-c04"><small>下一章 →</small>渲染 ahead / 管线加深 · 更深的流水必然更流畅吗？</a></div>
 </section>
 <section class="chapter" id="m12-c04" aria-labelledby="title-1204">
-<div class="eyebrow"><span>M12-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M12-C04　/　图解与练习</span></div>
 <h2 id="title-1204" tabindex="-1">渲染 ahead / 管线加深 · 更深的流水必然更流畅吗？</h2>
 <p class="answer">流水更深可以维持吞吐，也可能增加内容年龄。</p>
 <figure class="diagram time" aria-label="时间线 · ms"><div class="figtop"><b>图 12.04　时间线 · ms</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="ruler"><b>0</b><b>16</b><b>32 ms</b></div><div class="step " data-step="1" ><span class="ordinal">01</span><b>浅流水 A</b><div class="bands"><i class="tone0" style="left:0.00000%;width:50.00000%"></i></div><div class="spans"><span><i class="tone0"></i>0–16 显示前</span></div></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>浅流水 B</b><div class="bands"><i class="tone0" style="left:25.00000%;width:50.00000%"></i></div><div class="spans"><span><i class="tone0"></i>8–24 显示前</span></div></div><div class="step " data-step="3" ><span class="ordinal">03</span><b>深流水 A</b><div class="bands"><i class="tone0" style="left:0.00000%;width:75.00000%"></i></div><div class="spans"><span><i class="tone0"></i>0–24 显示前</span></div></div><div class="step " data-step="4" ><span class="ordinal">04</span><b>深流水 B</b><div class="bands"><i class="tone0" style="left:25.00000%;width:75.00000%"></i></div><div class="spans"><span><i class="tone0"></i>8–32 显示前</span></div></div></div><figcaption>示例时间线。示例保持产出间隔不变。提前准备可能减少错过截止的概率，同时增加内容年龄，两种指标一起看。</figcaption></figure>
@@ -95,7 +97,7 @@
 <div class="turn"><a href="#m12-c06">← 上一章</a><a class="next" data-next href="../m12-frame-scheduling/index.html#m12-c05"><small>下一章 →</small>UI、RT 与窗口动画 · 主线程忙时哪些动画还能走？</a></div>
 </section>
 <section class="chapter" id="m12-c05" aria-labelledby="title-1205">
-<div class="eyebrow"><span>M12-C05　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M12-C05　/　图解与练习</span></div>
 <h2 id="title-1205" tabindex="-1">UI、RT 与窗口动画 · 主线程忙时哪些动画还能走？</h2>
 <p class="answer">决定动画能否独立推进的是实际执行者和依赖。</p>
 <figure class="diagram tree" aria-label="结构与职责"><div class="figtop"><b>图 12.05　结构与职责</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">动画谁在驱动</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">ValueAnimator</span><span class="edge">运行所在 Looper</span><span class="target">更新属性</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">RT 动画</span><span class="edge">渲染线程</span><span class="target">支持的节点属性</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">窗口动画</span><span class="edge">过渡参与者</span><span class="target">提交图层事务</span></div></div><figcaption>阻塞 UI 时部分已交给其他执行者的动画仍可推进，但资源同步或新的业务状态仍可能依赖 UI。</figcaption></figure>
@@ -110,7 +112,7 @@
 <div class="turn"><a href="#m12-c04">← 上一章</a><a class="next" data-next href="../m12-frame-scheduling/index.html#m12-c07"><small>下一章 →</small>掉帧与 jank 的初步判读 · 看到一次重复帧就要计入 jank 吗？</a></div>
 </section>
 <section class="chapter" id="m12-c07" aria-labelledby="title-1207">
-<div class="eyebrow"><span>M12-C07　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M12-C07　/　图解与练习</span></div>
 <h2 id="title-1207" tabindex="-1">掉帧与 jank 的初步判读 · 看到一次重复帧就要计入 jank 吗？</h2>
 <p class="answer">主动按较低频率更新与未赶上目标需要分开判断。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 12.07　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">重复显示的原因</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">主动 30 fps</span><span class="edge">60 Hz 每两拍更新</span><span class="target">符合目标</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">目标 60 fps</span><span class="edge">新内容错过期限</span><span class="target">调查迟到</span></div></div><figcaption>先确定内容意图，再检查提交和呈现。静态画面反复扫描不能按刷新次数直接算丢帧。</figcaption></figure>
@@ -125,7 +127,7 @@
 <div class="turn"><a href="#m12-c05">← 上一章</a><a class="next" data-next href="../m12-frame-scheduling/index.html#m12-c08"><small>下一章 →</small>批处理/调度策略 · 为什么请求次数多于实际绘制次数？</a></div>
 </section>
 <section class="chapter" id="m12-c08" aria-labelledby="title-1208">
-<div class="eyebrow"><span>M12-C08　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M12-C08　/　图解与练习</span></div>
 <h2 id="title-1208" tabindex="-1">批处理/调度策略 · 为什么请求次数多于实际绘制次数？</h2>
 <p class="answer">回调、绘制、提交和显示更新的次数可以不同。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 12.08　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">无新帧的三条路</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">未预约</span><span class="edge">没有帧回调</span><span class="target">查需求</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">执行后跳过</span><span class="edge">未提交缓冲</span><span class="target">查跳过原因</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">显示复用</span><span class="edge">仍用上一张</span><span class="target">查合成选择</span></div></div><figcaption>分别找回调、生产提交和消费记录。任一轨道缺失时先验证采集范围。</figcaption></figure>
@@ -140,7 +142,7 @@
 <div class="turn"><a href="#m12-c07">← 上一章</a><a class="next" data-next href="../m12-frame-scheduling/index.html#m12-c09"><small>下一章 →</small>帧调度与功耗/电池 · 平均功耗不同就能归因高刷吗？</a></div>
 </section>
 <section class="chapter" id="m12-c09" aria-labelledby="title-1209">
-<div class="eyebrow"><span>M12-C09　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M12-C09　/　图解与练习</span></div>
 <h2 id="title-1209" tabindex="-1">帧调度与功耗/电池 · 平均功耗不同就能归因高刷吗？</h2>
 <p class="answer">比较能耗时要先固定内容、亮度、温度与实际显示模式。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 12.09　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">功耗对照</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">固定条件</span><span class="edge">亮度内容温度</span><span class="target">建立基线</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">改变模式</span><span class="edge">同一手势时长</span><span class="target">重复采样</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">复查温度</span><span class="edge">分离热衰减</span><span class="target">比较单位时间能量</span></div></div><figcaption>相同帧率可能对应不同面板和 GPU 成本。只看到频点变化不能声称整机节电。</figcaption></figure>
@@ -155,7 +157,7 @@
 <div class="turn"><a href="#m12-c08">← 上一章</a><a class="next" data-next href="../m12-frame-scheduling/index.html#m12-c10"><small>下一章 →</small>调度边界与演进 · 跨版本怎样比较调度改变？</a></div>
 </section>
 <section class="chapter" id="m12-c10" aria-labelledby="title-1210">
-<div class="eyebrow"><span>M12-C10　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M12-C10　/　图解与练习</span></div>
 <h2 id="title-1210" tabindex="-1">调度边界与演进 · 跨版本怎样比较调度改变？</h2>
 <p class="answer">调度版本差异应沿应用、系统和显示三处分别核对。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 12.10　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">调度升级回查</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">应用端</span><span class="edge">回调阶段和时间校正</span><span class="target">检查 Choreographer</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">系统端</span><span class="edge">预测与唤醒</span><span class="target">检查 Scheduler</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">显示端</span><span class="edge">模式和约束</span><span class="target">核对周期</span></div></div><figcaption>跨版本对照同一负载，分别记录计划时刻和实际运行，避免把旧版本常量外推到新设备。</figcaption></figure>

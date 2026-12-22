@@ -24,7 +24,7 @@ const landscape=`<div class="map" hidden>
 <span>↕ Composer HAL</span>
 <a href="#lesson/15/2">硬件合成与显示设备</a>
 </div>`
-const link=id=>`<a class="chapter" href="${chapter(id)}"><small>${id.toUpperCase()}</small><span>${label(id).replaceAll('`','')}</span><b>${read('complete.'+id)==='1'?'✓':'↗'}</b></a>`
+const link=id=>`<a class="chapter" href="${chapter(id)}"><small>${id.toUpperCase()}</small><span>${label(id).replaceAll('`','')}</span><b>${journal.badge(id)}</b></a>`
 function diagram([title,type,people,edges]){
  const heads=people.split(','),rows=edges.split(';')
  if(title===lessons[0][0] || title===lessons[3][0]){
@@ -58,19 +58,19 @@ function render(){
  stopReading()
  clearInterval(clockHandle)
  const [page,n,t]=location.hash.slice(1).split('/')
- if(!page||['map','session','theory'].includes(page)){studio(page,n,t);return}
+ if(!page||['map','session','theory','records'].includes(page)){studio(page,n,t);return}
  if(page && !['lesson','library','paths'].includes(page)){location.replace(archived+location.hash);return}
  const [last,route]=(read('last')||'0/0').split('/').map(Number)
  const i=page==='lesson'&&lessons[n]?+n:last,r=page==='lesson'&&paths[t]?+t:route
- const [name,list]=paths[r],k=list.indexOf(i),L=lessons[i],deep=read('chapter')
- const completed=modules.flatMap(m=>Object.keys(m[2])).filter(id=>read('complete.'+id)==='1').length
+ const [name,list]=paths[r],k=list.indexOf(i),L=lessons[i],deep=journal.pointer('chapter')
+ const completed=modules.flatMap(m=>Object.keys(m[2])).filter(id=>journal.done(id)).length
  const resources=`<p>深读已完成 ${completed} / 173 章　<a href="${base}labs/index.html">Perfetto 实验室 ↗</a>　<a href="${base}courses/catalog.html#glossary">术语表 ↗</a></p>`
  const count=list.filter(finished).length
  const next=list[k+1]??list.find(j=>j!==i&&!finished(j))
  const destination=next==null?'#paths':url(next,r)
- if(page==='lesson')save('last',i+'/'+r)
+
  app.innerHTML=`<header><nav><a class="brand" href="#"><i></i> Android 图形架构</a>
- <a href="#map">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header>
+ <a href="#records">我的记录</a><a href="#map">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header>
  <main>${page==='library'?`<section class="wide"><small>REFERENCE / 173</small><h1>深度章节</h1>${resources}
  <input type="search" placeholder="搜索章节，如 Binder、模糊、M16" aria-label="搜索章节"><div id="results"></div></section>`:
  page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>选择学习路径</h1>${returnTheory()}<p>建议先按八讲建立全景，再选择下方导读和精读。</p>${resources}<p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
@@ -97,7 +97,7 @@ function render(){
 
  app.querySelector('.wide').insertAdjacentHTML('beforeend','<h2>跨模块精读 · 35 章</h2><p>全景学完后，每次选一个问题。章末可直接跨模块继续精读。</p>'+stages.map(([name,keys],j)=>{
  const ids=keys.split(' ').map(s=>'m'+s.slice(0,2)+'-c'+s.slice(2))
- const pending=ids.filter(id=>read('complete.'+id)!=='1')
+ const pending=ids.filter(id=>!journal.done(id))
  return `<article><small>阶段 0${j+1} · 已学 ${ids.length-pending.length} / ${ids.length}</small><h2>${name}</h2><details><summary>查看章节</summary>${ids.map(id=>link(id).replace(chapter(id),studyURL(id,base))).join('')}</details><a class="action" href="${studyURL(pending[0]||ids[0],base)}">${pending.length?'继续学习':'复习'} →</a></article>`
  }).join(''))
  }

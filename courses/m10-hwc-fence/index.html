@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/15/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/15/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 10　·　11 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/15/2">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m10-c01" aria-labelledby="title-1001">
-<div class="eyebrow"><span>M10-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M10-C01　/　图解与练习</span></div>
 <h2 id="title-1001" tabindex="-1">HWC 接口 · executeCommands 成功说明每个命令都成功吗？</h2>
 <p class="answer">Composer 接口定义可交换的命令与响应，设备实现决定如何执行。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 10.01　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">Composer3 请求</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">按显示器分组</span><b class="target">DisplayCommand</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">逐层设置</span><b class="target">LayerCommand</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">executeCommands</span><b class="target">结果数组</b></div></div><figcaption>先核对显示与图层标识，再看可选字段、传输状态与逐命令结果。接口版本决定可用字段，能力查询决定可用操作。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m10-hwc-fence/index.html#m10-c11"><small>下一章 →</small>HWC 边界与演进 · 接入新版 HAL 需要怎样保留兼容性？</a></div>
 </section>
 <section class="chapter" id="m10-c11" aria-labelledby="title-1011">
-<div class="eyebrow"><span>M10-C11　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M10-C11　/　图解与练习</span></div>
 <h2 id="title-1011" tabindex="-1">HWC 边界与演进 · 接入新版 HAL 需要怎样保留兼容性？</h2>
 <p class="answer">功能是否可用还要核实接口族、版本与设备能力。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 10.11　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">版本兼容</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">发现服务</span><span class="edge">确认 AIDL 或 HIDL</span><span class="target">选接口族</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">读取版本</span><span class="edge">核对可选方法</span><span class="target">确认协议</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">查询能力</span><span class="edge">按屏幕与配置验证</span><span class="target">决定启用</span></div></div><figcaption>版本号高不代表支持每个组合。将不支持的能力与错误调用区分记录。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m10-c01">← 上一章</a><a class="next" data-next href="../m10-hwc-fence/index.html#m10-c02"><small>下一章 →</small>HWComposer 与 Composer HAL · 一次属性 setter 对应一次 IPC 吗？</a></div>
 </section>
 <section class="chapter" id="m10-c02" aria-labelledby="title-1002">
-<div class="eyebrow"><span>M10-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M10-C02　/　图解与练习</span></div>
 <h2 id="title-1002" tabindex="-1">HWComposer 与 Composer HAL · 一次属性 setter 对应一次 IPC 吗？</h2>
 <p class="answer">框架可以先积累命令，再一次提交并解析多项结果。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 10.02　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">设置图层</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">写入批次</span><b class="target">暂存命令</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">执行</span><b class="target">服务端响应</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">解析</span><b class="target">结果或错误</b></div></div><figcaption>设置方法返回可能只代表写入本地批次。按命令索引回查失败项，避免把整批耗时算给最后一个 setter。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m10-c11">← 上一章</a><a class="next" data-next href="../m10-hwc-fence/index.html#m10-c03"><small>下一章 →</small>合成类型与硬件平面 · 快速路径为何还出现 validate 工作？</a></div>
 </section>
 <section class="chapter" id="m10-c03" aria-labelledby="title-1003">
-<div class="eyebrow"><span>M10-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M10-C03　/　图解与练习</span></div>
 <h2 id="title-1003" tabindex="-1">合成类型与硬件平面 · 快速路径为何还出现 validate 工作？</h2>
 <p class="answer">快速路径可能直接呈现，也可能只完成验证。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 10.03　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">presentOrValidate 结果</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">已呈现</span><span class="edge">收取信号</span><span class="target">无需再次 present</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">只完成验证</span><span class="edge">处理类型变化与目标</span><span class="target">再调用 present</span></div></div><figcaption>DEVICE 不保证独占一个物理平面。验证后按实际类型区分 CLIENT 合成和设备工作。</figcaption></figure>
@@ -80,7 +82,7 @@
 <div class="turn"><a href="#m10-c02">← 上一章</a><a class="next" data-next href="../m10-hwc-fence/index.html#m10-c04"><small>下一章 →</small>逐层 release 和逐屏 present · 两层共用一次显示提交，可以共用一个 release 时间吗？</a></div>
 </section>
 <section class="chapter" id="m10-c04" aria-labelledby="title-1004">
-<div class="eyebrow"><span>M10-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M10-C04　/　图解与练习</span></div>
 <h2 id="title-1004" tabindex="-1">逐层 release 和逐屏 present · 两层共用一次显示提交，可以共用一个 release 时间吗？</h2>
 <p class="answer">逐层释放与整屏呈现保护不同对象。</p>
 <figure class="diagram net" aria-label="数据与控制"><div class="figtop"><b>图 10.04　数据与控制</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">逐层 release</span><span class="edge">保护上一次使用的缓冲</span><span class="target">转交上游生产方</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">逐屏 present</span><span class="edge">描述该屏幕的呈现</span><span class="target">核对显示契约</span></div></div><figcaption>无有效 fd 时检查该接口的约定和错误返回，不能把负值当时间戳，也不能自动推断从未显示。</figcaption></figure>
@@ -95,7 +97,7 @@
 <div class="turn"><a href="#m10-c03">← 上一章</a><a class="next" data-next href="../m10-hwc-fence/index.html#m10-c05"><small>下一章 →</small>模式切换 · 请求在 100 ms 生效，为什么 110 ms 仍是旧周期？</a></div>
 </section>
 <section class="chapter" id="m10-c05" aria-labelledby="title-1005">
-<div class="eyebrow"><span>M10-C05　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M10-C05　/　图解与练习</span></div>
 <h2 id="title-1005" tabindex="-1">模式切换 · 请求在 100 ms 生效，为什么 110 ms 仍是旧周期？</h2>
 <p class="answer">切换配置有申请、计划与生效三个时刻。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 10.05　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">带约束切换</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">提交目标配置</span><b class="target">期望时刻与无缝要求</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">返回时间表</span><b class="target">必要时请求刷新</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">核对</span><b class="target">新周期生效</b></div></div><figcaption>请求成功到实际周期切换有时间差。无缝条件不满足时检查能力和后续通知，避免在同一条件下盲目重试。</figcaption></figure>
@@ -110,7 +112,7 @@
 <div class="turn"><a href="#m10-c04">← 上一章</a><a class="next" data-next href="../m10-hwc-fence/index.html#m10-c06"><small>下一章 →</small>颜色/色域在 HWC · 设置成功后仍偏色，下一步查什么？</a></div>
 </section>
 <section class="chapter" id="m10-c06" aria-labelledby="title-1006">
-<div class="eyebrow"><span>M10-C06　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M10-C06　/　图解与练习</span></div>
 <h2 id="title-1006" tabindex="-1">颜色/色域在 HWC · 设置成功后仍偏色，下一步查什么？</h2>
 <p class="answer">查询能力、指定输出和解释图层颜色是不同动作。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 10.06　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">颜色设置双方</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">框架查询</span><span class="edge">getColorModes</span><span class="target">可选择集合</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">框架设置</span><span class="edge">setColorMode</span><span class="target">检查结果</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">每层输入</span><span class="edge">dataspace 与元数据</span><span class="target">验证组合</span></div></div><figcaption>查询支持 P3 不等于当前输出为 P3，更不能证明每个输入都无需颜色处理。</figcaption></figure>
@@ -125,7 +127,7 @@
 <div class="turn"><a href="#m10-c05">← 上一章</a><a class="next" data-next href="../m10-hwc-fence/index.html#m10-c07"><small>下一章 →</small>厂商实现与责任边界 · 怎样写出厂商能直接回答的问题？</a></div>
 </section>
 <section class="chapter" id="m10-c07" aria-labelledby="title-1007">
-<div class="eyebrow"><span>M10-C07　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M10-C07　/　图解与练习</span></div>
 <h2 id="title-1007" tabindex="-1">厂商实现与责任边界 · 怎样写出厂商能直接回答的问题？</h2>
 <p class="answer">责任交接需要一组能区分候选原因的可复查输入与返回。</p>
 <figure class="diagram tree" aria-label="结构与职责"><div class="figtop"><b>图 10.07　结构与职责</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">接口验收</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">可提供</span><span class="edge">图层参数与命令序号</span><span class="target">请求证据</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">可验证</span><span class="edge">类型变更与返回码</span><span class="target">设备响应</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">需对方补证</span><span class="edge">平面资源和限制原因</span><span class="target">厂商日志</span></div></div><figcaption>附相同场景成功和失败各一帧。询问哪项约束排除了该组合，比单报层数更能缩小范围。</figcaption></figure>
@@ -140,7 +142,7 @@
 <div class="turn"><a href="#m10-c06">← 上一章</a><a class="next" data-next href="../m10-hwc-fence/index.html#m10-c08"><small>下一章 →</small>错误/回退/超时处理 · 显示器已经断开，可以继续重试旧命令吗？</a></div>
 </section>
 <section class="chapter" id="m10-c08" aria-labelledby="title-1008">
-<div class="eyebrow"><span>M10-C08　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M10-C08　/　图解与练习</span></div>
 <h2 id="title-1008" tabindex="-1">错误/回退/超时处理 · 显示器已经断开，可以继续重试旧命令吗？</h2>
 <p class="answer">先区分传输失败、命令错误和未满足的状态条件。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 10.08　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">失败分流</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">NOT_VALIDATED</span><span class="edge">检查状态是否变化</span><span class="target">重新验证</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">BAD_DISPLAY</span><span class="edge">确认热插拔和 ID</span><span class="target">更新对象</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">NO_RESOURCES</span><span class="edge">保留输入与负载</span><span class="target">上报资源失败</span></div></div><figcaption>这些是接口处理建议。传输错误先查服务存活，命令错误再看索引，失败不保证自动转 GPU。</figcaption></figure>
@@ -155,7 +157,7 @@
 <div class="turn"><a href="#m10-c07">← 上一章</a><a class="next" data-next href="../m10-hwc-fence/index.html#m10-c09"><small>下一章 →</small>显示驱动边界 · 没有驱动轨迹时，证据能推到哪里？</a></div>
 </section>
 <section class="chapter" id="m10-c09" aria-labelledby="title-1009">
-<div class="eyebrow"><span>M10-C09　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M10-C09　/　图解与练习</span></div>
 <h2 id="title-1009" tabindex="-1">显示驱动边界 · 没有驱动轨迹时，证据能推到哪里？</h2>
 <p class="answer">从平台接口只能看到公开的交接契约。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 10.09　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">显示边界</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">框架提交</span><b class="target">Composer</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">厂商适配</span><b class="target">可选 DRM 原子提交</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">扫描输出</span><b class="target">屏幕</b></div></div><figcaption>DRM 是一种可能实现。请求对应的提交序号、目标刷新、硬件完成及欠载信息，缺少驱动记录时止于接口边界。</figcaption></figure>
@@ -170,7 +172,7 @@
 <div class="turn"><a href="#m10-c08">← 上一章</a><a class="next" data-next href="../m10-hwc-fence/index.html#m10-c10"><small>下一章 →</small>HWC 性能与卡顿的归因入口 · CPU 调用短，为什么画面仍然迟到？</a></div>
 </section>
 <section class="chapter" id="m10-c10" aria-labelledby="title-1010">
-<div class="eyebrow"><span>M10-C10　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M10-C10　/　图解与练习</span></div>
 <h2 id="title-1010" tabindex="-1">HWC 性能与卡顿的归因入口 · CPU 调用短，为什么画面仍然迟到？</h2>
 <p class="answer">调用耗时与硬件完成延迟应沿同一显示任务分别测量。</p>
 <figure class="diagram time" aria-label="时间线 · ms"><div class="figtop"><b>图 10.10　时间线 · ms</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="ruler"><b>0</b><b>6</b><b>12 ms</b></div><div class="step " data-step="1" ><span class="ordinal">01</span><b>CPU</b><div class="bands"><i class="tone0" style="left:8.33333%;width:16.66667%"></i></div><div class="spans"><span><i class="tone0"></i>1–3 接口调用</span></div></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>硬件依赖</b><div class="bands"><i class="tone0" style="left:25.00000%;width:75.00000%"></i></div><div class="spans"><span><i class="tone0"></i>3–12 返回后至信号</span></div></div></div><figcaption>示例时间线。用同一显示和时钟对齐时刻。9 ms 可能包含正常等刷新，必须和目标或基线比较。</figcaption></figure>

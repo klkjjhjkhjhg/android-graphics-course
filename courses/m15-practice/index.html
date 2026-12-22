@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/20/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/20/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 15　·　8 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/20/1">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m15-c01" aria-labelledby="title-1501">
-<div class="eyebrow"><span>M15-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M15-C01　/　图解与练习</span></div>
 <h2 id="title-1501" tabindex="-1">工具总览 · 有 trace 文件就一定有帧数据吗？</h2>
 <p class="answer">先确认数据源覆盖了目标事件，再开始解释记录。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 15.01　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">Windows 主机</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">adb push 配置</span><b class="target">设备 Perfetto</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">采集 10 秒</span><b class="target">拉回文件</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">打开 SQL</span><b class="target">检查数据源</b></div></div><figcaption>见配套实验。确认采集期间实际触发场景，检查丢包、目标 PID 和有效帧数。无记录时先查权限与设备支持。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m15-practice/index.html#m15-c02"><small>下一章 →</small>应用卡顿 · 如何区分 CPU 忙和 RT 背压？</a></div>
 </section>
 <section class="chapter" id="m15-c02" aria-labelledby="title-1502">
-<div class="eyebrow"><span>M15-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M15-C02　/　图解与练习</span></div>
 <h2 id="title-1502" tabindex="-1">应用卡顿 · 如何区分 CPU 忙和 RT 背压？</h2>
 <p class="answer">用可逆的单变量扰动分离主线程负载与下游背压。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 15.02　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">同样的下拉停顿</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">主线程忙</span><span class="edge">遍历前长运行</span><span class="target">对照减少计算</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">RT 背压</span><span class="edge">获取缓冲受阻</span><span class="target">对照减少在途工作</span></div></div><figcaption>仅在自有测试场景分别加入有限的 CPU 工作或放慢测试消费者。保持手势、亮度、模式和版本一致，比对等待链是否随之改变。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m15-c01">← 上一章</a><a class="next" data-next href="../m15-practice/index.html#m15-c03"><small>下一章 →</small>合成迟到 · 应用已经入队，能把问题移交 SF 吗？</a></div>
 </section>
 <section class="chapter" id="m15-c03" aria-labelledby="title-1503">
-<div class="eyebrow"><span>M15-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M15-C03　/　图解与练习</span></div>
 <h2 id="title-1503" tabindex="-1">合成迟到 · 应用已经入队，能把问题移交 SF 吗？</h2>
 <p class="answer">沿图像可读、合成开始和呈现依赖逐段核实。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 15.03　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">SF 侧迟到复核</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">队列已交付</span><span class="edge">acquire 未满足</span><span class="target">仍查上游</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">图像可读</span><span class="edge">SF 主线程未运行</span><span class="target">查调度</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">合成已提交</span><span class="edge">显示依赖仍晚</span><span class="target">查设备侧</span></div></div><figcaption>先按有效显示 token 查关联层，再核对合成截止。SF 的 CPU 持续时间不足以判定 GPU 或面板完成。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m15-c02">← 上一章</a><a class="next" data-next href="../m15-practice/index.html#m15-c04"><small>下一章 →</small>冷暖启动与首帧 · 两次启动时间的差距来自首帧吗？</a></div>
 </section>
 <section class="chapter" id="m15-c04" aria-labelledby="title-1504">
-<div class="eyebrow"><span>M15-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M15-C04　/　图解与练习</span></div>
 <h2 id="title-1504" tabindex="-1">冷暖启动与首帧 · 两次启动时间的差距来自首帧吗？</h2>
 <p class="answer">比较启动时要以相同的内容里程碑为终点。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 15.04　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">启动样本</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">冷启动</span><span class="edge">新进程与初始化</span><span class="target">单列准备成本</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">暖启动</span><span class="edge">已有进程重建界面</span><span class="target">核对 Activity</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">共同阶段</span><span class="edge">窗口与首个真实缓冲</span><span class="target">定位实际呈现</span></div></div><figcaption>将 starting window、首个应用内容和可交互分开计时。不同启动样本不能直接当同一次修复的前后对照。</figcaption></figure>
@@ -80,7 +82,7 @@
 <div class="turn"><a href="#m15-c03">← 上一章</a><a class="next" data-next href="../m15-practice/index.html#m15-c05"><small>下一章 →</small>跨团队问题的证据交接 · 怎样减少跨团队来回索要信息？</a></div>
 </section>
 <section class="chapter" id="m15-c05" aria-labelledby="title-1505">
-<div class="eyebrow"><span>M15-C05　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M15-C05　/　图解与练习</span></div>
 <h2 id="title-1505" tabindex="-1">跨团队问题的证据交接 · 怎样减少跨团队来回索要信息？</h2>
 <p class="answer">交接问题应说明哪项补充信息会改变当前判断。</p>
 <figure class="diagram tree" aria-label="结构与职责"><div class="figtop"><b>图 15.05　结构与职责</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">交接材料</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">应用方</span><span class="edge">帧号与交付时间</span><span class="target">可读证据</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">合成方</span><span class="edge">图层与策略结果</span><span class="target">等待位置</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">显示方</span><span class="edge">提交批次与信号</span><span class="target">完成时间</span></div></div><figcaption>提出可改变判断的问题，例如该帧 validate 后哪些层被改为 CLIENT。附同场景正常帧供比较。</figcaption></figure>
@@ -95,7 +97,7 @@
 <div class="turn"><a href="#m15-c04">← 上一章</a><a class="next" data-next href="../m15-practice/index.html#m15-c06"><small>下一章 →</small>回归与自动化 · 平均数变好可以忽略尾部回退吗？</a></div>
 </section>
 <section class="chapter" id="m15-c06" aria-labelledby="title-1506">
-<div class="eyebrow"><span>M15-C06　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M15-C06　/　图解与练习</span></div>
 <h2 id="title-1506" tabindex="-1">回归与自动化 · 平均数变好可以忽略尾部回退吗？</h2>
 <p class="answer">性能回归看同口径指标的分布、波动与失败样本。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 15.06　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">回归门槛</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">基线</span><span class="edge">按轮统计 P95</span><span class="target">观察波动</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">变更</span><span class="edge">交替重复同场景</span><span class="target">保持样本口径</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">失败</span><span class="edge">保留原始异常帧</span><span class="target">追查回退</span></div></div><figcaption>示例门槛为中位轮次 P95 增长超过 5% 时告警。先用基线重复实验判断噪声，检查丢弃和缺失，防止只统计成功帧。</figcaption></figure>
@@ -110,7 +112,7 @@
 <div class="turn"><a href="#m15-c05">← 上一章</a><a class="next" data-next href="../m15-practice/index.html#m15-c07"><small>下一章 →</small>SystemUI 公开案例 · 如何独立复判通知面板异常？</a></div>
 </section>
 <section class="chapter" id="m15-c07" aria-labelledby="title-1507">
-<div class="eyebrow"><span>M15-C07　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M15-C07　/　图解与练习</span></div>
 <h2 id="title-1507" tabindex="-1">SystemUI 公开案例 · 如何独立复判通知面板异常？</h2>
 <p class="answer">真实样本可以验证帧关系，但不能证明某个修复已经奏效。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 15.07　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">真机公开样本复判</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">SystemUI</span><span class="edge">321 条实际记录</span><span class="target">320 个不同 surface token</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">通知面板 212512</span><span class="edge">关联 212562</span><span class="target">应用层迟到</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">SF 212562</span><span class="edge">自身记录准时</span><span class="target">不能强判显示故障</span></div></div><figcaption>来自 Perfetto 的 sysui_qsmedia_microbenchmark.pb。另用独立样本做盲判。该公开记录不含本项目修复后的同条件复测。</figcaption></figure>
@@ -125,7 +127,7 @@
 <div class="turn"><a href="#m15-c06">← 上一章</a><a class="next" data-next href="../m15-practice/index.html#m15-c08"><small>下一章 →</small>实战边界与继续深入的方向 · 什么情况下应该暂缓判断？</a></div>
 </section>
 <section class="chapter" id="m15-c08" aria-labelledby="title-1508">
-<div class="eyebrow"><span>M15-C08　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M15-C08　/　图解与练习</span></div>
 <h2 id="title-1508" tabindex="-1">实战边界与继续深入的方向 · 什么情况下应该暂缓判断？</h2>
 <p class="answer">能说明证据止于何处也是诊断能力的一部分。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 15.08　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">答辩检查</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">机制</span><span class="edge">画责任边与依赖</span><span class="target">解释谁等谁</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">证据</span><span class="edge">给出可运行查询</span><span class="target">复现候选帧</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">决策</span><span class="edge">列风险与验证</span><span class="target">明确回退条件</span></div></div><figcaption>若只有提交时间而无完成信号，应明确缺失证据。评分时优先看替代解释是否真的能被实验推翻。</figcaption></figure>

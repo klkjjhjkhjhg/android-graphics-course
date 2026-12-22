@@ -31,7 +31,10 @@ for(let width of [360,1280]){
  }
  await p.goto(home+'#theory/3/15')
  await p.click('.outline a:nth-of-type(2)')
- await p.waitForFunction(()=>localStorage.getItem('agc.theory.part.3')==='2')
+ await p.waitForFunction(()=>location.hash==='#theory/3/15/2')
+ if(await p.evaluate(()=>localStorage.length))throw Error('browsing wrote progress')
+ await p.locator('[data-record="c3.2"] [data-pin]').click()
+ if(await p.evaluate(()=>journal.state('c3.2')!==0))throw Error('pin changed progress')
  await p.goto(home)
  await p.waitForSelector('.hero')
  await p.locator('.hero a').last().click()

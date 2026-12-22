@@ -6,9 +6,9 @@
  const nav=[...document.querySelectorAll('aside nav a')]
  const bar=document.querySelector('.progress')
  const menu=document.getElementById('menu')
- const store=(k,v)=>{try{localStorage.setItem('agc.'+k,v)}catch{}}
- const read=k=>{try{return localStorage.getItem('agc.'+k)}catch{return null}}
- const done=c=>read('complete.'+c.id)==='1'
+
+
+ const done=c=>journal.done(c.id)
  let chapter
  function progress(){
    const n=all.filter(done).length
@@ -19,10 +19,7 @@
      a.classList.toggle('checked',done(all[i]))
      a.querySelector('b').textContent=done(all[i])?'✓':all[i].id.slice(-2)
    })
-   const marker=chapter.querySelector('.mark')
-   marker.hidden=false
-   marker.textContent=done(chapter)?'✓ 已学 · 撤销':'标为已学'
-   marker.setAttribute('aria-pressed',String(done(chapter)))
+   journal.refresh()
  }
  function showMenu(open){
    document.body.classList.toggle('open',open)
@@ -31,7 +28,7 @@
  }
  function render(){
    const id=location.hash.slice(1)
-   const resumed=byId.get(read('chapter'))
+   const resumed=byId.get(journal.pointer('chapter'))
    chapter=byId.get(id)||(!id&&resumed)||all[0]
    showMenu(false)
    all.forEach((c,i)=>{
@@ -42,7 +39,7 @@
    const study=new URLSearchParams(location.search).get('study')==='35'
    const at=routeIds.indexOf(chapter.id)
    if(study && at>=0){
-     store('study',chapter.id)
+
      const following=routeIds[at+1]
      const turn=chapter.querySelector('.turn')
      if(!turn.dataset.study){
@@ -54,14 +51,19 @@
        const prev=at?'<a href="'+studyURL(routeIds[at-1],'../../')+'">← 上一站</a>':''
        const href=following?studyURL(following,'../../'):'../index.html#paths'
        const title=following?following.toUpperCase()+' · '+modules[+following.slice(1,3)-1][2][following]:'回到学习路径'
-       turn.innerHTML=prev+'<a class="next" data-next href="'+href+'"><small>学完并继续精读 →</small></a>'
+       turn.innerHTML=prev+'<a class="next" data-next href="'+href+'"><small>标为已理解并继续精读 →</small></a>'
        const go=turn.querySelector('.next')
        go.append(title)
-       go.onclick=()=>{store('complete.'+id,'1');progress()}
+       go.onclick=e=>{if(!journal.mark(chapter.id,journal.state(chapter.id)===4?4:2,['study',following||chapter.id]))e.preventDefault();progress()}
        chapter.querySelector('.eyebrow span').textContent='精读 '+(at+1)+' / 35 · '+id.toUpperCase()
        turn.dataset.study='1'
      }
-   }else store('chapter',chapter.id)
+   }
+   if(!chapter.querySelector('[data-record]')){
+     chapter.querySelector('h2').insertAdjacentHTML('afterend',journal.picker(chapter.id))
+     chapter.querySelector('figure').insertAdjacentHTML('afterend',journal.annotate(chapter.id,chapter.id.toUpperCase()))
+   }
+   journal.connect(chapter,k=>[study&&at>=0?'study':'chapter',k],progress)
    document.title=chapter.querySelector('h2').textContent+' · '+chapter.id.toUpperCase()
    progress()
    window.scrollTo(0,0)
@@ -70,7 +72,7 @@
    if(current.offsetTop>pane.clientHeight-40)pane.scrollTop=current.offsetTop-pane.clientHeight*.5
  }
  for(const c of all){
-   c.querySelector('.mark').onclick=()=>{store('complete.'+c.id,done(c)?'0':'1');progress()}
+
    const fig=c.querySelector('figure')
    const items=[...fig.querySelectorAll('[data-step]')]
    const button=fig.querySelector('[data-focus]')

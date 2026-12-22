@@ -9,9 +9,7 @@ const routeIds=stages.flatMap(([,keys])=>keys.split(' ').map(x=>'m'+x.slice(0,2)
 function studyURL(id,root){
  return root+'courses/'+modules[Number(id.slice(1,3))-1][0]+'/index.html?study=35#'+id
 }
-function resumeStudy(read){
- const id=read('study')
- if(!routeIds.includes(id))return routeIds[0]
- const i=routeIds.indexOf(id)
- return routeIds.slice(i).concat(routeIds.slice(0,i)).find(x=>read('complete.'+x)!=='1')||id
+function resumeStudy(){
+ const id=journal.pointer('study')
+ return routeIds.includes(id)?id:routeIds.find(x=>!journal.done(x))||routeIds[0]
 }

@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/21/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/21/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 16　·　5 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/21/2">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m16-c02" aria-labelledby="title-1602">
-<div class="eyebrow"><span>M16-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M16-C02　/　图解与练习</span></div>
 <h2 id="title-1602" tabindex="-1">Vulkan WSI 与外部内存 · 两帧在途需要哪些不同的复用条件？</h2>
 <p class="answer">应用交换链、显式外部内存和 HWUI 窗口路径要分别分析。</p>
 <figure class="diagram track" aria-label="帧槽与图像"><div class="figtop"><b>图 16.02　帧槽与图像</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">四轮 WSI 提交 · 每列一轮，数字为对象下标</div><div class="step " data-step="1" ><span class="ordinal">01</span><b>帧槽</b><div class="ticks"><i class="tone0">0</i><i class="tone1">1</i><i class="tone0">0</i><i class="tone1">1</i></div><span>提交 fence 保护命令资源 C</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>图像</b><div class="ticks"><i class="tone2">2</i><i class="tone0">0</i><i class="tone1">1</i><i class="tone2">2</i></div><span>按 imageIndex 选呈现等待信号量 S</span></div></div><figcaption>竖读第三列，复用 C0 却配 S1。第四列再用 S2 前要重获图像 2 并满足获取同步。提交 fence 不能证明呈现已消费等待信号量，重建交换链时核对旧资源的所有使用者。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m16-vulkan-app-path/index.html#m16-c01"><small>下一章 →</small>ANGLE · 看到 GLES 调用会排除 Vulkan 吗？</a></div>
 </section>
 <section class="chapter" id="m16-c01" aria-labelledby="title-1601">
-<div class="eyebrow"><span>M16-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M16-C01　/　图解与练习</span></div>
 <h2 id="title-1601" tabindex="-1">ANGLE · 看到 GLES 调用会排除 Vulkan 吗？</h2>
 <p class="answer">GLES 入口可能经 ANGLE 落到 Vulkan，须核实实际选择。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 16.01　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">GLES 应用</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">EGL 选择</span><b class="target">ANGLE 实现</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">后端翻译</span><b class="target">Vulkan 调用</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">提交</span><b class="target">设备</b></div></div><figcaption>需要同时证明本进程选用 ANGLE 和它使用的实际后端。系统有 ANGLE 包或加载 Vulkan 库均不足以单独作证。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m16-c02">← 上一章</a><a class="next" data-next href="../m16-vulkan-app-path/index.html#m16-c04"><small>下一章 →</small>Graphite / Dawn 在 App 侧 · Graphite、Dawn、Vulkan 是同一层的选择吗？</a></div>
 </section>
 <section class="chapter" id="m16-c04" aria-labelledby="title-1604">
-<div class="eyebrow"><span>M16-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M16-C04　/　图解与练习</span></div>
 <h2 id="title-1604" tabindex="-1">Graphite / Dawn 在 App 侧 · Graphite、Dawn、Vulkan 是同一层的选择吗？</h2>
 <p class="answer">同一设备的不同进程可以使用不同图形后端。</p>
 <figure class="diagram tree" aria-label="结构与职责"><div class="figtop"><b>图 16.04　结构与职责</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">后端证据矩阵</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">应用自建</span><span class="edge">查实例与设备创建</span><span class="target">确认自身栈</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">HWUI</span><span class="edge">查管线和直接上下文</span><span class="target">区分 Ganesh</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">SF</span><span class="edge">查渲染引擎工厂</span><span class="target">独立核实 Graphite</span></div></div><figcaption>Dawn 是可选后端，不能由 Graphite 存在反推已走 Dawn。分别保留三方 PID 和初始化证据。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m16-c01">← 上一章</a><a class="next" data-next href="../m16-vulkan-app-path/index.html#m16-c03"><small>下一章 →</small>ADPF 与 game mode · 调用性能提示后帧时间没变，如何解释？</a></div>
 </section>
 <section class="chapter" id="m16-c03" aria-labelledby="title-1603">
-<div class="eyebrow"><span>M16-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M16-C03　/　图解与练习</span></div>
 <h2 id="title-1603" tabindex="-1">ADPF 与 game mode · 调用性能提示后帧时间没变，如何解释？</h2>
 <p class="answer">性能提示是输入，设备如何响应与帧结果需要另测。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 16.03　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">不同控制面</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">ADPF</span><span class="edge">报告工作量与目标</span><span class="target">观察调度响应</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">游戏模式</span><span class="edge">用户或系统策略</span><span class="target">检查干预设置</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">实际效果</span><span class="edge">帧时间与功耗</span><span class="target">对照复测</span></div></div><figcaption>提示调用成功不保证提频。保持模式和温度一致，再比较关键线程运行、等待和呈现尾延迟。</figcaption></figure>
@@ -80,7 +82,7 @@
 <div class="turn"><a href="#m16-c04">← 上一章</a><a class="next" data-next href="../m16-vulkan-app-path/index.html#m16-c05"><small>下一章 →</small>Vulkan 扩展与运行时验收 · 声称支持某扩展需要哪些证据？</a></div>
 </section>
 <section class="chapter" id="m16-c05" aria-labelledby="title-1605">
-<div class="eyebrow"><span>M16-C05　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M16-C05　/　图解与练习</span></div>
 <h2 id="title-1605" tabindex="-1">Vulkan 扩展与运行时验收 · 声称支持某扩展需要哪些证据？</h2>
 <p class="answer">区分能力、启用、执行与验证。呈现路径看画面，计算路径看输出。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 16.05　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">设备验收</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">枚举扩展</span><span class="edge">设备报告能力</span><span class="target">可能支持</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">创建时启用</span><span class="edge">核对参数与返回</span><span class="target">允许调用</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">目标场景</span><span class="edge">观察入口与结果</span><span class="target">确认使用</span></div></div><figcaption>核对功能位与队列族。涉及窗口呈现时再查目标表面支持。驱动内部调度与硬件计数需设备侧材料。</figcaption></figure>

@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/9/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/9/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 04　·　4 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/9/1">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m04-c01" aria-labelledby="title-0401">
-<div class="eyebrow"><span>M04-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M04-C01　/　图解与练习</span></div>
 <h2 id="title-0401" tabindex="-1">RenderProxy 在哪里把一帧交给渲染线程？</h2>
 <p class="answer">JNI 传入帧信息，真正的线程切换发生在任务入队之后。</p>
 <figure class="diagram seq" aria-label="交互时序"><div class="figtop"><b>图 04.01　交互时序</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="lanes" style="--n:3"><div class="heads"><b>Java UI</b><b>Native UI</b><b>RenderThread</b></div><div class="step " data-step="1" style="--a:0;--b:1"><span class="ordinal">01</span><div class="rails"><i></i><i></i><i></i></div><b class="actor">Java UI <span>→</span> Native UI</b><span class="signal right">传入代理句柄与 FrameInfo</span></div><div class="step " data-step="2" style="--a:1;--b:1"><span class="ordinal">02</span><div class="rails"><i></i><i></i><i></i></div><b class="actor">Native UI <span>↻</span></b><span class="signal local">校验长度，复制时间字段</span></div><div class="step " data-step="3" style="--a:1;--b:1"><span class="ordinal">03</span><div class="rails"><i></i><i></i><i></i></div><b class="actor">Native UI <span>↻</span></b><span class="signal local">调用 DrawFrameTask.drawFrame</span></div><div class="step " data-step="4" style="--a:1;--b:2"><span class="ordinal">04</span><div class="rails"><i></i><i></i><i></i></div><b class="actor">Native UI <span>→</span> RenderThread</b><span class="signal right">把 run 投递到 RT 队列</span></div><div class="step " data-step="5" style="--a:1;--b:1"><span class="ordinal">05</span><div class="rails"><i></i><i></i><i></i></div><b class="actor">Native UI <span>↻</span></b><span class="signal local">等待 mSignal，释放锁</span></div><div class="step " data-step="6" style="--a:2;--b:2"><span class="ordinal">06</span><div class="rails"><i></i><i></i><i></i></div><b class="actor">RenderThread <span>↻</span></b><span class="signal local">同步本帧状态</span></div><div class="step " data-step="7" style="--a:1;--b:2"><span class="ordinal">07</span><div class="rails"><i></i><i></i><i></i></div><b class="actor">RenderThread <span>→</span> Native UI</b><span class="signal left">发信号，等待者可竞争锁</span></div><div class="step " data-step="8" style="--a:0;--b:1"><span class="ordinal">08</span><div class="rails"><i></i><i></i><i></i></div><b class="actor">Native UI <span>→</span> Java UI</b><span class="signal left">返回同步结果位</span></div></div></div><figcaption>前两列共用同一个线程。看箭头跨到第三列的位置，区分语言边界和调度边界。图中选择一次 UI 先进入等待的执行顺序。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m04-render-proxy/index.html#m04-c02"><small>下一章 →</small>DrawFrameTask 为什么有时提前唤醒 UI？</a></div>
 </section>
 <section class="chapter" id="m04-c02" aria-labelledby="title-0402">
-<div class="eyebrow"><span>M04-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M04-C02　/　图解与练习</span></div>
 <h2 id="title-0402" tabindex="-1">DrawFrameTask 为什么有时提前唤醒 UI？</h2>
 <p class="answer">能否早唤醒由 prepareTextures 决定，本帧能否进入 draw 另看跳过原因。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 04.02　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">syncFrameState 返回值 × 是否有跳过原因</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">允许早唤醒 · 可画</span><span class="edge">通知 UI</span><span class="target">再进入 draw</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">允许早唤醒 · 跳过</span><span class="edge">通知 UI</span><span class="target">处理遗留工作</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">不能早唤醒 · 可画</span><span class="edge">先执行 draw 路径</span><span class="target">后段通知 UI</span></div><div class="step " data-step="4" ><span class="ordinal">04</span><span class="origin">不能早唤醒 · 跳过</span><span class="edge">先处理遗留工作</span><span class="target">后段通知 UI</span></div></div><figcaption>四行是两个条件的逻辑组合，未承诺每台设备都能复现每种组合。先横向读执行顺序，再纵向比较同一列。draw 内部仍可能提前返回。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m04-c01">← 上一章</a><a class="next" data-next href="../m04-render-proxy/index.html#m04-c03"><small>下一章 →</small>为什么平移后新旧位置都可能要画？</a></div>
 </section>
 <section class="chapter" id="m04-c03" aria-labelledby="title-0403">
-<div class="eyebrow"><span>M04-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M04-C03　/　图解与练习</span></div>
 <h2 id="title-0403" tabindex="-1">为什么平移后新旧位置都可能要画？</h2>
 <p class="answer">属性同步时，渲染线程在复制前后分别考虑旧位置和新位置的损伤。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 04.03　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">UI 写平移量</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">设置脏位</span><b class="target">暂存属性</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">全量同步</span><b class="target">旧位置标脏</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">复制属性</span><b class="target">新位置标脏</b></div><div class="step " data-step="4" ><span class="ordinal">04</span><span class="edge">合并影响</span><b class="target">本帧损伤</b></div></div><figcaption>假设一个宽 40 的不透明方块从横坐标 10 移到 35。旧区间 [10,50) 和新区间 [35,75) 的并集为 [10,75)。只画新区间，左边可能留下旧像素。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m04-c02">← 上一章</a><a class="next" data-next href="../m04-render-proxy/index.html#m04-c04"><small>下一章 →</small>UI、RT 和 GPU 分别在等什么？</a></div>
 </section>
 <section class="chapter" id="m04-c04" aria-labelledby="title-0404">
-<div class="eyebrow"><span>M04-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M04-C04　/　图解与练习</span></div>
 <h2 id="title-0404" tabindex="-1">UI、RT 和 GPU 分别在等什么？</h2>
 <p class="answer">先找到等待的对象和释放条件，才能判断等待是否传到了 UI。</p>
 <figure class="diagram time" aria-label="时间线 · ms"><div class="figtop"><b>图 04.04　时间线 · ms</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="ruler"><b>0</b><b>6</b><b>12 ms</b></div><div class="step " data-step="1" ><span class="ordinal">01</span><b>UI</b><div class="bands"><i class="tone0" style="left:0.00000%;width:8.33333%"></i><i class="tone1" style="left:8.33333%;width:25.00000%"></i><i class="tone2" style="left:33.33333%;width:16.66667%"></i></div><div class="spans"><span><i class="tone0"></i>0–1 记录</span><span><i class="tone1"></i>1–4 等同步</span><span><i class="tone2"></i>4–6 下一任务</span></div></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>RT</b><div class="bands"><i class="tone0" style="left:8.33333%;width:25.00000%"></i><i class="tone1" style="left:33.33333%;width:25.00000%"></i><i class="tone2" style="left:58.33333%;width:8.33333%"></i></div><div class="spans"><span><i class="tone0"></i>1–4 准备树</span><span><i class="tone1"></i>4–7 等槽位</span><span><i class="tone2"></i>7–8 提交</span></div></div><div class="step " data-step="3" ><span class="ordinal">03</span><b>GPU</b><div class="bands"><i class="tone0" style="left:0.00000%;width:41.66667%"></i><i class="tone1" style="left:66.66667%;width:25.00000%"></i></div><div class="spans"><span><i class="tone0"></i>0–5 前序工作</span><span><i class="tone1"></i>8–11 本帧工作</span></div></div><div class="step " data-step="4" ><span class="ordinal">04</span><b>消费端</b><div class="bands"><i class="tone0" style="left:41.66667%;width:16.66667%"></i><i class="tone1" style="left:91.66667%;width:8.33333%"></i></div><div class="spans"><span><i class="tone0"></i>5–7 释放旧槽</span><span><i class="tone1"></i>11–12 读取</span></div></div></div><figcaption>教学示意，单位为 ms。假设在 4 ms 已提前通知 UI，等待槽位发生在之后的取帧阶段。UI 的本次等待不包含 4 到 7 ms，但下一帧仍可能排在 RT 工作后。</figcaption></figure>

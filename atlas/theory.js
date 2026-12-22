@@ -1,29 +1,30 @@
 // The two reading lengths share the same units and concept anchors.
 const theoryHref=(n,d=15,p=0)=>'#theory/'+n+'/'+d+(p?'/'+p:'')
-const readingTime=()=>read('theory.time')==='30'?30:15
-const readingUnit=()=>units[+read('theory.unit')-1]?+read('theory.unit'):1
-const readingPart=n=>[1,2,3].includes(+read('theory.part.'+n))?+read('theory.part.'+n):0
+const cursor=()=>String(journal.pointer('theory')||'1/15/0').split('/').map(Number)
+const readingTime=()=>cursor()[1]
+const readingUnit=()=>cursor()[0]
+const readingPart=n=>n===readingUnit()?cursor()[2]:0
 const resumeTheory=(d=readingTime())=>theoryHref(readingUnit(),d,readingPart(readingUnit()))
-const theoryDone=n=>read('theory.done.'+n)==='1'
+const theoryDone=n=>journal.done('u'+n)
 const groups=['建立全景','生成内容','交付与显示','串起证据']
 const groupOf=i=>[0,1,1,1,1,2,2,3][i]
 function syllabus(){
  const n=readingUnit()
- return `<div class="syllabus">${groups.map((group,g)=>`<div><small>${group}</small>${units.map(([name,title,,,topics],i)=>groupOf(i)===g?`<a href="${theoryHref(i+1,readingTime())}" aria-current="${i+1===n}"><b>${theoryDone(i+1)?'✓':num(i+1)}　${name}</b><span>${title}<em>${topics.map(row=>row[0]).join(' · ')}</em></span></a>`:'').join('')}</div>`).join('')}</div>`
+ return `<div class="syllabus">${groups.map((group,g)=>`<div><small>${group}</small>${units.map(([name,title,,,topics],i)=>groupOf(i)===g?`<a href="${theoryHref(i+1,readingTime())}" aria-current="${i+1===n}"><b>${theoryDone(i+1)?'✓':num(i+1)}　${name}</b><span>${title} ${journal.badge("u"+(i+1))}<em>${topics.map(row=>row[0]).join(' · ')}</em></span></a>`:'').join('')}</div>`).join('')}</div>`
 }
 function theoryHome(){
  const n=readingUnit(), part=readingPart(n)
  const done=units.filter((_,i)=>theoryDone(i+1)).length
- const verb=done===units.length?'重读':read('theory.unit')?'继续':'开始'
- return `<div class="hero"><small>理论主线　/　第 ${num(n)} 讲　·　已读 ${done} / 8</small>
- <h1>${units[n-1][1]}</h1><p>${part?'上次读到第 '+part+' 节 · '+units[n-1][4][part-1][0]:units[n-1][2]}</p>
+ const verb=done===units.length?'重读':journal.pointer('theory')?'继续':'开始'
+ return `<div class="hero"><small>理论主线　/　第 ${num(n)} 讲　·　已理解或掌握 ${done} / 8</small>
+ <h1>${units[n-1][1]}</h1><p>${part?'已标记到第 '+part+' 节 · '+units[n-1][4][part-1][0]:units[n-1][2]}</p>
  <div class="actions"><a class="action" href="${resumeTheory(15)}">${verb} 15 分钟 · 主线 →</a><a class="action" href="${resumeTheory(30)}">${verb} 30 分钟 · 深入 →</a></div>
  <small>同一讲、同一进度。深入版在每个概念后增加一张原理图和技术讲解。</small></div>
- <div class="gateway"><h2>知识地图 · 一次下拉，八讲串起</h2>
+ ${journal.overview()}<div class="gateway"><h2>知识地图 · 一次下拉，八讲串起</h2>
  <a href="#map">查看进程、数据和同步关系 →</a>${syllabus()}</div>`
 }
 function returnTheory(){
- return `<a href="${resumeTheory()}">${read('theory.unit')?'继续':'开始'}理论第 ${num(readingUnit())} 讲 →</a>`
+ return `<a href="${resumeTheory()}">${journal.pointer('theory')?'继续':'开始'}理论第 ${num(readingUnit())} 讲 →</a>`
 }
 function unitForModule(m){
  return units.flatMap(([name,,,,topics],i)=>topics.some(t=>t.slice(3).some(k=>+k.slice(0,2)===m))?
@@ -49,16 +50,16 @@ function theoryReader(root,n,d){
  const exam=[null,null,null,0,1,null,2,2][n-1]
  const next=n%units.length+1
  const duration=d===15?30:15
- save('theory.unit',n)
- save('theory.time',d)
+
+
  const topicLink=(k,i)=>`<a href="${theoryHref(n,d,i+1)}">${i+1}　${k[0]}</a>`
  function figure(key){
    const [id,answer,,deep,more]=concepts[key]
-   return `<div class="drawing" data-key="${key}"></div><p>${deep}</p><p>${more}</p>
+   return `<div class="drawing" data-key="${key}"></div>${journal.annotate("c"+n+"."+(topics.findIndex(x=>x.slice(3).includes(key))+1),id.toUpperCase())}<p>${deep}</p><p>${more}</p>
    <a class="citation" href="${chapter(id)}" target="_blank" rel="noopener">${id.toUpperCase()} · 查看本图出处和源码 ↗</a>`
  }
  root.innerHTML=`<small>理论主线　/　${groups[groupOf(n-1)]}　·　第 ${num(n)} / 08 讲　·　约 ${d} 分钟</small>
- <h1>${title}</h1>
+ <h1>${title}</h1>${journal.picker("u"+n)}
  <div class="spine">${units.map(([v],i)=>`<a aria-current="${i+1===n}" href="${theoryHref(i+1,d)}">${num(i+1)} ${v}</a>`).join('')}</div>
  ${frameOverview(n,d)}
  <div class="reading"><div class="outline"><small>本讲脉络</small>${topics.map(topicLink).join('')}
@@ -66,13 +67,13 @@ function theoryReader(root,n,d){
  <div class="prose">
  ${n>1?`<div class="recap"><small>承接第 ${num(n-1)} 讲</small><br>${units[n-2][3]}</div>`:''}
  <p>${intro}</p>
- ${topics.map(([heading,body,bridge,a,b],i)=>`<div class="concept"><small>${num(n)}.${i+1}　/　${name}</small><h2>${heading}</h2>
+ ${topics.map(([heading,body,bridge,a,b],i)=>`<div class="concept"><small>${num(n)}.${i+1}　/　${name}</small><h2>${heading}</h2>${journal.picker("c"+n+"."+(i+1))}
  <p>${body}</p>${figure(a)}
  ${d===30?`<div class="extension"><small>深入一层　·　${concepts[b][0].toUpperCase()}</small><p>${bridge}</p>${figure(b)}</div>`:''}</div>`).join('')}
  <div class="recap"><small>把这一段放回全图</small><h2>${summary}</h2>
  ${n<8?'下一讲 · '+units[n][1]:'从输入到显示的主线已串起，可以回到地图按概念查阅。'}
- <div class="actions"><a class="action finish" href="${n<8?theoryHref(next,d):'#'}">${n<8?'读完，继续下一讲 →':'读完全程，返回知识地图'}</a>
- <a class="pause" href="#">读完，今天到这里</a></div></div>
+ <div class="actions"><a class="action finish" href="${n<8?theoryHref(next,d):'#'}">${n<8?'标为已理解，继续下一讲 →':'标为已理解，返回知识地图'}</a>
+ <a class="pause" href="#">标为已理解，今天到这里</a></div></div>
  <div class="review"><small>可选 · 学后复核</small><p>合上正文，用自己的话连起这三个概念。</p>
  ${topics.map(([, , ,key])=>{const [,,,,,question,answer]=concepts[key];return `<details><summary>${question}</summary><p>${answer}</p></details>`}).join('')}
  ${exam!=null?`<a href="${practiceHref(exam,15)}">进入 ${cases[exam].name} 会诊 · ${cases[exam].title} →</a>`:''}</div>
@@ -89,15 +90,16 @@ function theoryReader(root,n,d){
    const i=sections.filter(el=>el.getBoundingClientRect().top<innerHeight*.35).length
    if(part===i)return
    part=i
-   save('theory.part.'+n,i)
+
    root.querySelector('.depth').href=theoryHref(n,duration,i)
    sections.forEach((_,k)=>links[k].setAttribute('aria-current',String(k+1===i)))
  }
- root.querySelectorAll('.finish,.pause').forEach(a=>a.onclick=()=>{
+ journal.connect(root,id=>['theory',n+'/'+d+'/'+(id.startsWith('c')?id.split('.')[1]:0)])
+ root.querySelectorAll('.finish,.pause').forEach(a=>a.onclick=e=>{
    stopReading()
-   save('theory.done.'+n,1)
-   save('theory.part.'+n,0)
-   save('theory.unit',n<8?next:units.findIndex((_,i)=>!theoryDone(i+1))+1||1)
+   const target=n<8?next:units.findIndex((_,i)=>i!==n-1&&!theoryDone(i+1))+1||1
+   if(!journal.mark('u'+n,journal.state('u'+n)===4?4:2,['theory',target+'/'+d+'/0']))e.preventDefault()
+
  })
  links.forEach(a=>a.onclick=()=>{
    if(a.hash===location.hash&&sections[at-1])sections[at-1].scrollIntoView()

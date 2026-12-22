@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/10/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/10/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 05　·　13 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/10/1">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m05-c01" aria-labelledby="title-0501">
-<div class="eyebrow"><span>M05-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C01　/　图解与练习</span></div>
 <h2 id="title-0501" tabindex="-1">HWUI 在图形栈中的位置 · 通知文字没变，只移位置，哪一步可以省？</h2>
 <p class="answer">HWUI 把节点树绘制到目标缓冲，跨窗口合成由 SF 组织。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 05.01　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">View 录制</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">保存绘制内容</span><b class="target">节点树</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">RT 同步</span><b class="target">回放</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">Skia 绘制</span><b class="target">窗口缓冲</b></div></div><figcaption>只修改通知行的位置可复用指令，但仍需根据新变换重新决定损伤和绘制。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m05-hwui/index.html#m05-c02"><small>下一章 →</small>渲染后端选择 · 设备支持 Vulkan，应用却跑 GL，矛盾吗？</a></div>
 </section>
 <section class="chapter" id="m05-c02" aria-labelledby="title-0502">
-<div class="eyebrow"><span>M05-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C02　/　图解与练习</span></div>
 <h2 id="title-0502" tabindex="-1">渲染后端选择 · 设备支持 Vulkan，应用却跑 GL，矛盾吗？</h2>
 <p class="answer">后端选择取决于进程选型时读到的策略和缓存。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 05.02　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">后端选择</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">已有缓存</span><span class="edge">直接返回</span><span class="target">沿用原管线</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">未锁定</span><span class="edge">覆盖值为 skiavk</span><span class="target">Vulkan</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">其他候选</span><span class="edge">未命中 skiavk</span><span class="target">GL</span></div></div><figcaption>先查静态缓存，再由 use_vulkan 提供缺省值，debug.hwui.renderer 可覆盖，get 调用锁定结果。Android 工厂不编入这里的 SkiaCpu 分支，创建 GrDirectContext 失败处有致命检查，不能假设自动回退。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m05-c01">← 上一章</a><a class="next" data-next href="../m05-hwui/index.html#m05-c04"><small>下一章 →</small>RenderNode 树到绘制命令的转换 · 父节点进入 prepareTree 就说明父内容重录了吗？</a></div>
 </section>
 <section class="chapter" id="m05-c04" aria-labelledby="title-0504">
-<div class="eyebrow"><span>M05-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C04　/　图解与练习</span></div>
 <h2 id="title-0504" tabindex="-1">RenderNode 树到绘制命令的转换 · 父节点进入 prepareTree 就说明父内容重录了吗？</h2>
 <p class="answer">准备渲染树会同步变更、计算损伤并安排需要更新的层。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 05.04　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">根节点</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">全量准备</span><b class="target">同步属性</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">提交新列表</span><b class="target">遍历孩子</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">汇总损伤</span><b class="target">按需更新层</b></div></div><figcaption>prepareTree 可遍历已录好的节点，遍历本身不能作为 Java 重录的计数器。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m05-c02">← 上一章</a><a class="next" data-next href="../m05-hwui/index.html#m05-c05"><small>下一章 →</small>RenderThread 渲染循环 · 没有新的 UI 提交，RT 可以工作吗？</a></div>
 </section>
 <section class="chapter" id="m05-c05" aria-labelledby="title-0505">
-<div class="eyebrow"><span>M05-C05　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C05　/　图解与练习</span></div>
 <h2 id="title-0505" tabindex="-1">RenderThread 渲染循环 · 没有新的 UI 提交，RT 可以工作吗？</h2>
 <p class="answer">任务队列和帧回调都在消耗 RenderThread 的执行时间。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 05.05　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">RT 常驻循环</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">队列有任务</span><span class="edge">processQueue</span><span class="target">执行同步请求</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">待注册回调</span><span class="edge">申请 VSync</span><span class="target">按时分发 doFrame</span></div></div><figcaption>初始化线程局部状态发生在循环外。回调与队列共用线程，前一项未结束会推迟后续任务。</figcaption></figure>
@@ -80,7 +82,7 @@
 <div class="turn"><a href="#m05-c04">← 上一章</a><a class="next" data-next href="../m05-hwui/index.html#m05-c03"><small>下一章 →</small>IRenderPipeline 接口 · 两个后端在绘制失败时都跳过交换吗？</a></div>
 </section>
 <section class="chapter" id="m05-c03" aria-labelledby="title-0503">
-<div class="eyebrow"><span>M05-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C03　/　图解与练习</span></div>
 <h2 id="title-0503" tabindex="-1">IRenderPipeline 接口 · 两个后端在绘制失败时都跳过交换吗？</h2>
 <p class="answer">同一套取帧、绘制、交换接口可以有不同的同步语义。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 05.03　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">同一窗口交换</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">SkiaGL</span><span class="edge">绘制成功或损伤要求</span><span class="target">EGL 交换</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">SkiaVulkan</span><span class="edge">绘制成功</span><span class="target">移动 presentFence</span></div></div><figcaption>getFrame 对应 EGL beginFrame 或 Vulkan dequeueNextBuffer。两路在独立 HardwareBuffer 目标上均可能跳过窗口交换。</figcaption></figure>
@@ -95,7 +97,7 @@
 <div class="turn"><a href="#m05-c05">← 上一章</a><a class="next" data-next href="../m05-hwui/index.html#m05-c07"><small>下一章 →</small>缓冲与 CanvasContext 提交 · 记录里有 SwapBuffers 就说明交换成功吗？</a></div>
 </section>
 <section class="chapter" id="m05-c07" aria-labelledby="title-0507">
-<div class="eyebrow"><span>M05-C07　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C07　/　图解与练习</span></div>
 <h2 id="title-0507" tabindex="-1">缓冲与 CanvasContext 提交 · 记录里有 SwapBuffers 就说明交换成功吗？</h2>
 <p class="answer">绘制、要求交换、成功交付是三个判据。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 05.07　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">CanvasContext</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">取帧</span><b class="target">Frame</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">计算损伤</span><b class="target">管线 draw</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">等待帧任务</span><b class="target">swapBuffers</b></div></div><figcaption>需要交换时，TIMED_OUT 分支请求后续回调，其他错误或交换失败可能清空 Surface。标记交换时间不保证真的入队。</figcaption></figure>
@@ -110,7 +112,7 @@
 <div class="turn"><a href="#m05-c03">← 上一章</a><a class="next" data-next href="../m05-hwui/index.html#m05-c06"><small>下一章 →</small>图层与 offscreen layer · 何时值得把通知卡片缓存成层？</a></div>
 </section>
 <section class="chapter" id="m05-c06" aria-labelledby="title-0506">
-<div class="eyebrow"><span>M05-C06　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C06　/　图解与练习</span></div>
 <h2 id="title-0506" tabindex="-1">图层与 offscreen layer · 何时值得把通知卡片缓存成层？</h2>
 <p class="answer">内容稳定时缓存可能有利，频繁失效时要计入重建和采样成本。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 05.06　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">三类中间内容</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">硬件层</span><span class="edge">跨帧复用</span><span class="target">脏时更新</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">saveLayer</span><span class="edge">局部隔离混合</span><span class="target">恢复时合入</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">外部纹理</span><span class="edge">外部生产者</span><span class="target">等待新内容</span></div></div><figcaption>缓存的收益取决于复用次数。每帧变化的大面积子树可能同时支付更新离屏和再次采样的成本。</figcaption></figure>
@@ -125,7 +127,7 @@
 <div class="turn"><a href="#m05-c07">← 上一章</a><a class="next" data-next href="../m05-hwui/index.html#m05-c09"><small>下一章 →</small>RenderEffect 与窗口背景模糊 · 关闭模糊就顺滑，能确定是应用端慢吗？</a></div>
 </section>
 <section class="chapter" id="m05-c09" aria-labelledby="title-0509">
-<div class="eyebrow"><span>M05-C09　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C09　/　图解与练习</span></div>
 <h2 id="title-0509" tabindex="-1">RenderEffect 与窗口背景模糊 · 关闭模糊就顺滑，能确定是应用端慢吗？</h2>
 <p class="answer">先找效果的执行进程，再讨论覆盖面积和采样成本。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 05.09　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">模糊在哪执行</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">View RenderEffect</span><span class="edge">节点图像滤镜</span><span class="target">应用渲染端</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">窗口背景模糊</span><span class="edge">跨层背景</span><span class="target">查 SF 合成</span></div></div><figcaption>固定半径把宽高各减半，覆盖像素约剩四分之一。再固定面积改变半径，分开观察两端 GPU 时间。</figcaption></figure>
@@ -140,7 +142,7 @@
 <div class="turn"><a href="#m05-c06">← 上一章</a><a class="next" data-next href="../m05-hwui/index.html#m05-c08"><small>下一章 →</small>缓存与 GPU 内存 · 缓存下降 30 MiB 能证明优化有效吗？</a></div>
 </section>
 <section class="chapter" id="m05-c08" aria-labelledby="title-0508">
-<div class="eyebrow"><span>M05-C08　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C08　/　图解与练习</span></div>
 <h2 id="title-0508" tabindex="-1">缓存与 GPU 内存 · 缓存下降 30 MiB 能证明优化有效吗？</h2>
 <p class="answer">回收能降低驻留，也可能把资源重建成本推到下次可见帧。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 05.08　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">缓存压力</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">trimMemory</span><b class="target">清理可释放项</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">返回前台</span><b class="target">重建缺失资源</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">复测</span><b class="target">稳定帧</b></div></div><figcaption>假设从 80 降至 50 MiB，恢复后回到 78 MiB，应同时比较首帧和后十帧，区分重建与持续增长。</figcaption></figure>
@@ -155,7 +157,7 @@
 <div class="turn"><a href="#m05-c09">← 上一章</a><a class="next" data-next href="../m05-hwui/index.html#m05-c10"><small>下一章 →</small>文本与字形 · 新增一个字为什么可能比重复整行更贵？</a></div>
 </section>
 <section class="chapter" id="m05-c10" aria-labelledby="title-0510">
-<div class="eyebrow"><span>M05-C10　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C10　/　图解与练习</span></div>
 <h2 id="title-0510" tabindex="-1">文本与字形 · 新增一个字为什么可能比重复整行更贵？</h2>
 <p class="answer">文字成本可能来自排版、字形生成、图集更新或设备采样。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 05.10　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">文本</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">整形</span><b class="target">字形序列</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">查询缓存</span><b class="target">缺失字形</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">栅格化并上传</span><b class="target">图集采样</b></div></div><figcaption>仅以使用图集的路径为例。用同一字号重复画相同字符，再引入新字形，分离文本布局和首次填充成本。</figcaption></figure>
@@ -170,7 +172,7 @@
 <div class="turn"><a href="#m05-c08">← 上一章</a><a class="next" data-next href="../m05-hwui/index.html#m05-c11"><small>下一章 →</small>窗口颜色请求与 HWUI 目标 · 请求广色域就一定分配半浮点目标吗？</a></div>
 </section>
 <section class="chapter" id="m05-c11" aria-labelledby="title-0511">
-<div class="eyebrow"><span>M05-C11　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C11　/　图解与练习</span></div>
 <h2 id="title-0511" tabindex="-1">窗口颜色请求与 HWUI 目标 · 请求广色域就一定分配半浮点目标吗？</h2>
 <p class="answer">窗口模式会影响目标配置，实际像素格式还需确认。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 05.11　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">窗口请求</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">能力筛选</span><b class="target">ColorMode</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">设置颜色属性</span><b class="target">目标格式</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">重新配置</span><b class="target">窗口表面</b></div></div><figcaption>色彩模式变化可触发 setupPipelineSurface，检查实际分配与输出标签，不能从请求直接认定 HDR 已生效。</figcaption></figure>
@@ -185,7 +187,7 @@
 <div class="turn"><a href="#m05-c10">← 上一章</a><a class="next" data-next href="../m05-hwui/index.html#m05-c12"><small>下一章 →</small>跳帧与绘制停滞 · 补偿动画为什么可能遇到 AlreadyDrawn？</a></div>
 </section>
 <section class="chapter" id="m05-c12" aria-labelledby="title-0512">
-<div class="eyebrow"><span>M05-C12　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C12　/　图解与练习</span></div>
 <h2 id="title-0512" tabindex="-1">跳帧与绘制停滞 · 补偿动画为什么可能遇到 AlreadyDrawn？</h2>
 <p class="answer">先问本轮是否要求新内容，再看在哪个检查点停止。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 05.12　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">没有新图像</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">缺目标</span><span class="edge">NoOutputTarget</span><span class="target">查窗口寿命</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">无缓冲</span><span class="edge">NoBuffer</span><span class="target">查预留结果</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">无损伤</span><span class="edge">NothingToDraw</span><span class="target">查内容是否改变</span></div></div><figcaption>将跳过原因和用户是否期待新内容分开。静态面板省掉无变化的绘制可以是正确行为。</figcaption></figure>
@@ -200,7 +202,7 @@
 <div class="turn"><a href="#m05-c11">← 上一章</a><a class="next" data-next href="../m05-hwui/index.html#m05-c13"><small>下一章 →</small>HWUI 边界与演进 · 一张架构路线图可以证明当前实现吗？</a></div>
 </section>
 <section class="chapter" id="m05-c13" aria-labelledby="title-0513">
-<div class="eyebrow"><span>M05-C13　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M05-C13　/　图解与练习</span></div>
 <h2 id="title-0513" tabindex="-1">HWUI 边界与演进 · 一张架构路线图可以证明当前实现吗？</h2>
 <p class="answer">区分平台候选、构建包含和设备启用三个层次。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 05.13　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">演进证据</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">代码存在</span><span class="edge">找工厂分支</span><span class="target">候选路径</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">构建接入</span><span class="edge">查编译条件</span><span class="target">可用路径</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">运行启用</span><span class="edge">查 PID 与栈</span><span class="target">实际路径</span></div></div><figcaption>独立渲染线程仍可共享进程地址空间。声称跨进程渲染还应找到传输协议和服务进程。</figcaption></figure>

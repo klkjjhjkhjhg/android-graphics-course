@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/19/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/19/1">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 14　·　10 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/19/1">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m14-c01" aria-labelledby="title-1401">
-<div class="eyebrow"><span>M14-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M14-C01　/　图解与练习</span></div>
 <h2 id="title-1401" tabindex="-1">帧与刷新 · 怎么计算一段记录里的重复刷新？</h2>
 <p class="answer">刷新次数、提交数与实际采用的新图数量要分别计算。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 14.01　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">100 ms 固定 120 Hz 窗口</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">面板刷新</span><span class="edge">假设完整 12 拍</span><span class="target">12 次扫描机会</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">应用提交</span><span class="edge">7 张中 1 张未显示</span><span class="target">6 张新内容</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">其余刷新</span><span class="edge">沿用已有图像</span><span class="target">6 次重复</span></div></div><figcaption>假设无跨窗口结转、单层且每拍至多一张新内容。重复是否异常要看内容目标。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m14-performance-attribution/index.html#m14-c03"><small>下一章 →</small>FrameTimeline 预期与实际记录 · 如何避免连接产生重复行？</a></div>
 </section>
 <section class="chapter" id="m14-c03" aria-labelledby="title-1403">
-<div class="eyebrow"><span>M14-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M14-C03　/　图解与练习</span></div>
 <h2 id="title-1403" tabindex="-1">FrameTimeline 预期与实际记录 · 如何避免连接产生重复行？</h2>
 <p class="answer">先区分应用层与显示层记录，再谈连接条件。</p>
 <figure class="diagram net" aria-label="数据与控制"><div class="figtop"><b>图 14.03　数据与控制</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">应用预期</span><span class="edge">进程实例和 surface token</span><span class="target">核查预期时间窗</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">应用实际</span><span class="edge">再看图层与实际记录 ID</span><span class="target">保留每层差异</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">显示实际</span><span class="edge">有效 display token</span><span class="target">查 SF 行</span></div></div><figcaption>同一 token 可出现多层，预期记录也可能不唯一。先数候选、看 flow，再做时长比较。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m14-c01">← 上一章</a><a class="next" data-next href="../m14-performance-attribution/index.html#m14-c08"><small>下一章 →</small>Perfetto 双 token 关联 · 同一 surface token 为什么对应不同显示帧？</a></div>
 </section>
 <section class="chapter" id="m14-c08" aria-labelledby="title-1408">
-<div class="eyebrow"><span>M14-C08　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M14-C08　/　图解与练习</span></div>
 <h2 id="title-1408" tabindex="-1">Perfetto 双 token 关联 · 同一 surface token 为什么对应不同显示帧？</h2>
 <p class="answer">单个 surface token 可以对应不同层和不同显示帧。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 14.08　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">真实样本 · surface 212512</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">StatusBar 1704</span><span class="edge">display 212540</span><span class="target">On-time Present</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">NotificationShade 1710</span><span class="edge">display 212562</span><span class="target">Late Present</span></div></div><figcaption>实测两条应用记录起点仅差 40 ns。按时间最近或 surface token 单独连接都会丢失图层语义。打开实验室运行查询。 状态栏和通知面板都来自 com.android.systemui。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m14-c03">← 上一章</a><a class="next" data-next href="../m14-performance-attribution/index.html#m14-c02"><small>下一章 →</small>Choreographer 与 vsync · 通知晚到和运行晚各占多少？</a></div>
 </section>
 <section class="chapter" id="m14-c02" aria-labelledby="title-1402">
-<div class="eyebrow"><span>M14-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M14-C02　/　图解与练习</span></div>
 <h2 id="title-1402" tabindex="-1">Choreographer 与 vsync · 通知晚到和运行晚各占多少？</h2>
 <p class="answer">预期、通知和实际运行需要三个时间点。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 14.02　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">时间参数</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">预测目标</span><span class="edge">预计呈现</span><span class="target">核对模式</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">计划派发</span><span class="edge">相对目标留出预算</span><span class="target">查调度配置</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">实际执行</span><span class="edge">CPU 开始运行</span><span class="target">核对线程状态</span></div></div><figcaption>以同一 trace 时间轴对比 expected 与 actual。不同来源先确认时钟快照，不能把相位偏移当作跨时钟换算值。</figcaption></figure>
@@ -80,7 +82,7 @@
 <div class="turn"><a href="#m14-c08">← 上一章</a><a class="next" data-next href="../m14-performance-attribution/index.html#m14-c05"><small>下一章 →</small>线程与调度 · Running 只有三分之一，是否该优化 shader？</a></div>
 </section>
 <section class="chapter" id="m14-c05" aria-labelledby="title-1405">
-<div class="eyebrow"><span>M14-C05　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M14-C05　/　图解与练习</span></div>
 <h2 id="title-1405" tabindex="-1">线程与调度 · Running 只有三分之一，是否该优化 shader？</h2>
 <p class="answer">线程切片的墙上时间由运行与不同等待状态组成。</p>
 <figure class="diagram time" aria-label="时间线 · ms"><div class="figtop"><b>图 14.05　时间线 · ms</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="ruler"><b>0</b><b>6</b><b>12 ms</b></div><div class="step " data-step="1" ><span class="ordinal">01</span><b>RT 总跨度</b><div class="bands"><i class="tone0" style="left:0.00000%;width:100.00000%"></i></div><div class="spans"><span><i class="tone0"></i>0–12 观察窗口</span></div></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>状态</b><div class="bands"><i class="tone0" style="left:0.00000%;width:33.33333%"></i><i class="tone1" style="left:33.33333%;width:25.00000%"></i><i class="tone2" style="left:58.33333%;width:41.66667%"></i></div><div class="spans"><span><i class="tone0"></i>0–4 运行</span><span><i class="tone1"></i>4–7 可运行</span><span><i class="tone2"></i>7–12 阻塞</span></div></div></div><figcaption>示例时间线。用 thread_state 与目标区间求交再求和。跨边界片段只计交集，未知状态不要强制归类。</figcaption></figure>
@@ -95,7 +97,7 @@
 <div class="turn"><a href="#m14-c02">← 上一章</a><a class="next" data-next href="../m14-performance-attribution/index.html#m14-c06"><small>下一章 →</small>QueuedBuffer 和 BufferTX · 两条计数曲线可以相减得到 GPU 队列深度吗？</a></div>
 </section>
 <section class="chapter" id="m14-c06" aria-labelledby="title-1406">
-<div class="eyebrow"><span>M14-C06　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M14-C06　/　图解与练习</span></div>
 <h2 id="title-1406" tabindex="-1">QueuedBuffer 和 BufferTX · 两条计数曲线可以相减得到 GPU 队列深度吗？</h2>
 <p class="answer">BLAST 与 SF 的缓冲计数有不同的产生位置。</p>
 <figure class="diagram net" aria-label="数据与控制"><div class="figtop"><b>图 14.06　数据与控制</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">应用 BLAST</span><span class="edge">QueuedBuffer</span><span class="target">本地队列计数</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">SF Layer</span><span class="edge">BufferTX</span><span class="target">待处理缓冲线索</span></div></div><figcaption>计数器来自不同对象，先按图层和生产者匹配，再看变化时间。旧版系统已有 BLAST，不能以 Android 15 为引入点。</figcaption></figure>
@@ -110,7 +112,7 @@
 <div class="turn"><a href="#m14-c05">← 上一章</a><a class="next" data-next href="../m14-performance-attribution/index.html#m14-c07"><small>下一章 →</small>fence 正确读法 · 在 5 ms 提交，10 ms 截止，为什么还会晚？</a></div>
 </section>
 <section class="chapter" id="m14-c07" aria-labelledby="title-1407">
-<div class="eyebrow"><span>M14-C07　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M14-C07　/　图解与练习</span></div>
 <h2 id="title-1407" tabindex="-1">fence 正确读法 · 在 5 ms 提交，10 ms 截止，为什么还会晚？</h2>
 <p class="answer">及时入队不能排除图像生产工作迟到。</p>
 <figure class="diagram time" aria-label="时间线 · ms"><div class="figtop"><b>图 14.07　时间线 · ms</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="ruler"><b>0</b><b>6</b><b>12 ms</b></div><div class="step " data-step="1" ><span class="ordinal">01</span><b>生产端</b><div class="bands"><i class="tone0" style="left:0.00000%;width:41.66667%"></i><i class="tone1" style="left:41.66667%;width:58.33333%"></i></div><div class="spans"><span><i class="tone0"></i>0–5 提交前</span><span><i class="tone1"></i>5–12 等待写完</span></div></div><div class="step " data-step="2" ><span class="ordinal">02</span><b>目标</b><div class="bands"><i class="tone0" style="left:0.00000%;width:83.33333%"></i><i class="tone1" style="left:83.33333%;width:16.66667%"></i></div><div class="spans"><span><i class="tone0"></i>0–10 可用预算</span><span><i class="tone1"></i>10–12 超期</span></div></div></div><figcaption>示例时间线。示例假定该帧确实需要这张缓冲且时钟一致。等待发生在消费端不能单凭此认定消费端慢。</figcaption></figure>
@@ -125,7 +127,7 @@
 <div class="turn"><a href="#m14-c06">← 上一章</a><a class="next" data-next href="../m14-performance-attribution/index.html#m14-c04"><small>下一章 →</small>jank 分类 · 同时出现两种异常标签，应该归给谁？</a></div>
 </section>
 <section class="chapter" id="m14-c04" aria-labelledby="title-1404">
-<div class="eyebrow"><span>M14-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M14-C04　/　图解与练习</span></div>
 <h2 id="title-1404" tabindex="-1">jank 分类 · 同时出现两种异常标签，应该归给谁？</h2>
 <p class="answer">同一条记录可以同时出现多个异常标签。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 14.04　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">迟到分类</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">应用和显示均有异常</span><span class="edge">检查最早未满足依赖</span><span class="target">可能多因</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">显示准时但应用晚</span><span class="edge">查积压与目标帧</span><span class="target">核对内容年龄</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">缺少关联</span><span class="edge">检查丢弃和采集</span><span class="target">暂不定责</span></div></div><figcaption>真实样本 surface 212400 同时标注 App Deadline Missed 和 Buffer Stuffing。主动降帧或预测误差也需要单独检查。</figcaption></figure>
@@ -140,7 +142,7 @@
 <div class="turn"><a href="#m14-c07">← 上一章</a><a class="next" data-next href="../m14-performance-attribution/index.html#m14-c09"><small>下一章 →</small>归因决策树 · 记录完全没有异常行就能排除卡顿吗？</a></div>
 </section>
 <section class="chapter" id="m14-c09" aria-labelledby="title-1409">
-<div class="eyebrow"><span>M14-C09　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M14-C09　/　图解与练习</span></div>
 <h2 id="title-1409" tabindex="-1">归因决策树 · 记录完全没有异常行就能排除卡顿吗？</h2>
 <p class="answer">保留替代解释，直到观测或对照能区分它们。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 14.09　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">归因分支</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">轨道为空</span><span class="edge">核实数据源与窗口</span><span class="target">重新采集</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">多段超期</span><span class="edge">沿依赖排先后</span><span class="target">保留竞争假设</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">稳定复现</span><span class="edge">只改一个变量</span><span class="target">比较尾延迟</span></div></div><figcaption>以 212512 为例，先锁定迟到的通知图层，再查积压。状态栏准时可以反驳同一节拍所有图层都晚的说法。</figcaption></figure>
@@ -155,7 +157,7 @@
 <div class="turn"><a href="#m14-c04">← 上一章</a><a class="next" data-next href="../m14-performance-attribution/index.html#m14-c10"><small>下一章 →</small>报告与复现 · 另一位工程师需要哪些信息才能复判？</a></div>
 </section>
 <section class="chapter" id="m14-c10" aria-labelledby="title-1410">
-<div class="eyebrow"><span>M14-C10　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M14-C10　/　图解与练习</span></div>
 <h2 id="title-1410" tabindex="-1">报告与复现 · 另一位工程师需要哪些信息才能复判？</h2>
 <p class="answer">可复判报告要把事实、推测和下一次验证分栏。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 14.10　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">结论结构</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">已证事实</span><span class="edge">时间、图层与事件</span><span class="target">可复核</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">推断</span><span class="edge">依赖与替代解释</span><span class="target">可推翻</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">下一步</span><span class="edge">实验与回归阈值</span><span class="target">可执行</span></div></div><figcaption>示例证据只能说明通知层迟到并带有积压标签。若要归因模糊，仍需同版本同手势下单独切换效果的对照。</figcaption></figure>

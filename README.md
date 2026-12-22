@@ -32,9 +32,17 @@
 | M16 | Vulkan 与 App 渲染路径 | 5 | [`courses/m16-vulkan-app-path/`](courses/m16-vulkan-app-path/) |
 | M17 | Display Pipeline 与可变刷新 | 3 | [`courses/m17-display-pipeline/`](courses/m17-display-pipeline/) |
 
+## 个人学习记录
+
+打开[我的记录](https://klkjjhjkhjhg.github.io/android-graphics-course/#records)查看 8 讲、24 个概念、173 章的独立统计。只计入“已理解”和“已掌握”。旧版显式完成的讲次与章节沿用“已理解”。浏览、滚动、写笔记均不改变学习状态。选择非初始状态会记录所在位置，也可以单独点“记到这里”。复习由学习者自行安排。
+
+在概念、讲次或深度章节打开笔记，选中文字可添加摘录批注，图下可按图号批注。记录保存在当前浏览器。共享电脑和同源页面可访问本地存储，不要写入凭据或敏感工作资料。只有仓库所有者能用自己的细粒度令牌手动同步到指定私有仓库。只授权该仓库 Contents 读写。令牌不写入本地存储。同步按状态、位置、笔记分别合并，冲突须手动选择。草稿、会诊和短导读记录只保留本地。同步文件上限 950000 字节，私有仓库会保留提交历史。
+
+运行 `node atlas/test_records.cjs` 可用模拟 GitHub 接口测试进度、批注和两端合并，不需要真实令牌。
+
 ## 八讲理论主线
 
-从[15 分钟主线](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/15)或[30 分钟深入版](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/30)开始。全景 → 输入 → 界面 → 线程 → 渲染 → 缓冲 → 显示 → 串联。每讲三个概念，深入版在每个概念后展开一张补充图及讲解。时长为阅读建议。主页按上次读到的概念续学，两种时长共用位置。每讲末尾可选做复核。
+从[15 分钟主线](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/15)或[30 分钟深入版](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/30)开始。全景 → 输入 → 界面 → 线程 → 渲染 → 缓冲 → 显示 → 串联。每讲三个概念，深入版在每个概念后展开一张补充图及讲解。时长为阅读建议。主页按手动设置的书签或状态续学，两种时长共用位置。每讲末尾可选做复核。
 
 在 `atlas/theory.txt` 维护讲次衔接、概念和引用章号。构建脚本从章节提取图、机制说明和复核答案到 `atlas/theory-data.js`。更新章节或图示样式后重新构建。
 

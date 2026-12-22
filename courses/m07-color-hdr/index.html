@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/12/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/12/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 07　·　10 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/12/2">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m07-c01" aria-labelledby="title-0701">
-<div class="eyebrow"><span>M07-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M07-C01　/　图解与练习</span></div>
 <h2 id="title-0701" tabindex="-1">色彩空间基础 · 同一 RGB 三元组一定表示同一颜色吗？</h2>
 <p class="answer">解释 RGB 要同时知道原色、白点和传递函数。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 07.01　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">RGB 数值</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">解码传递函数</span><b class="target">线性光</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">应用原色矩阵</span><b class="target">参考空间</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">重新编码</span><b class="target">目标值</b></div></div><figcaption>同为 (1,0,0)，sRGB 与 Display P3 的红原色坐标不同。对中间灰还要看传递函数，编码值 0.5 并不通常对应一半亮度。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m07-color-hdr/index.html#m07-c02"><small>下一章 →</small>HWUI 的 color mode · 广色域请求到屏幕之间可能在哪降级？</a></div>
 </section>
 <section class="chapter" id="m07-c02" aria-labelledby="title-0702">
-<div class="eyebrow"><span>M07-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M07-C02　/　图解与练习</span></div>
 <h2 id="title-0702" tabindex="-1">HWUI 的 color mode · 广色域请求到屏幕之间可能在哪降级？</h2>
 <p class="answer">请求颜色模式后要核对最终分配和使用的空间。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 07.02　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">窗口颜色请求</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">检查设备支持</span><b class="target">HWUI 模式</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">设置空间与类型</span><b class="target">配置 Surface</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">查询</span><b class="target">实际缓冲</b></div></div><figcaption>区分显示支持广色域、应用请求和实际分配。高精度格式也可装 SDR，不能单凭位深推断 HDR。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m07-c01">← 上一章</a><a class="next" data-next href="../m07-color-hdr/index.html#m07-c03"><small>下一章 →</small>SkColorSpace 与像素转换 · 改标签和改像素的实验怎样区分？</a></div>
 </section>
 <section class="chapter" id="m07-c03" aria-labelledby="title-0703">
-<div class="eyebrow"><span>M07-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M07-C03　/　图解与练习</span></div>
 <h2 id="title-0703" tabindex="-1">SkColorSpace 与像素转换 · 改标签和改像素的实验怎样区分？</h2>
 <p class="answer">重新解释编码与转换像素会产生不同结果。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 07.03　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">一张图的两种处理</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">重贴标签</span><span class="edge">像素数值未变</span><span class="target">解释改变</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">颜色转换</span><span class="edge">计算目标编码</span><span class="target">尽量保留观感</span></div></div><figcaption>用已知红色色块验证，转换到更窄色域可能需要裁剪，不能要求所有输入都可逆。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m07-c02">← 上一章</a><a class="next" data-next href="../m07-color-hdr/index.html#m07-c04"><small>下一章 →</small>BufferQueue 的 Dataspace · 为什么只查 queue 之前的标签不够？</a></div>
 </section>
 <section class="chapter" id="m07-c04" aria-labelledby="title-0704">
-<div class="eyebrow"><span>M07-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M07-C04　/　图解与练习</span></div>
 <h2 id="title-0704" tabindex="-1">BufferQueue 的 Dataspace · 为什么只查 queue 之前的标签不够？</h2>
 <p class="answer">生产者的颜色描述必须跟随正确的内容版本到达合成端。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 07.04　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">生产者设标签</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">随入队传递</span><b class="target">队列项</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">BLAST 取出</span><b class="target">事务标签</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">SF 使用</span><b class="target">图层输入</b></div></div><figcaption>检查生产端是否明确设置、未知值是否触发默认、事务是否覆盖。格式和 dataspace 应分别记账。</figcaption></figure>
@@ -80,7 +82,7 @@
 <div class="turn"><a href="#m07-c03">← 上一章</a><a class="next" data-next href="../m07-color-hdr/index.html#m07-c09"><small>下一章 →</small>Dataspace 的协商与 HdrMetadata 的结构 · 视频切换后颜色延续一帧，怎样取证？</a></div>
 </section>
 <section class="chapter" id="m07-c09" aria-labelledby="title-0709">
-<div class="eyebrow"><span>M07-C09　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M07-C09　/　图解与练习</span></div>
 <h2 id="title-0709" tabindex="-1">Dataspace 的协商与 HdrMetadata 的结构 · 视频切换后颜色延续一帧，怎样取证？</h2>
 <p class="answer">切换内容时要逐帧确认标签与元数据是否一起更新。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 07.09　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">元数据寿命</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">静态描述</span><span class="edge">内容切换时核对</span><span class="target">母版与峰值</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">动态描述</span><span class="edge">按相关帧核对</span><span class="target">场景变化</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">图层标签</span><span class="edge">新缓冲或事务</span><span class="target">解释像素</span></div></div><figcaption>切换 HDR 视频到 SDR 时检查旧字段是否继续有效，记录最后一帧旧内容和首帧新内容。</figcaption></figure>
@@ -95,7 +97,7 @@
 <div class="turn"><a href="#m07-c04">← 上一章</a><a class="next" data-next href="../m07-color-hdr/index.html#m07-c05"><small>下一章 →</small>SF 色彩管理 · 视频正常，通知文字过亮，先看哪里？</a></div>
 </section>
 <section class="chapter" id="m07-c05" aria-labelledby="title-0705">
-<div class="eyebrow"><span>M07-C05　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M07-C05　/　图解与练习</span></div>
 <h2 id="title-0705" tabindex="-1">SF 色彩管理 · 视频正常，通知文字过亮，先看哪里？</h2>
 <p class="answer">混合显示需要在目标设备能力内协调不同图层的亮度和色域。</p>
 <figure class="diagram tree" aria-label="结构与职责"><div class="figtop"><b>图 07.05　结构与职责</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">混合输出</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">通知栏</span><span class="edge">SDR 白点</span><span class="target">核对相对亮度</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">视频</span><span class="edge">PQ 与元数据</span><span class="target">核对峰值</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">显示设备</span><span class="edge">支持的颜色模式</span><span class="target">选择目标</span></div></div><figcaption>若转为客户端合成，检查 RenderEngine 的输入和输出空间。设备合成则需取得 Composer 决策。</figcaption></figure>
@@ -110,7 +112,7 @@
 <div class="turn"><a href="#m07-c09">← 上一章</a><a class="next" data-next href="../m07-color-hdr/index.html#m07-c06"><small>下一章 →</small>Composer 模式与逐层标签 · 支持模式的列表能证明当前模式吗？</a></div>
 </section>
 <section class="chapter" id="m07-c06" aria-labelledby="title-0706">
-<div class="eyebrow"><span>M07-C06　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M07-C06　/　图解与练习</span></div>
 <h2 id="title-0706" tabindex="-1">Composer 模式与逐层标签 · 支持模式的列表能证明当前模式吗？</h2>
 <p class="answer">输入图层描述和输出模式属于不同接口。</p>
 <figure class="diagram net" aria-label="数据与控制"><div class="figtop"><b>图 07.06　数据与控制</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">能力查询</span><span class="edge">支持模式与意图</span><span class="target">限定候选</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">显示设置</span><span class="edge">模式和意图</span><span class="target">指定输出</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">逐层参数</span><span class="edge">dataspace</span><span class="target">说明输入</span></div></div><figcaption>支持某模式不代表本次设置成功。同步保留设置返回、合成类型与实际显示配置。</figcaption></figure>
@@ -125,7 +127,7 @@
 <div class="turn"><a href="#m07-c05">← 上一章</a><a class="next" data-next href="../m07-color-hdr/index.html#m07-c07"><small>下一章 →</small>HDR · 没有峰值元数据就一定是 SDR 吗？</a></div>
 </section>
 <section class="chapter" id="m07-c07" aria-labelledby="title-0707">
-<div class="eyebrow"><span>M07-C07　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M07-C07　/　图解与练习</span></div>
 <h2 id="title-0707" tabindex="-1">HDR · 没有峰值元数据就一定是 SDR 吗？</h2>
 <p class="answer">内容信息、屏幕上限和当前亮度策略要分别读取。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 07.07　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">HDR 信息</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">内容</span><span class="edge">静态峰值与动态信息</span><span class="target">创作侧描述</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">屏幕</span><span class="edge">支持类型和亮度</span><span class="target">设备上限</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">策略</span><span class="edge">环境与热约束</span><span class="target">实际可用亮度</span></div></div><figcaption>缺失元数据时先查传递函数，再查实现的缺省策略，不能把未知峰值当成零亮度。</figcaption></figure>
@@ -140,7 +142,7 @@
 <div class="turn"><a href="#m07-c06">← 上一章</a><a class="next" data-next href="../m07-color-hdr/index.html#m07-c10"><small>下一章 →</small>Tone mapping 的传递函数判定 · dataspace 整数不同就要做色调映射吗？</a></div>
 </section>
 <section class="chapter" id="m07-c10" aria-labelledby="title-0710">
-<div class="eyebrow"><span>M07-C10　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M07-C10　/　图解与练习</span></div>
 <h2 id="title-0710" tabindex="-1">Tone mapping 的传递函数判定 · dataspace 整数不同就要做色调映射吗？</h2>
 <p class="answer">此处的判断取决于归一化后的传递函数与特例。</p>
 <figure class="diagram fork" aria-label="条件分支"><div class="figtop"><b>图 07.10　条件分支</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">needsToneMapping</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">P3 与 sRGB 同传递</span><span class="edge">归一后相同</span><span class="target">返回假</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">PQ 到 sRGB</span><span class="edge">传递不同</span><span class="target">返回真</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">线性与 sRGB 互转</span><span class="edge">显式排除</span><span class="target">返回假</span></div></div><figcaption>A16 此函数取 transfer 掩码，保留 LINEAR、HLG、ST2084，其余归为 sRGB。外层线性变暗和其他颜色处理另判，函数返回假不排除色域转换。</figcaption></figure>
@@ -155,7 +157,7 @@
 <div class="turn"><a href="#m07-c07">← 上一章</a><a class="next" data-next href="../m07-color-hdr/index.html#m07-c08"><small>下一章 →</small>EGL 颜色请求与实际标签 · EGL 属性与最终显示不符，先查哪条边？</a></div>
 </section>
 <section class="chapter" id="m07-c08" aria-labelledby="title-0708">
-<div class="eyebrow"><span>M07-C08　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M07-C08　/　图解与练习</span></div>
 <h2 id="title-0708" tabindex="-1">EGL 颜色请求与实际标签 · EGL 属性与最终显示不符，先查哪条边？</h2>
 <p class="answer">创建 EGL 表面时的颜色请求只是排查的起点。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 07.08　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">EGL 色彩属性</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">创建表面</span><b class="target">选择配置</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">队列标签</span><b class="target">图层解释</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">输出映射</span><b class="target">实际颜色</b></div></div><figcaption>先比请求属性与创建结果，再查生产者的最终 dataspace。若像素按 P3 编码却贴了 sRGB 标签，错误可在进入合成前出现。</figcaption></figure>

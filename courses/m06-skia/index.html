@@ -6,10 +6,12 @@
 <link rel="stylesheet" href="../../atlas/reader.css">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
+<link rel="stylesheet" href="../../atlas/records.css">
+<script defer src="../../atlas/records.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">Android 图形架构</a><a href="../index.html#lesson/11/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="../index.html#lesson/11/2">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 06　·　21 章</small>
@@ -20,7 +22,7 @@
 <a class="back" href="../index.html#lesson/11/2">← 查看本模块全景</a>
 </aside>
 <article><section class="chapter" id="m06-c01" aria-labelledby="title-0601">
-<div class="eyebrow"><span>M06-C01　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C01　/　图解与练习</span></div>
 <h2 id="title-0601" tabindex="-1">Skia 的分层 · 在哪里能确定一个对象属于 HWUI 还是 Skia？</h2>
 <p class="answer">Android 的节点与显示列表组织在 HWUI，底层绘制借助 Skia。</p>
 <figure class="diagram tree" aria-label="结构与职责"><div class="figtop"><b>图 06.01　结构与职责</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">绘制栈</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">HWUI</span><span class="edge">持有节点与显示列表</span><span class="target">frameworks/base</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">Skia core</span><span class="edge">画布与设备分派</span><span class="target">external/skia</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">GPU 后端</span><span class="edge">组织资源和命令</span><span class="target">驱动 API</span></div></div><figcaption>回放时 HWUI 把节点内容交给 SkCanvas。库依赖关系与运行时对象所有权需要分别说明。</figcaption></figure>
@@ -35,7 +37,7 @@
 <div class="turn"><a class="next" data-next href="../m06-skia/index.html#m06-c02"><small>下一章 →</small>三类 canvas · 画布调用返回后可以立刻读取哪份结果？</a></div>
 </section>
 <section class="chapter" id="m06-c02" aria-labelledby="title-0602">
-<div class="eyebrow"><span>M06-C02　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C02　/　图解与练习</span></div>
 <h2 id="title-0602" tabindex="-1">三类 canvas · 画布调用返回后可以立刻读取哪份结果？</h2>
 <p class="answer">画布背后的目标决定了调用产出的是记录、像素还是设备工作。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.02　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">同一次 drawRect</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">光栅画布</span><span class="edge">写入像素</span><span class="target">可在 CPU 侧读取</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">Picture 录制</span><span class="edge">保存命令</span><span class="target">回放才绘制</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">GPU 画布</span><span class="edge">组织设备工作</span><span class="target">完成后才可消费</span></div></div><figcaption>先确认目标设备类型。相同入口返回时，三条路的输出成熟程度不同。</figcaption></figure>
@@ -50,7 +52,7 @@
 <div class="turn"><a href="#m06-c01">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c03"><small>下一章 →</small>HWUI DisplayList 与 SkPicture 记录 · 能把 RenderNode 的显示列表直接当 Picture 播放吗？</a></div>
 </section>
 <section class="chapter" id="m06-c03" aria-labelledby="title-0603">
-<div class="eyebrow"><span>M06-C03　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C03　/　图解与练习</span></div>
 <h2 id="title-0603" tabindex="-1">HWUI DisplayList 与 SkPicture 记录 · 能把 RenderNode 的显示列表直接当 Picture 播放吗？</h2>
 <p class="answer">HWUI 和 SkPicture 各有记录格式，不能混作同一个对象。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.03　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">两套记录</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">HWUI</span><span class="edge">SkiaRecordingCanvas</span><span class="target">SkiaDisplayList</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">SkPictureRecorder</span><span class="edge">SkRecorder</span><span class="target">SkRecord</span></div></div><figcaption>前者能记录子 RenderNode 引用，后者可结束录制得到 SkPicture。两者都可接受 Canvas 操作，不代表存储格式相同。</figcaption></figure>
@@ -65,7 +67,7 @@
 <div class="turn"><a href="#m06-c02">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c04"><small>下一章 →</small>SkPicture 回放中的坐标和裁剪 · 播放两次会覆盖同一处吗？</a></div>
 </section>
 <section class="chapter" id="m06-c04" aria-labelledby="title-0604">
-<div class="eyebrow"><span>M06-C04　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C04　/　图解与练习</span></div>
 <h2 id="title-0604" tabindex="-1">SkPicture 回放中的坐标和裁剪 · 播放两次会覆盖同一处吗？</h2>
 <p class="answer">回放会使用目标画布当时的矩阵和裁剪状态。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 06.04　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">局部矩形</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">录入 Picture</span><b class="target">保存操作</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">目标平移 20</span><b class="target">回放</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">应用变换</span><b class="target">屏幕位置</b></div></div><figcaption>局部 x=5 在仅平移的目标上变成 25。复用 Picture 不会冻结目标的矩阵和裁剪，换到 GPU 画布仍需执行后端工作。</figcaption></figure>
@@ -80,7 +82,7 @@
 <div class="turn"><a href="#m06-c03">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c05"><small>下一章 →</small>Ganesh DDL 与外部纹理更新 · 所有延迟录制都需要离屏图像吗？</a></div>
 </section>
 <section class="chapter" id="m06-c05" aria-labelledby="title-0605">
-<div class="eyebrow"><span>M06-C05　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C05　/　图解与练习</span></div>
 <h2 id="title-0605" tabindex="-1">Ganesh DDL 与外部纹理更新 · 所有延迟录制都需要离屏图像吗？</h2>
 <p class="answer">延迟录制工作、离屏绘制和延迟纹理更新解决不同问题。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.05　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">延迟处理对象</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">Ganesh DDL</span><span class="edge">按目标特征录制</span><span class="target">在兼容表面回放</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">DeferredLayerUpdater</span><span class="edge">消费外部纹理更新</span><span class="target">更新 HWUI 图层</span></div></div><figcaption>此基线可查 GrDeferredDisplayListRecorder。名字中的 deferred 无法证明 HWUI 日常提交使用 DDL，更不能证明跨进程。</figcaption></figure>
@@ -95,7 +97,7 @@
 <div class="turn"><a href="#m06-c04">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c06"><small>下一章 →</small>GrDirectContext 与绘制管理器 · 两个线程共用一个直接上下文有什么风险？</a></div>
 </section>
 <section class="chapter" id="m06-c06" aria-labelledby="title-0606">
-<div class="eyebrow"><span>M06-C06　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C06　/　图解与练习</span></div>
 <h2 id="title-0606" tabindex="-1">GrDirectContext 与绘制管理器 · 两个线程共用一个直接上下文有什么风险？</h2>
 <p class="answer">记录上下文描述工作，直接上下文还负责与设备交互。</p>
 <figure class="diagram tree" aria-label="结构与职责"><div class="figtop"><b>图 06.06　结构与职责</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">Ganesh 对象</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">GrRecordingContext</span><span class="edge">组织记录</span><span class="target">允许延迟</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">GrDirectContext</span><span class="edge">具备设备访问</span><span class="target">flush 与 submit</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">GrDrawingManager</span><span class="edge">组织任务依赖</span><span class="target">安排执行</span></div></div><figcaption>直接上下文扩展记录能力。除非契约明确允许，避免多个线程同时操作同一直接上下文。</figcaption></figure>
@@ -110,7 +112,7 @@
 <div class="turn"><a href="#m06-c05">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c07"><small>下一章 →</small>GrOp、几何和管线状态 · 相同形状能保证共用管线吗？</a></div>
 </section>
 <section class="chapter" id="m06-c07" aria-labelledby="title-0607">
-<div class="eyebrow"><span>M06-C07　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C07　/　图解与练习</span></div>
 <h2 id="title-0607" tabindex="-1">GrOp、几何和管线状态 · 相同形状能保证共用管线吗？</h2>
 <p class="answer">一个操作能否和其他操作共用状态取决于更多条件。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 06.07　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">两个矩形</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">构造操作</span><b class="target">GrOp</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">准备几何</span><b class="target">GrDrawOp</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">配置处理器</span><b class="target">绘制管线</b></div></div><figcaption>相同几何不保证相同管线。改变混合或裁剪会改变兼容条件，实际具体 op 还取决于设备能力。</figcaption></figure>
@@ -125,7 +127,7 @@
 <div class="turn"><a href="#m06-c06">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c08"><small>下一章 →</small>Ganesh 合并、flush 与 submit · 两个红矩形中间插入半透明蓝层还能任意合并吗？</a></div>
 </section>
 <section class="chapter" id="m06-c08" aria-labelledby="title-0608">
-<div class="eyebrow"><span>M06-C08　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C08　/　图解与练习</span></div>
 <h2 id="title-0608" tabindex="-1">Ganesh 合并、flush 与 submit · 两个红矩形中间插入半透明蓝层还能任意合并吗？</h2>
 <p class="answer">在兼容且保持可见结果的前提下，后端才有机会合并工作。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 06.08　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">操作序列</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">检查兼容与顺序</span><b class="target">合并或分开</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">flush</span><b class="target">后端命令</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">submit</span><b class="target">提交设备</b></div></div><figcaption>比较同状态相邻矩形和隔着重叠透明绘制的矩形。后者不能任意跨越中间操作，submit 返回仍须另查完成信号。</figcaption></figure>
@@ -140,7 +142,7 @@
 <div class="turn"><a href="#m06-c07">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c09"><small>下一章 →</small>Graphite 的 Recorder 与 Context · snap 已返回，设备是否已拿到这批工作？</a></div>
 </section>
 <section class="chapter" id="m06-c09" aria-labelledby="title-0609">
-<div class="eyebrow"><span>M06-C09　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C09　/　图解与练习</span></div>
 <h2 id="title-0609" tabindex="-1">Graphite 的 Recorder 与 Context · snap 已返回，设备是否已拿到这批工作？</h2>
 <p class="answer">Graphite 先录制，再把记录插入上下文并提交。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 06.09　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">Graphite Recorder</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">snap</span><b class="target">Recording</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">insertRecording</span><b class="target">Context</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">submit</span><b class="target">设备队列</b></div></div><figcaption>Graphite 的 Recorder 与 SkPicture 用的 SkRecorder 不同。Dawn 是可选接入，还需查构建和创建上下文的实现。</figcaption></figure>
@@ -155,7 +157,7 @@
 <div class="turn"><a href="#m06-c08">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c10"><small>下一章 →</small>HWUI 用哪个后端 · 如何反驳使用 Vulkan 就是 Graphite？</a></div>
 </section>
 <section class="chapter" id="m06-c10" aria-labelledby="title-0610">
-<div class="eyebrow"><span>M06-C10　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C10　/　图解与练习</span></div>
 <h2 id="title-0610" tabindex="-1">HWUI 用哪个后端 · 如何反驳使用 Vulkan 就是 Graphite？</h2>
 <p class="answer">图形 API 和 Skia 后端要分别取证。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.10　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">后端取证</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">HWUI 工厂</span><span class="edge">GL 或 Vulkan</span><span class="target">API 维度</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">GrDirectContext</span><span class="edge">直接上下文</span><span class="target">Ganesh 维度</span></div></div><figcaption>当前 HWUI 的 Vulkan 路径创建 GrDirectContext。仅凭 Vulkan 库加载无法证明 Graphite 已启用。</figcaption></figure>
@@ -170,7 +172,7 @@
 <div class="turn"><a href="#m06-c09">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c12"><small>下一章 →</small>shader/program 缓存 · 为什么重启应用不能直接代表着色器冷启动？</a></div>
 </section>
 <section class="chapter" id="m06-c12" aria-labelledby="title-0612">
-<div class="eyebrow"><span>M06-C12　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C12　/　图解与练习</span></div>
 <h2 id="title-0612" tabindex="-1">shader/program 缓存 · 为什么重启应用不能直接代表着色器冷启动？</h2>
 <p class="answer">换进程、换驱动、换着色器变体可能影响不同层次的缓存。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.12　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">缓存层次</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">HWUI 持久缓存</span><span class="edge">上下文选项</span><span class="target">查驱动身份</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">EGL blob cache</span><span class="edge">驱动提供键值</span><span class="target">查询与存储</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">进程内缓存</span><span class="edge">已构建对象</span><span class="target">重复绘制</span></div></div><figcaption>冷进程可能命中磁盘缓存。分别对照同进程复用、重启、驱动变更，保留 shader 变体与命中日志。</figcaption></figure>
@@ -185,7 +187,7 @@
 <div class="turn"><a href="#m06-c10">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c14"><small>下一章 →</small>GPU 资源与缓存 · 预算为前台的一半，后台一定只占一半显存吗？</a></div>
 </section>
 <section class="chapter" id="m06-c14" aria-labelledby="title-0614">
-<div class="eyebrow"><span>M06-C14　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C14　/　图解与练习</span></div>
 <h2 id="title-0614" tabindex="-1">GPU 资源与缓存 · 预算为前台的一半，后台一定只占一半显存吗？</h2>
 <p class="answer">复用受键和引用状态限制，缓存预算不等于总内存。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.14　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">资源复用</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">临时 scratch</span><span class="edge">匹配规格</span><span class="target">空闲可复用</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">唯一键资源</span><span class="edge">内容身份匹配</span><span class="target">按键查找</span></div></div><figcaption>以每像素预算系数 48 举例，1080×2400×48 为 124416000 字节，约 118.65 MiB。预算随策略变化，引用未释放时不能假定可立即回收。</figcaption></figure>
@@ -200,7 +202,7 @@
 <div class="turn"><a href="#m06-c12">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c15"><small>下一章 →</small>Damage tracking / buffer age / 部分重绘 · 三帧只更新互不接触的三个角，age 3 能只画最后一个角吗？</a></div>
 </section>
 <section class="chapter" id="m06-c15" aria-labelledby="title-0615">
-<div class="eyebrow"><span>M06-C15　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C15　/　图解与练习</span></div>
 <h2 id="title-0615" tabindex="-1">Damage tracking / buffer age / 部分重绘 · 三帧只更新互不接触的三个角，age 3 能只画最后一个角吗？</h2>
 <p class="answer">当前缓冲越久没用，越需要补画中间发生的变化。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.15　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">缓冲年龄</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">age 0</span><span class="edge">历史未知</span><span class="target">保守全画</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">age 1</span><span class="edge">已含上帧</span><span class="target">画本次 C</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">age 3</span><span class="edge">缺两次更新</span><span class="target">合并 A、B、C</span></div></div><figcaption>历史不足时退回完整重绘。Frame::map 只换算损伤矩形的上下原点，不能用来关联时间线。</figcaption></figure>
@@ -215,7 +217,7 @@
 <div class="turn"><a href="#m06-c14">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c16"><small>下一章 →</small>跳帧原因 · 没有新图像就应计作一次掉帧吗？</a></div>
 </section>
 <section class="chapter" id="m06-c16" aria-labelledby="title-0616">
-<div class="eyebrow"><span>M06-C16　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C16　/　图解与练习</span></div>
 <h2 id="title-0616" tabindex="-1">跳帧原因 · 没有新图像就应计作一次掉帧吗？</h2>
 <p class="answer">跳过原因可在树准备阶段产生，也可在绘制入口产生。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.16　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">何处跳过</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">准备目标</span><span class="edge">NoOutputTarget 或停止</span><span class="target">核对 makeCurrent</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">准备树</span><span class="edge">AlreadyDrawn 或 NoBuffer</span><span class="target">核对节拍和预留</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">进入绘制</span><span class="edge">DrawingOff 或 NothingToDraw</span><span class="target">核对开关与损伤</span></div></div><figcaption>ContextIsStopped 需要区分有目标但上下文不可画。相同的 NothingToDraw 还可能出现在不同检查点。</figcaption></figure>
@@ -230,7 +232,7 @@
 <div class="turn"><a href="#m06-c15">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c17"><small>下一章 →</small>路径、纹理与滤镜的成本 · 两条路径的点数相同，成本也相同吗？</a></div>
 </section>
 <section class="chapter" id="m06-c17" aria-labelledby="title-0617">
-<div class="eyebrow"><span>M06-C17　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C17　/　图解与练习</span></div>
 <h2 id="title-0617" tabindex="-1">路径、纹理与滤镜的成本 · 两条路径的点数相同，成本也相同吗？</h2>
 <p class="answer">几何、覆盖、采样与混合分别影响成本。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.17　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">成本地图</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">路径与遮罩</span><span class="edge">几何复杂度</span><span class="target">细分或栅格化</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">图像与 shader</span><span class="edge">覆盖和采样</span><span class="target">带宽及计算</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">滤镜与混合</span><span class="edge">中间目标</span><span class="target">额外读写</span></div></div><figcaption>固定面积增加路径段数，再固定几何扩大覆盖，比较 CPU 准备时间和 GPU 时间来区分瓶颈。</figcaption></figure>
@@ -245,7 +247,7 @@
 <div class="turn"><a href="#m06-c16">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c11"><small>下一章 →</small>EGL 架构 · 交换前声明损伤就一定只更新这块区域吗？</a></div>
 </section>
 <section class="chapter" id="m06-c11" aria-labelledby="title-0611">
-<div class="eyebrow"><span>M06-C11　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C11　/　图解与练习</span></div>
 <h2 id="title-0611" tabindex="-1">EGL 架构 · 交换前声明损伤就一定只更新这块区域吗？</h2>
 <p class="answer">EGL 管理上下文与表面，绘制和交换使用不同入口。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 06.11　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">EGLSurface</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">beginFrame</span><b class="target">取目标</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">声明损伤</span><b class="target">绘制</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">交换</span><b class="target">窗口交接</b></div></div><figcaption>damage 扩展影响局部更新，presentation time 提供时间意图，native fence 扩展传递依赖。分别确认扩展和调用，勿假设每次交换都显式导出 fd。</figcaption></figure>
@@ -260,7 +262,7 @@
 <div class="turn"><a href="#m06-c17">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c13"><small>下一章 →</small>Vulkan on Android · 相同的驱动热点能说明相同的呈现路径吗？</a></div>
 </section>
 <section class="chapter" id="m06-c13" aria-labelledby="title-0613">
-<div class="eyebrow"><span>M06-C13　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C13　/　图解与练习</span></div>
 <h2 id="title-0613" tabindex="-1">Vulkan on Android · 相同的驱动热点能说明相同的呈现路径吗？</h2>
 <p class="answer">先区分标准 WSI 和框架自管窗口图像，再追驱动调用。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.13　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">Vulkan 入口</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">原生应用</span><span class="edge">KHR swapchain</span><span class="target">平台 WSI</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">HWUI</span><span class="edge">VulkanSurface</span><span class="target">原生窗口缓冲</span></div></div><figcaption>loader 负责分派，应用基线配置文件针对托管代码的优化不能代替 GPU 管线缓存。先查提交者再定位等待。</figcaption></figure>
@@ -275,7 +277,7 @@
 <div class="turn"><a href="#m06-c11">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c19"><small>下一章 →</small>HWUI Vulkan 窗口交接 · 入队后才调用 createReleaseFence 吗？</a></div>
 </section>
 <section class="chapter" id="m06-c19" aria-labelledby="title-0619">
-<div class="eyebrow"><span>M06-C19　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C19　/　图解与练习</span></div>
 <h2 id="title-0619" tabindex="-1">HWUI Vulkan 窗口交接 · 入队后才调用 createReleaseFence 吗？</h2>
 <p class="answer">HWUI 在交回窗口缓冲前准备写入完成依赖。</p>
 <figure class="diagram seq" aria-label="交互时序"><div class="figtop"><b>图 06.19　交互时序</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="lanes" style="--n:4"><div class="heads"><b>HWUI 管线</b><b>VulkanManager</b><b>VulkanSurface</b><b>原生窗口</b></div><div class="step " data-step="1" style="--a:0;--b:1"><span class="ordinal">01</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">HWUI 管线 <span>→</span> VulkanManager</b><span class="signal right">获取下一缓冲</span></div><div class="step " data-step="2" style="--a:1;--b:2"><span class="ordinal">02</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">VulkanManager <span>→</span> VulkanSurface</b><span class="signal right">请求窗口图像</span></div><div class="step " data-step="3" style="--a:2;--b:3"><span class="ordinal">03</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">VulkanSurface <span>→</span> 原生窗口</b><span class="signal right">dequeueBuffer</span></div><div class="step " data-step="4" style="--a:0;--b:1"><span class="ordinal">04</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">HWUI 管线 <span>→</span> VulkanManager</b><span class="signal right">绘制后 finishFrame</span></div><div class="step " data-step="5" style="--a:0;--b:1"><span class="ordinal">05</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">VulkanManager <span>→</span> HWUI 管线</b><span class="signal left">返回含 presentFence 的结果</span></div><div class="step " data-step="6" style="--a:0;--b:1"><span class="ordinal">06</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">HWUI 管线 <span>→</span> VulkanManager</b><span class="signal right">swapBuffers 移动依赖</span></div><div class="step " data-step="7" style="--a:1;--b:2"><span class="ordinal">07</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">VulkanManager <span>→</span> VulkanSurface</b><span class="signal right">presentCurrentBuffer</span></div><div class="step " data-step="8" style="--a:2;--b:3"><span class="ordinal">08</span><div class="rails"><i></i><i></i><i></i><i></i></div><b class="actor">VulkanSurface <span>→</span> 原生窗口</b><span class="signal right">queueBuffer 交回 fd</span></div></div></div><figcaption>正常导出路径先安排信号量并取得 fd，再交给窗口队列，信号可以稍后才满足。createReleaseFence 是另一个入口，不应串到此次入队之后。</figcaption></figure>
@@ -290,7 +292,7 @@
 <div class="turn"><a href="#m06-c13">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c20"><small>下一章 →</small>Vulkan display timing · 请求 100 ms，反馈 116 ms，能算 GPU 慢 16 ms 吗？</a></div>
 </section>
 <section class="chapter" id="m06-c20" aria-labelledby="title-0620">
-<div class="eyebrow"><span>M06-C20　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C20　/　图解与练习</span></div>
 <h2 id="title-0620" tabindex="-1">Vulkan display timing · 请求 100 ms，反馈 116 ms，能算 GPU 慢 16 ms 吗？</h2>
 <p class="answer">期望显示时刻、实际反馈和系统帧标识属于不同协议。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.20　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">显示时间</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">desiredPresentTime</span><span class="edge">请求</span><span class="target">意图</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">历史反馈</span><span class="edge">按 presentID</span><span class="target">实际记录</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">FrameTimeline</span><span class="edge">按层与显示帧</span><span class="target">系统时间线</span></div></div><figcaption>确认扩展已启用并按交换链范围核对 ID。重建后 ID 可能复用，历史反馈缺失时不能靠时间最近强行匹配。</figcaption></figure>
@@ -305,7 +307,7 @@
 <div class="turn"><a href="#m06-c19">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c21"><small>下一章 →</small>Vulkan 的 pre-transform 与 pixel snap · 旋转后像素 (0,0) 对应哪里？</a></div>
 </section>
 <section class="chapter" id="m06-c21" aria-labelledby="title-0621">
-<div class="eyebrow"><span>M06-C21　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C21　/　图解与练习</span></div>
 <h2 id="title-0621" tabindex="-1">Vulkan 的 pre-transform 与 pixel snap · 旋转后像素 (0,0) 对应哪里？</h2>
 <p class="answer">旋转处理空间方向，像素对齐处理采样位置。</p>
 <figure class="diagram flow" aria-label="处理流程"><div class="figtop"><b>图 06.21　处理流程</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">旋转前 1080×2400</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="edge">顺时针 90°</span><b class="target">2400×1080</b></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="edge">边界坐标变换</span><b class="target">映射裁剪</b></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="edge">再检查</span><b class="target">像素中心</b></div></div><figcaption>左上原点连续边界坐标 (x,y) 变为 (2400−y,x)，离散像素索引用 2399−y。预变换避免重复旋转，像素对齐解决采样位置。</figcaption></figure>
@@ -320,7 +322,7 @@
 <div class="turn"><a href="#m06-c20">← 上一章</a><a class="next" data-next href="../m06-skia/index.html#m06-c18"><small>下一章 →</small>渲染架构演进 · 看见新后端类，能给出首次商用版本吗？</a></div>
 </section>
 <section class="chapter" id="m06-c18" aria-labelledby="title-0618">
-<div class="eyebrow"><span>M06-C18　/　图解与练习</span><button type="button" class="mark" hidden>标为已学</button></div>
+<div class="eyebrow"><span>M06-C18　/　图解与练习</span></div>
 <h2 id="title-0618" tabindex="-1">渲染架构演进 · 看见新后端类，能给出首次商用版本吗？</h2>
 <p class="answer">比较实现版本时，先写出证据能覆盖哪些进程和设备。</p>
 <figure class="diagram compare" aria-label="路径对照"><div class="figtop"><b>图 06.18　路径对照</b><div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button><button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div><div class="canvas"><div class="source">新机制核实</div><div class="step " data-step="1" ><span class="ordinal">01</span><span class="origin">Threaded RE</span><span class="edge">线程包装</span><span class="target">观察异步等待</span></div><div class="step " data-step="2" ><span class="ordinal">02</span><span class="origin">Graphite</span><span class="edge">查实现和工厂</span><span class="target">观察实际选择</span></div><div class="step " data-step="3" ><span class="ordinal">03</span><span class="origin">跨进程渲染</span><span class="edge">查服务与传输</span><span class="target">缺证据则存疑</span></div></div><figcaption>SF 中有 Graphite 代码不能推出 HWUI 采用相同实现。显示 LUT 和模式切换应在各自接口核对。</figcaption></figure>

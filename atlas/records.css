@@ -1,0 +1,36 @@
+.recordbar,.bookrow,.legendLevels,.bookbuttons,.filterbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.recordbar{font-size:14px;padding:9px 12px;background:#e8f2f1;border-radius:9px}
+.recordbar button,.bookrow button,.annotate,.notebook button,select,#privateSync button{font:inherit;cursor:pointer;border:1px solid #b4cfcd;background:white;color:#006457;border-radius:6px;padding:6px 10px}
+.recordbar button:hover,.notebook .keep,.bookrow button:hover,#privateSync button:hover,.annotate:hover{background:#006457;color:white}
+.recordbar [role=status]{color:#34615d}
+.annotate{font-size:14px;margin-top:8px}
+.level{display:inline-block;font:500 13px/1.7 "Microsoft YaHei",sans-serif;padding:2px 8px;border-radius:5px;white-space:nowrap;vertical-align:middle;letter-spacing:0}
+.l0{background:#e3eaec;color:#3d5660}.l1{background:#fff2c4;color:#795210}.l2{background:#d9eaff;color:#134c87}.l3{background:#ffded1;color:#852f12}.l4{background:#c1f1de;color:#04543e}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 6px}
+.counts a,.tilemap>div{padding:15px;border:1px solid #d3e2e2;border-radius:10px;background:white}
+.counts b{display:block;font:700 24px/1.5 Consolas,monospace;color:#102d3d}
+.statsline{font-size:14px;color:#465e68}
+.tilemap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.tilemap>div{font-size:14px}
+.tilemap>div>a{font-weight:bold}
+.tilemap>div>div{display:flex;gap:5px;margin:10px 0}
+.tilemap>div>div a{flex:1;text-align:center}
+.bookrow{border-top:1px solid #d3e2e2;font-size:14px;padding-top:12px}
+.bookrow>a{flex:1;min-width:160px}
+.filterbar input{flex:1;min-width:165px;margin:0;padding:8px}
+.notebook{border:0;box-shadow:0 22px 70px #0a292d35;border-radius:14px;padding:22px;color:#102d3d;width:min(660px,95vw);max-height:90vh;overflow-wrap:anywhere}
+.notebook::backdrop{background:#0a232cbc}
+.notebook h2{font-size:22px}
+.notebook label{display:block;margin:12px 0;font-weight:600}
+.notebook textarea{display:block;margin:6px 0;width:100%;font:400 16px/1.6 "Microsoft YaHei",sans-serif;border:1px solid #acc8c6;padding:9px;border-radius:6px;resize:vertical}
+.notebook blockquote{border-left:3px solid #cf9244;padding:10px;background:#fff6e4;margin:12px 0;white-space:pre-wrap}
+.notebook .bookbuttons{position:sticky;bottom:-22px;background:white;padding:12px 0;margin:0}
+.quoteButton{position:fixed;z-index:15;bottom:32px;right:5vw;padding:12px 18px;font-size:16px;color:white;background:#006457;border:2px solid white;border-radius:8px}
+@media(max-width:740px){
+.tilemap{grid-template-columns:repeat(2,1fr)}
+.tilemap>div,.counts a{padding:9px;font-size:13px}
+.counts b{font-size:17px}
+header nav{height:auto;min-height:62px;flex-wrap:wrap;padding:8px 0}
+.recordbar{padding:8px;gap:6px}.recordbar button,.recordbar select{padding:6px}
+}
+@media print{.recordbar,.annotate,.quoteButton,.notebook{display:none}}
