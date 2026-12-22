@@ -55,18 +55,18 @@ function studio(page,n,t){
  const chapterId=read('chapter')
  app.innerHTML=`<header><nav><a class="brand" href="#"><i></i>Android 图形架构</a><a href="#map">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header><main class="studio"></main><footer><a href="#lesson/${read('last')||'0/0'}">继续图解导读</a><a href="${base}labs/index.html">Perfetto 实验室</a><a href="${base}courses/catalog.html#glossary">术语表</a>进度保存在本浏览器</footer>`
  const root=app.querySelector('main')
- if(page==='session')practice(root,cases[+n]?+n:j,+t===30?30:15)
+ if(page==='theory')theoryReader(root,units[+n-1]?+n:1,+t===30?30:15)
+ else if(page==='session')practice(root,cases[+n]?+n:j,+t===30?30:15)
  else if(page==='map')atlasMap(root,+n||1,+t||0)
  else {
- const pick=stateOf(j,len).done?(j+1)%cases.length:j
+
  const start=(idx,d)=>{
  const s=stateOf(idx,d)
  const verb=s.done?'回顾':s.a[0]!=null||s.k>=0||s.i?'继续':'开始'
  return `<a class="action" href="${practiceHref(idx,d)}">${verb} ${d} 分钟${verb==='继续'?' · 第 '+(s.i+1)+' 步':''} →</a>`
  }
- root.innerHTML=`<div class="hero"><small>FRAME LAB　/　${cases[pick].name}</small><h1>${cases[pick].title}</h1><p>15 分钟做一次判断并复述。30 分钟再换一个条件，试着推翻自己的结论。</p><div class="actions">${start(pick,15)}${start(pick,30)}</div></div>
- <div class="gateway"><small>01　/　从全景出发</small><h2>一次下拉穿过哪些边界？</h2><a href="#map">打开交互地图 →</a>　<a href="#lesson/0/0">先看通信图解</a><div class="rail">${handoffs.map(([name,,,,,ids])=>`<a href="#map/${ids[0]}">${name}</a>`).join(' → ')}</div></div>
- <h2>故障会诊 · 三个现场</h2>${cases.map((c,i)=>`<div class="case"><div><small>0${i+1}　${c.name}</small><h3>${c.title}</h3></div><div class="actions">${start(i,15)}${start(i,30)}</div></div>`).join('')}
+ root.innerHTML=`${theoryHome()}
+ <h2>学后复核 · 三个现场</h2>${cases.map((c,i)=>`<div class="case"><div><small>0${i+1}　${c.name}</small><h3>${c.title}</h3></div><div class="actions">${start(i,15)}${start(i,30)}</div></div>`).join('')}
  <div class="actions"><a href="${studyURL(id,base)}">${read('study')?'继续':'开始'}精读 · ${id.toUpperCase()} →</a>${label(chapterId||'')?`<a href="${chapter(chapterId)}">模块续读 · ${chapterId.toUpperCase()}</a>`:''}<a href="#paths">全部路径</a></div>`
  }
  document.title=root.querySelector('h1').textContent+' · Android 图形架构'
@@ -78,14 +78,14 @@ function atlasMap(root,m,lens){
  const labels=['职责','通信','数据','同步']
  const focus=labels[lens]?lens:0
  const [folder,title,entries]=modules[cur-1]
- root.innerHTML=`<small>FRAME ATLAS　/　07 个交接点</small><h1>一次下拉的图形链路</h1>${read('practice')?'<a href="#session/'+read('practice').replace(/[^0-9/]/g,'')+'">← 返回上次会诊</a>　':''}${read('study')?'<a href="'+studyURL(resumeStudy(read),base)+'">继续精读 →</a>':''}
+ root.innerHTML=`<small>FRAME ATLAS　/　07 个交接点</small><h1>一次下拉的图形链路</h1>${returnTheory()}　${read('practice')?'<a href="#session/'+read('practice').replace(/[^0-9/]/g,'')+'">← 返回上次会诊</a>　':''}${read('study')?'<a href="'+studyURL(resumeStudy(read),base)+'">继续精读 →</a>':''}
  <div class="actions">${labels.map((v,i)=>`<a aria-current="${focus===i}" href="#map/${cur}/${i}">${v}</a>`).join('')}</div>
  <p>沿需要重绘的 View 路径阅读。箭头表示职责交接，GPU 写入可与缓冲交付重叠。点选一行查看关联模块。</p>
  <div class="atlas-grid"><div class="chain">${handoffs.map((row,i)=>`<a href="#map/${row[5][0]}/${focus}" aria-current="${idx===i}"><b>0${i+1}　${row[0]}</b><span>${row[focus+1]}</span></a>`).join('')}</div>
  <div id="location"><small>0${idx+1} / ${selected[0]}</small><h2>${selected[focus+1]}</h2>
  ${labels.map((v,i)=>i===focus?'':`<p><b>${v}</b>　${selected[i+1]}</p>`).join('')}
  <div class="actions">${selected[5].map(k=>`<a href="#map/${k}/${focus}" aria-current="${cur===k}">M${num(k)}</a>`).join('')}</div>
- <h3>${title}</h3><a href="#session/${[3,16,9].indexOf(cur)>=0?[3,16,9].indexOf(cur):idx<3?0:idx<5?1:2}/15">练一次会诊 →</a>
+ <h3>${title}</h3>${unitForModule(cur)}<br><a href="#session/${[3,16,9].indexOf(cur)>=0?[3,16,9].indexOf(cur):idx<3?0:idx<5?1:2}/15">练一次会诊 →</a>
  ${Object.keys(entries).map(link).join('')}</div></div>`
 }
 function practice(root,j,len){
@@ -104,7 +104,7 @@ function practice(root,j,len){
  <div class="actions">${s.i?'<button id="back">← 上一步</button>':''}${answered&&!s.done?`<button class="action" id="forward">${s.i+1===total?'完成本轮':'下一步 →'}</button>`:''}
  ${s.done?`<b>本轮已完成 ✓</b><button id="again">重新练习</button>${len===15&&!read(stateKey(j,30))?'<button id="extend">加练 15 分钟 →</button>':''}<a href="${practiceHref((j+1)%3,len)}">下一现场 →</a>`:''}</div>
  ${c.sample?`<a href="${base}labs/index.html#lab-frames">核对公开样本与查询 ↗</a>`:''}
- <p><a href="#">返回学习台</a>　<small>笔记仅保存在本浏览器</small></p>`
+ <p>${returnTheory()}　<a href="#">返回学习台</a>　<small>笔记仅保存在本浏览器</small></p>`
  if(s.i<2)animate(root.querySelector('.player'),c,s,persist)
  const note=root.querySelector('textarea')
  if(note){note.value=s.notes[s.i]||'';note.oninput=()=>{s.notes[s.i]=note.value;persist()}}

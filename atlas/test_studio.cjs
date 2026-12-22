@@ -19,6 +19,26 @@ for(let width of [360,1280]){
  await p.reload()
  await p.waitForSelector('.hero')
  await check()
+ for(let n=1;n<=8;n++)for(let d of [15,30]){
+   await p.goto(home+'#theory/'+n+'/'+d)
+   await p.waitForFunction(([n,d])=>document.querySelector('.spine a[aria-current=true]')?.hash==='#theory/'+n+'/'+d&&document.querySelectorAll('.drawing').length===d/5,[n,d])
+   await check()
+   if(await p.evaluate(()=>[...document.querySelectorAll('.drawing')].some(x=>{
+     const canvas=x.shadowRoot.querySelector('.canvas')
+     return canvas.scrollWidth>canvas.clientWidth+1
+   })))throw Error('figure overflow '+p.url())
+   if(await p.locator('.review details').count()!==3)throw Error('review')
+ }
+ await p.goto(home+'#theory/3/15')
+ await p.click('.outline a:nth-of-type(2)')
+ await p.waitForFunction(()=>localStorage.getItem('agc.theory.part.3')==='2')
+ await p.goto(home)
+ await p.waitForSelector('.hero')
+ await p.locator('.hero a').last().click()
+ await p.waitForFunction(()=>location.hash==='#theory/3/30/2'&&document.querySelector('.concept:nth-of-type(2)')&&Math.abs(document.querySelectorAll('.concept')[1].getBoundingClientRect().top)<24)
+ await p.click('.pause')
+ await p.waitForSelector('.hero a[href="#theory/4/15"]')
+ console.log(width,'16 theory paths, resume and handoff ok')
  for(let j=0;j<3;j++)for(let d of [15,30]){
  await p.goto(home+'#session/'+j+'/'+d)
  await p.waitForSelector('#play')

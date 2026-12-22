@@ -32,7 +32,13 @@
 | M16 | Vulkan 与 App 渲染路径 | 5 | [`courses/m16-vulkan-app-path/`](courses/m16-vulkan-app-path/) |
 | M17 | Display Pipeline 与可变刷新 | 3 | [`courses/m17-display-pipeline/`](courses/m17-display-pipeline/) |
 
-## 15 或 30 分钟的学习任务
+## 八讲理论主线
+
+从[15 分钟主线](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/15)或[30 分钟深入版](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/30)开始。全景 → 输入 → 界面 → 线程 → 渲染 → 缓冲 → 显示 → 串联。每讲三个概念，深入版在每个概念后展开一张补充图及讲解。时长为阅读建议。主页按上次读到的概念续学，两种时长共用位置。每讲末尾可选做复核。
+
+在 `atlas/theory.txt` 维护讲次衔接、概念和引用章号。构建脚本从章节提取图、机制说明和复核答案到 `atlas/theory-data.js`。更新章节或图示样式后重新构建。
+
+## 学后复核 · 15 或 30 分钟的学习任务
 
 [架构地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#map) 可切换职责、通信、数据、同步，点击节点查阅模块。首页可选 [SystemUI 等待](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/0/15)、[Vulkan 同步](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/1/15) 或 [双图层会诊](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/2/15)。前两项为示意，第三项引用实验室公开记录。每项先预测、播放或单步查看证据、复述。30 分钟版增加变式判断和交接。用时为建议值。进度与笔记存储在当前浏览器，不上传。
 

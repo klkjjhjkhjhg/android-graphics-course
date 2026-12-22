@@ -176,7 +176,33 @@ def build_module(m,module):
 ''')
 
 
+def build_theory():
+    units=[]
+    diagrams={}
+    for block in (here/'theory.txt').read_text('utf8').strip().split('\n\n'):
+        head,*parts=block.splitlines()
+        name,title,intro,summary=head.split('|')
+        topics=[]
+        for line in parts:
+            refs,concept,body,bridge=line.split('|')
+            pair=refs.split()
+            assert len(pair)==2
+            for key in pair:
+                _,answer,raw,caption,deep,more,*_=records[key]
+                diagrams[key]=[ident(key),answer,draw(raw,caption,key),deep,more,*records[key][6].split("|")]
+            topics.append([concept,body,bridge,*pair])
+        assert len(topics)==3
+        units.append([name,title,intro,summary,topics])
+    assert len(units)==8 and len(diagrams)==48
+    assert {int(key[:2]) for key in diagrams}==set(range(1,18))
+    styles=(here/'reader.css').read_text('utf8').replace(':root{',':host{')
+    output('atlas/theory-data.js','const [units,concepts,figureCSS] = '+
+           json.dumps([units,diagrams,styles],ensure_ascii=False,indent=1)+'\n')
+
+
 load()
+if not args.preview:
+    build_theory()
 index=[]
 for m,module in enumerate(meta,1):
     keys=[f'{m:02}{n:02}' for n in module['order']]

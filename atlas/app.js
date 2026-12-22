@@ -55,9 +55,10 @@ function diagram([title,type,people,edges]){
  return `<path d="M${a} ${y}${a===b?'h57v14h-57':'H'+b}" fill="none" stroke="#1dc7aa" stroke-width="2" marker-end="url(#tip)"/><text x="${(a+b)/2}" y="${y-8}" stroke="#102d3d" stroke-width="5" paint-order="stroke">${j+1} · ${row.slice(2)}</text>`}).join('')}</svg>`
 }
 function render(){
+ stopReading()
  clearInterval(clockHandle)
  const [page,n,t]=location.hash.slice(1).split('/')
- if(!page||['map','session'].includes(page)){studio(page,n,t);return}
+ if(!page||['map','session','theory'].includes(page)){studio(page,n,t);return}
  if(page && !['lesson','library','paths'].includes(page)){location.replace(archived+location.hash);return}
  const [last,route]=(read('last')||'0/0').split('/').map(Number)
  const i=page==='lesson'&&lessons[n]?+n:last,r=page==='lesson'&&paths[t]?+t:route
@@ -72,9 +73,9 @@ function render(){
  <a href="#map">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header>
  <main>${page==='library'?`<section class="wide"><small>REFERENCE / 173</small><h1>深度章节</h1>${resources}
  <input type="search" placeholder="搜索章节，如 Binder、模糊、M16" aria-label="搜索章节"><div id="results"></div></section>`:
- page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>选择学习路径</h1>${resources}<p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
+ page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>选择学习路径</h1>${returnTheory()}<p>建议先按八讲建立全景，再选择下方导读和精读。</p>${resources}<p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
  ${paths.map(([title,ids],j)=>`<article><small>0${j+1} / 已学 ${ids.filter(finished).length} · 共 ${ids.length} 节</small><h2>${title}</h2><p>${ids.map(id=>id>=6?moduleName(id-6):['通信','Binder','触摸','缓冲','帧时间','归因'][id]).join(' → ')}</p><a class="action" href="${url(ids.find(id=>!finished(id))??ids[0],j)}">进入路径 →</a></article>`).join('')}</section>`:
- `<aside><a href="#paths">切换路径 ⇄</a><h2>${k<0?'模块导读':name}</h2>
+ `<aside>${returnTheory()}<br><a href="#paths">切换路径 ⇄</a><h2>${k<0?'模块导读':name}</h2>
  ${k<0?'<a href="#library">查看全部模块 →</a>':`<progress max="${list.length}" value="${count}"></progress><small>已学 ${count} / ${list.length} 节</small>
  ${list.map((id,j)=>`<a class="step ${i===id?'active':''}" href="${url(id,r)}"><b>${finished(id)?'✓':num(j+1)}</b>${lessons[id][0]}</a>`).join('')}`}
  <p>深读 ${completed} / 173 章 · 本机保存</p><a href="${base}labs/index.html">Perfetto 实验室 ↗</a>
