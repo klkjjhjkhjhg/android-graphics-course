@@ -39,7 +39,29 @@
      if(chapter===c)nav[i].setAttribute('aria-current','page')
      else nav[i].removeAttribute('aria-current')
    })
-   store('chapter',chapter.id)
+   const study=new URLSearchParams(location.search).get('study')==='35'
+   const at=routeIds.indexOf(chapter.id)
+   if(study && at>=0){
+     store('study',chapter.id)
+     const following=routeIds[at+1]
+     const turn=chapter.querySelector('.turn')
+     if(!turn.dataset.study){
+       const normal=turn.querySelector('.next')
+       const moduleLink=document.createElement('a')
+       moduleLink.href=normal.getAttribute('href').replace(/^#/, 'index.html#')
+       moduleLink.textContent='改为模块顺读 →'
+       chapter.querySelector('.related').append(moduleLink)
+       const prev=at?'<a href="'+studyURL(routeIds[at-1],'../../')+'">← 上一站</a>':''
+       const href=following?studyURL(following,'../../'):'../index.html#paths'
+       const title=following?following.toUpperCase()+' · '+modules[+following.slice(1,3)-1][2][following]:'回到学习路径'
+       turn.innerHTML=prev+'<a class="next" data-next href="'+href+'"><small>学完并继续精读 →</small></a>'
+       const go=turn.querySelector('.next')
+       go.append(title)
+       go.onclick=()=>{store('complete.'+id,'1');progress()}
+       chapter.querySelector('.eyebrow span').textContent='精读 '+(at+1)+' / 35 · '+id.toUpperCase()
+       turn.dataset.study='1'
+     }
+   }else store('chapter',chapter.id)
    document.title=chapter.querySelector('h2').textContent+' · '+chapter.id.toUpperCase()
    progress()
    window.scrollTo(0,0)
@@ -79,7 +101,10 @@
  }
  menu.hidden=false
  menu.onclick=()=>showMenu(!document.body.classList.contains('open'))
- nav.forEach(a=>a.onclick=()=>showMenu(false))
+ nav.forEach(a=>{
+   if(location.search.includes('study=35'))a.href='index.html'+a.hash
+   a.onclick=()=>showMenu(false)
+ })
  const print=document.getElementById('print')
  print.hidden=false
  print.onclick=()=>window.print()
@@ -90,7 +115,7 @@
  })
  addEventListener('afterprint',()=>toClose.forEach(el=>el.open=false))
  addEventListener('hashchange',render)
- addEventListener('pageshow',ev=>{if(ev.persisted){store('chapter',chapter.id);progress()}})
+addEventListener('pageshow',ev=>{if(ev.persisted)render()})
  addEventListener('storage',progress)
  addEventListener('keydown',ev=>{if(ev.key==='Escape')showMenu(false)})
  document.body.classList.add('reading')

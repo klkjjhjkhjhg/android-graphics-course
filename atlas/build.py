@@ -104,11 +104,9 @@ def chapter(key,order,j):
     _,answer,diagram,caption,deep,more,quiz,lab,src,links=records[key]
     q,a=quiz.split('|')
     activity,observation=lab.split('|')
-    if observation==a:
-        work=f'<details class="lab quiz"><summary><b>练习</b>{e(activity)}</summary><p>{e(a)}</p></details>'
-    else:
-        work=(f'<details class="quiz"><summary><b>自测</b>{e(q)}</summary><p>{e(a)}</p></details>'
-              f'<details class="lab"><summary><b>练习</b>{e(activity)}</summary><p>{e(observation)}</p></details>')
+    assert observation.strip()!=a.strip(), f'{key} 练习需要独立反馈'
+    work=(f'<details class="quiz"><summary><b>自测</b>{e(q)}</summary><p>{e(a)}</p></details>'
+          f'<details class="lab"><summary><b>练习</b>{e(activity)}</summary><p>{e(observation)}</p></details>')
     extras=''
     for s in links.split():
         if s.startswith('lab-'):
@@ -137,7 +135,7 @@ def chapter(key,order,j):
 <details class="proof"><summary><b>选读</b>源码依据与行号</summary>
 <p>基线 {tag}。按问题列出定位点，行号链接到对应文件。相邻位置不一定互相调用。</p>
 {evidence(src)}</details>
-<div class="related">{extras}</div>
+<div class="related"><a href="../index.html#map/{key[:2]}">架构地图 · 定位本章</a>{extras}</div>
 </div>
 <div class="turn">{previous}<a class="next" data-next href="{dest}"><small>{action} →</small>{e(label)}</a></div>
 </section>'''
@@ -156,6 +154,8 @@ def build_module(m,module):
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)} · Android 通信与图形架构</title>
 <link rel="stylesheet" href="../../atlas/reader.css">
+<script defer src="../../atlas/index.js"></script>
+<script defer src="../../atlas/routes.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>

@@ -32,7 +32,14 @@
 | M16 | Vulkan 与 App 渲染路径 | 5 | [`courses/m16-vulkan-app-path/`](courses/m16-vulkan-app-path/) |
 | M17 | Display Pipeline 与可变刷新 | 3 | [`courses/m17-display-pipeline/`](courses/m17-display-pipeline/) |
 
+## 15 或 30 分钟的学习任务
+
+[架构地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#map) 可切换职责、通信、数据、同步，点击节点查阅模块。首页可选 [SystemUI 等待](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/0/15)、[Vulkan 同步](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/1/15) 或 [双图层会诊](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/2/15)。前两项为示意，第三项引用实验室公开记录。每项先预测、播放或单步查看证据、复述。30 分钟版增加变式判断和交接。用时为建议值。进度与笔记存储在当前浏览器，不上传。
+
 ## 维护课程
+
+- 在 `atlas/studio.js` 维护地图与案例，在 `atlas/routes.js` 维护精读顺序。精读使用 `?study=35`，普通章节保留原链接。
+- 已安装 Playwright 和 Chromium 时运行 `node atlas/test_studio.cjs`，检查两种屏宽上的任务、地图与精读跳转。
 
 - 在 `atlas/lessons.js` 编辑全景和专题导读。在 `atlas/chapters/mXX.txt` 编辑章节。每章依次写标题、结论、图示、图注、两段机制说明、自测、实验、源码和关联入口，以空行分章。
 - `atlas/modules.json` 指定模块内学习顺序。保留原章号供旧书签定位。图示由 `atlas/diagrams.py` 渲染。

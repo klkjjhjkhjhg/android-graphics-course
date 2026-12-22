@@ -5,7 +5,7 @@ flow View 录制|保存绘制内容|节点树|RT 同步|回放|Skia 绘制|窗�
 通知卡片里父节点只需引用子节点，不必把孩子的每条命令展开。
 沿这条链查耗时，分别数录制次数、实际回放次数和提交的缓冲数量。
 通知文字没变，只移位置，哪一步可以省？|内容记录可能复用，变换及回放仍可存在。若两组都重录，查父级是否同时重新绑定内容。
-固定文字和字号做平移，再逐帧改文字，对照 onDraw、DrawFrames 和缓冲提交。|内容记录可能复用，变换及回放仍可存在。若两组都重录，查父级是否同时重新绑定内容。
+固定文字和字号做平移，再逐帧改文字，对照 onDraw、DrawFrames 和缓冲提交。|平移若只更新节点属性，可看到提交继续而文字 onDraw 不增加。换字触发内容重录；若两组都重录，先查父层是否每帧主动标脏。
 ThreadedRenderer.java:745,798,816=ThreadedRenderer.java · 实现位置;RenderNode.cpp:279,400=RenderNode.cpp · 实现位置;CanvasContext:656,666,703=CanvasContext.cpp · 实现位置
 0309
 
@@ -16,7 +16,7 @@ fork 后端选择;已有缓存|直接返回|沿用原管线;未锁定|覆盖值�
 peekRenderPipelineType 可以只读候选，getRenderPipelineType 才把结果保存到 sRenderPipelineType。
 默认策略、设备支持和初始化是否成功是三份独立证据。
 设备支持 Vulkan，应用却跑 GL，矛盾吗？|不矛盾。首次选择 GL 后缓存先于属性读取。另起进程才适合验证新的启动选项，勿混入已锁定样本。
-让默认偏好为 Vulkan、覆盖值为 skiagl，推演首次 get 后再修改覆盖值的结果。|不矛盾。首次选择 GL 后缓存先于属性读取。另起进程才适合验证新的启动选项，勿混入已锁定样本。
+让默认偏好为 Vulkan、覆盖值为 skiagl，推演首次 get 后再修改覆盖值的结果。|首次 get 读到 skiagl，缓存 GL。此时将覆盖改为 skiavk，再 get 仍是 GL。另起未锁定进程复测，才可能看到选择变化。
 Properties.cpp@hwui/Properties.cpp:248,251,252,253,254,256,260=Properties.cpp · 实现位置;CanvasContext:83,88,92,94,95=CanvasContext.cpp · 实现位置;RenderThread.cpp@hwui/renderthread:233,245,250,251=RenderThread.cpp · 实现位置
 0102
 
@@ -27,7 +27,7 @@ getFrame 对应 EGL beginFrame 或 Vulkan dequeueNextBuffer。两路在独立 Ha
 IRenderPipeline 把目标 Frame、损伤和绘制结果分开。
 Vulkan 的 DrawResult 还能持有一个 unique_fd，转交窗口后原持有者不能再次使用该描述符。
 两个后端在绘制失败时都跳过交换吗？|GL 仍要求交换，Vulkan 此处按 success 判断。requireSwap 是请求，didSwap 才告诉调用方本次交换结果。
-代入 drawResult.success=false、damageRequiresSwap=true，排除独立硬件缓冲目标，比较 requireSwap。|GL 仍要求交换，Vulkan 此处按 success 判断。requireSwap 是请求，didSwap 才告诉调用方本次交换结果。
+代入 drawResult.success=false、damageRequiresSwap=true，排除独立硬件缓冲目标，比较 requireSwap。|GL 代入 false 或 true 得 true，Vulkan 只取 false。结果表第二列另填 didSwap，GL 仍可能在交换时失败。
 IRenderPipeline.h:52,55,62,64,71=IRenderPipeline.h · 实现位置;SkiaOpenGLPipeline:113,207,209=SkiaOpenGLPipeline.cpp · 实现位置;SkiaVulkanPipeline:71,118,141,144=SkiaVulkanPipeline.cpp · 实现位置
 0619
 
@@ -38,7 +38,7 @@ prepareTree 可遍历已录好的节点，遍历本身不能作为 Java 重录�
 FULL 模式同步暂存属性和待更新的显示列表。
 节点随后递归处理孩子，汇总对父级的影响。只有需要独立层的节点才进一步检查层表面和更新范围。
 父节点进入 prepareTree 就说明父内容重录了吗？|先看属性脏位，再查 mNeedsDisplayListSync。孩子变化可以引起祖先参与遍历但不产生新的父绘制指令。
-给父节点保留显示列表，只改一个孩子的 alpha，分别标记属性同步、列表同步和层更新。|先看属性脏位，再查 mNeedsDisplayListSync。孩子变化可以引起祖先参与遍历但不产生新的父绘制指令。
+给父节点保留显示列表，只改一个孩子的 alpha，分别标记属性同步、列表同步和层更新。|父列表复用，孩子的 alpha 从暂存属性同步到渲染树。没有内容变化时不用替换孩子列表。若存在离屏层，再查本次是否只改变采样透明度。
 RenderNode.cpp:236,237,265,267,279,283,292=RenderNode.cpp · 实现位置;RenderNodeDrawable:371,373=RenderNodeDrawable.cpp · 实现位置
 0308
 
@@ -49,7 +49,7 @@ compare RT 常驻循环;队列有任务|processQueue|执行同步请求;待注�
 postFrameCallback 让后续节拍有工作可分派。
 待注册集合与正在执行的回调分离，可以在本轮处理时继续登记下一轮。
 没有新的 UI 提交，RT 可以工作吗？|渲染线程可以处理已注册回调。若时间轴上出现空洞，先确认确有待处理工作，再查唤醒。
-对照一次队列中的 DrawFrameTask 和一次已注册的 RT 动画回调，标出谁申请下一次 VSync。|渲染线程可以处理已注册回调。若时间轴上出现空洞，先确认确有待处理工作，再查唤醒。
+对照一次队列中的 DrawFrameTask 和一次已注册的 RT 动画回调，标出谁申请下一次 VSync。|一次性任务执行完即可结束。持续动画由渲染侧安排后续帧，查回调是否重新注册；若 UI 又提交了树更新，先分开两个触发来源。
 RenderThread.cpp@hwui/renderthread:94,95,368,381,389,399,402,403,410,421=RenderThread.cpp · 实现位置
 0205
 
@@ -60,7 +60,7 @@ compare 三类中间内容;硬件层|跨帧复用|脏时更新;saveLayer|局部�
 RenderNode 检查有效层类型、目标尺寸和可绘制性。
 若已经不适合建层，旧表面可能被清掉。saveLayer 表达隔离合成语义，具体实现可能优化掉物理分配。
 何时值得把通知卡片缓存成层？|一帧缓存成本 6 高于 3，五帧为 10 低于 15。若每帧失效，必须重新计算建层次数与内存占用。
-假设每次重画成本 3，建层 5，每次采样 1，比较连续 1 帧与 5 帧，忽略其他成本。|一帧缓存成本 6 高于 3，五帧为 10 低于 15。若每帧失效，必须重新计算建层次数与内存占用。
+假设每次重画成本 3，建层 5，每次采样 1，比较连续 1 帧与 5 帧，忽略其他成本。|一帧直接重画为 3，建层再采样为 6。五帧分别为 15 和 10。若每帧都要重建，五帧建层成本变为 30。
 RenderNode.cpp:186,189,193,198,208=RenderNode.cpp · 实现位置;SkiaRecordingCanvas:153=SkiaRecordingCanvas.cpp · 实现位置;SkCanvas:497,498,501=saveLayer
 0312
 
@@ -71,7 +71,7 @@ flow CanvasContext|取帧|Frame|计算损伤|管线 draw|等待帧任务|swapBuf
 窗口损伤描述本轮内容变化，实际绘制区域还要覆盖取到的缓冲缺失的历史。
 绘制完成后 waitOnFences 收尾线程池任务，再进入窗口交换。
 记录里有 SwapBuffers 就说明交换成功吗？|标记可能早于结果。需要交换但超时会再预约，其他错误路径可能丢弃目标，应检查 error 和 didSwap。
-对照无须交换、超时、其他错误三组，写出是否保留原表面和下一帧如何恢复。|标记可能早于结果。需要交换但超时会再预约，其他错误路径可能丢弃目标，应检查 error 和 didSwap。
+对照无须交换、超时、其他错误三组，写出是否保留原表面和下一帧如何恢复。|无须交换可保留目标，等待下一次更新。TIMED_OUT 保留目标并请求回调；其他交换错误若清空目标，须重新设置有效 Surface 才能恢复。
 CanvasContext:656,658,666,673,703,714,715,717,722,724=CanvasContext.cpp · 实现位置
 0804
 
@@ -82,7 +82,7 @@ flow 缓存压力|trimMemory|清理可释放项|返回前台|重建缺失资源|
 临时纹理、持久资源和字形缓存不一定同时清理。
 看 trimMemory 分支时要记录触发等级、仍被引用的对象以及下一帧需要重建什么。
 缓存下降 30 MiB 能证明优化有效吗？|驻留降低可能换来重建尖峰。若恢复后稳定且不持续增长，不能仅因恢复分配判断泄漏。
-比较压力前、回前台首帧和稳定期，分别记录内存、资源上传与帧时间 P95。|驻留降低可能换来重建尖峰。若恢复后稳定且不持续增长，不能仅因恢复分配判断泄漏。
+比较压力前、回前台首帧和稳定期，分别记录内存、资源上传与帧时间 P95。|把三段分列。若压力后内存下降、回前台上传突增而稳定期恢复，支持缓存重建。首帧单列耗时，P95 用多轮首帧或稳定区间计算。
 CacheManager.cpp@hwui/renderthread:62,63,119,137,146,154,326=CacheManager.cpp · 实现位置
 0614
 
@@ -93,7 +93,7 @@ compare 模糊在哪执行;View RenderEffect|节点图像滤镜|应用渲染端;
 节点模糊作用于该节点绘制出的内容。
 背景模糊还要取得窗口后方的输入。即使前景本身静止，下方视频变化也会改变合成结果。
 关闭模糊就顺滑，能确定是应用端慢吗？|核对应用 RT 与 SF 客户端合成是否分别变化。效果关闭还可能改合成类型，需要记录这一中间变量。
-分两轮只改节点滤镜或窗口背景模糊，固定半径、面积、亮度和刷新模式。|核对应用 RT 与 SF 客户端合成是否分别变化。效果关闭还可能改合成类型，需要记录这一中间变量。
+分两轮只改节点滤镜或窗口背景模糊，固定半径、面积、亮度和刷新模式。|节点滤镜组先查应用离屏面积和 GPU 工作，背景模糊组查 SF 合成路径及客户端目标。若两组都慢，分别关闭对应效果验证，不能混用基线。
 RenderEffect.java:86,94,112=createBlurEffect;SkBlurImageFilter:34,84,135=Blur;Output.cpp@CompositionEngine:993,1549,1570=blur
 0904
 
@@ -104,7 +104,7 @@ flow 文本|整形|字形序列|查询缓存|缺失字形|栅格化并上传|图
 字符先映射为具体字体下的字形和位置。
 部分绘制路径会在图集里查找掩码，未命中才需要准备数据。大字、彩色字形和路径绘制可能换用其他实现。
 新增一个字为什么可能比重复整行更贵？|字形、尺寸或渲染方式改变都可能影响复用。只见首次变慢而无上传证据时保留整形与字体加载两个候选。
-对比同字重复、相同字数换新字、改变字号三组，分开测布局与首次绘制。|字形、尺寸或渲染方式改变都可能影响复用。只见首次变慢而无上传证据时保留整形与字体加载两个候选。
+对比同字重复、相同字数换新字、改变字号三组，分开测布局与首次绘制。|同字重复作为热缓存参照。换字后若布局近似而首次绘制变慢，检查新字形上传。字号变化还会影响度量，应重测布局。
 GrAtlasManager:169,230,231,246,251,298=addToAtlas · upload;CacheManager.cpp@hwui/renderthread:67,146=CacheManager.cpp · 实现位置
 0607
 
@@ -115,7 +115,7 @@ flow 窗口请求|能力筛选|ColorMode|设置颜色属性|目标格式|重新�
 CanvasContext 比较新旧模式，变化时再调用管线修改颜色属性并重新设置目标。
 内容标签决定怎样解释数值，存储类型限制能表示的范围与精度。
 请求广色域就一定分配半浮点目标吗？|空间与存储类型是独立字段。还需考虑实际配置能力和输出设备，不能从请求反推位宽。
-从 ColorMode 追到 mSurfaceColorType、mSurfaceColorSpace 和最终查询到的 buffer 格式。|空间与存储类型是独立字段。还需考虑实际配置能力和输出设备，不能从请求反推位宽。
+从 ColorMode 追到 mSurfaceColorType、mSurfaceColorSpace 和最终查询到的 buffer 格式。|示例记录为请求宽色域、实际选定色彩空间、颜色类型、分配格式四列。若取到 RGBA_8888，仍需查 dataspace 才能区分 sRGB 与 P3。
 CanvasContext:334,337,338,342,344=CanvasContext.cpp · 实现位置;SkiaPipeline:62,492=setSurfaceColorProperties
 0702
 
@@ -126,7 +126,7 @@ fork 没有新图像;缺目标|NoOutputTarget|查窗口寿命;无缓冲|NoBuffer
 树准备会检查输出目标、是否已在相近节拍绘制以及下一张缓冲是否可供使用。
 即使到达 draw，关闭绘制或没有有效损伤仍可能提前退出。
 补偿动画为什么可能遇到 AlreadyDrawn？|本基线这处使用小于 2 ms 的容差。它描述同节拍处理判断，不是普遍的卡顿阈值。
-给最近两次 VSync 差设 1 ms 且有交换历史、未强制绘制，检查 prepareTree 中的判断。|本基线这处使用小于 2 ms 的容差。它描述同节拍处理判断，不是普遍的卡顿阈值。
+给最近两次 VSync 差设 1 ms 且有交换历史、未强制绘制，检查 prepareTree 中的判断。|1 ms 小于该分支的 2 ms 容差，满足其余前提时应看到 AlreadyDrawn。把间隔改为 3 ms 只能排除此分支，仍可能缺缓冲。
 CanvasContext:501,517,526,530,532,620,624=CanvasContext.cpp · 实现位置;DrawFrameTask:199,203=DrawFrameTask.cpp · 实现位置
 0616
 
@@ -137,6 +137,6 @@ compare 演进证据;代码存在|找工厂分支|候选路径;构建接入|查�
 从创建点向外看调用进程，从分发点向内看实际工作线程。
 如果一个方案要隔离故障，还要解释谁保留状态、进程退出后如何重连，以及哪些资源必须重建。
 一张架构路线图可以证明当前实现吗？|只有新类名和线程名时最多证明存在实现线索，缺少服务与运行证据时应保留版本边界。
-为渲染进程独立化的主张列出进程、跨端对象和调用轨迹三项证据。|只有新类名和线程名时最多证明存在实现线索，缺少服务与运行证据时应保留版本边界。
+为渲染进程独立化的主张列出进程、跨端对象和调用轨迹三项证据。|先找独立 PID，再找跨进程传递的句柄和对应 IPC。若只有同 PID 的 RenderThread 及任务队列，证据只支持线程分工。
 CanvasContext:83,88,92,94=CanvasContext.cpp · 实现位置;RenderThread.cpp@hwui/renderthread:237,250=RenderThread.cpp · 实现位置
 0618

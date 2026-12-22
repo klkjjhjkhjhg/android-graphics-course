@@ -94,8 +94,8 @@ def draw(raw, caption, key):
     else:
         raise ValueError(raw)
     assert sum('data-step="' in line for line in out)>=2, key
-    return (f'<figure class="diagram {kind}" aria-label="{KINDS[kind]}">'
-            f'<div class="figtop"><b>图 {key[:2]}.{key[2:]}　{KINDS[kind]}</b>'
+    return (f'<figure class="diagram {kind}" aria-label="{("帧槽与图像" if key=="1602" else KINDS[kind])}">'
+            f'<div class="figtop"><b>图 {key[:2]}.{key[2:]}　{("帧槽与图像" if key=="1602" else KINDS[kind])}</b>'
             '<div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button>'
             '<button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div>'
             '<div class="canvas">'+''.join(out)+'</div>'

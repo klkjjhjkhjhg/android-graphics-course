@@ -55,7 +55,9 @@ function diagram([title,type,people,edges]){
  return `<path d="M${a} ${y}${a===b?'h57v14h-57':'H'+b}" fill="none" stroke="#1dc7aa" stroke-width="2" marker-end="url(#tip)"/><text x="${(a+b)/2}" y="${y-8}" stroke="#102d3d" stroke-width="5" paint-order="stroke">${j+1} · ${row.slice(2)}</text>`}).join('')}</svg>`
 }
 function render(){
+ clearInterval(clockHandle)
  const [page,n,t]=location.hash.slice(1).split('/')
+ if(!page||['map','session'].includes(page)){studio(page,n,t);return}
  if(page && !['lesson','library','paths'].includes(page)){location.replace(archived+location.hash);return}
  const [last,route]=(read('last')||'0/0').split('/').map(Number)
  const i=page==='lesson'&&lessons[n]?+n:last,r=page==='lesson'&&paths[t]?+t:route
@@ -67,7 +69,7 @@ function render(){
  const destination=next==null?'#paths':url(next,r)
  if(page==='lesson')save('last',i+'/'+r)
  app.innerHTML=`<header><nav><a class="brand" href="#"><i></i> Android 图形架构</a>
- <a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header>
+ <a href="#map">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header>
  <main>${page==='library'?`<section class="wide"><small>REFERENCE / 173</small><h1>深度章节</h1>${resources}
  <input type="search" placeholder="搜索章节，如 Binder、模糊、M16" aria-label="搜索章节"><div id="results"></div></section>`:
  page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>选择学习路径</h1>${resources}<p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
@@ -91,17 +93,11 @@ function render(){
  </section>`}</main>
  <footer><a href="${base}legacy.html">旧版交互总览</a><a href="${base}courses/catalog.html">术语表</a><a href="https://source.android.com/docs/core/architecture/ipc/binder-overview">Binder 原理 ↗</a><a href="https://source.android.com/docs/core/graphics">图形架构 ↗</a><a href="https://perfetto.dev/docs/data-sources/frametimeline">FrameTimeline ↗</a></footer>`
  if(page==='paths'){
- const stages=[
- ['读懂通信与线程边界','0112 0105 0207 0210'],
- ['跟一次下拉到绘制交接','1101 1302 1306 1201 0302 0402'],
- ['拆解绘制成本','0502 0509 0608 0615 0801'],
- ['跟踪 Vulkan 提交与同步','0805 0807 0619 1602 0620'],
- ['解释合成与实际刷新','0910 0903 1003 0710 1206 1702'],
- ['独立诊断与跨团队交接','1501 1403 1408 1405 1407 1409 1505 1507 1508']]
- app.querySelector('.wide').insertAdjacentHTML('beforeend','<h2>跨模块精读 · 35 章</h2><p>全景学完后，每次选一个问题。勾选章节后回到这里，继续下一章。</p>'+stages.map(([name,keys],j)=>{
+
+ app.querySelector('.wide').insertAdjacentHTML('beforeend','<h2>跨模块精读 · 35 章</h2><p>全景学完后，每次选一个问题。章末可直接跨模块继续精读。</p>'+stages.map(([name,keys],j)=>{
  const ids=keys.split(' ').map(s=>'m'+s.slice(0,2)+'-c'+s.slice(2))
  const pending=ids.filter(id=>read('complete.'+id)!=='1')
- return `<article><small>阶段 0${j+1} · 已学 ${ids.length-pending.length} / ${ids.length}</small><h2>${name}</h2><details><summary>查看章节</summary>${ids.map(link).join('')}</details><a class="action" href="${chapter(pending[0]||ids[0])}">${pending.length?'继续学习':'复习'} →</a></article>`
+ return `<article><small>阶段 0${j+1} · 已学 ${ids.length-pending.length} / ${ids.length}</small><h2>${name}</h2><details><summary>查看章节</summary>${ids.map(id=>link(id).replace(chapter(id),studyURL(id,base))).join('')}</details><a class="action" href="${studyURL(pending[0]||ids[0],base)}">${pending.length?'继续学习':'复习'} →</a></article>`
  }).join(''))
  }
  if(page==='library'){
@@ -126,6 +122,11 @@ function render(){
  }
  document.title=(app.querySelector('h1').textContent)+' · Android 图形架构'
 }
-window.onhashchange=()=>{render();scrollTo(0,0)}
+window.onhashchange=event=>{
+ render()
+ if(location.hash.startsWith('#map/') && event.oldURL.includes('#map') && innerWidth<700)
+   document.getElementById('location').scrollIntoView()
+ else scrollTo(0,0)
+}
 window.onpageshow=event=>{if(event.persisted)render()}
 render()

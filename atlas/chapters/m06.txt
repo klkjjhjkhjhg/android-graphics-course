@@ -5,7 +5,7 @@ tree 绘制栈;HWUI|持有节点与显示列表|frameworks/base;Skia core|画布
 SkCanvas 暴露统一绘制入口，下面的设备对象决定如何落地。
 Android 侧还要负责窗口生命周期、节点更新和平台同步，这些不是一个跨平台绘制库独自能决定的。
 在哪里能确定一个对象属于 HWUI 还是 Skia？|SkiaRecordingCanvas 名字含 Skia 却位于 HWUI。判断库边界要看定义、持有关系和具体调用目标。
-从一次矩形操作向上找调用者，向下找接收设备，标注每个源文件所属仓库。|SkiaRecordingCanvas 名字含 Skia 却位于 HWUI。判断库边界要看定义、持有关系和具体调用目标。
+从一次矩形操作向上找调用者，向下找接收设备，标注每个源文件所属仓库。|示例路径为 frameworks/base 中 HWUI 回放调用 external/skia 的 SkCanvas，再分派给目标设备。查具体设备类型，只有 Canvas 入口无法判断 GPU。
 SkiaRecordingCanvas:69,70,103=SkiaRecordingCanvas.cpp · 实现位置;SkCanvas:1692,2039,2152=drawRect;RenderNodeDrawable:373=RenderNodeDrawable.cpp · 实现位置
 0501
 
@@ -16,7 +16,7 @@ compare 同一次 drawRect;光栅画布|写入像素|可在 CPU 侧读取;Pictur
 光栅目标通常在调用期间改写内存。
 记录目标先保留可复用的描述。GPU 目标可以继续积累工作，直到需要刷出或提交。比较耗时必须选相同的终点。
 画布调用返回后可以立刻读取哪份结果？|光栅目标检查有效内存，记录器先结束并回放，GPU 目标还要处理读回和同步。读回本身会改变耗时。
-在光栅目标、Picture 记录器和 GPU 表面各画一个红方块，列出验证像素前的必要动作。|光栅目标检查有效内存，记录器先结束并回放，GPU 目标还要处理读回和同步。读回本身会改变耗时。
+在光栅目标、Picture 记录器和 GPU 表面各画一个红方块，列出验证像素前的必要动作。|光栅目标直接读像素。Picture 先结束录制，再回放到可读目标。GPU 表面需确保相关工作完成并读回，三者都在方块内部取样。
 SkCanvas:1696,2021=onDrawRect;SkPictureRecorder:35,50,51,67,111,113=beginRecording · finishRecordingAsPicture;SkSurface:82,126,130=getCanvas
 0307
 
@@ -27,7 +27,7 @@ compare 两套记录;HWUI|SkiaRecordingCanvas|SkiaDisplayList;SkPictureRecorder|
 HWUI 的记录画布绑定到显示列表，结束后交给暂存节点。
 SkPictureRecorder 则提供自己的录制画布和结束接口。后者适合把一组绘制作为独立对象在别处重放。
 能把 RenderNode 的显示列表直接当 Picture 播放吗？|一边把记录交给节点，另一边形成 Picture。需要显式转换或重新录制，不能仅按概念互换类型。
-沿同一个 drawRect 追到两个记录器的结束方法，圈出输出对象类型。|一边把记录交给节点，另一边形成 Picture。需要显式转换或重新录制，不能仅按概念互换类型。
+沿同一个 drawRect 追到两个记录器的结束方法，圈出输出对象类型。|HWUI 结束记录后检查节点持有的 DisplayList。SkPictureRecorder 的 finishRecordingAsPicture 返回 SkPicture。相同的 drawRect 入口不保证产物可互换。
 SkiaRecordingCanvas:66,69,70,103=SkiaRecordingCanvas.cpp · 实现位置;SkPictureRecorder:30,43,76=SkRecorder · SkRecord
 0309
 
@@ -38,7 +38,7 @@ flow 局部矩形|录入 Picture|保存操作|目标平移 20|回放|应用变�
 一次回放从目标画布已有的状态开始。
 记录内部的保存与恢复控制局部变换，外部调用者还要管理不同播放位置之间的状态，尤其要防止裁剪意外延续。
 播放两次会覆盖同一处吗？|两次为 25 和 5。若还存在缩放与裁剪，需要按实际矩阵顺序重算可见范围。
-先保存画布状态，平移 20 后播放，再恢复并在原点播放，给出局部 x=5 的落点。|两次为 25 和 5。若还存在缩放与裁剪，需要按实际矩阵顺序重算可见范围。
+先保存画布状态，平移 20 后播放，再恢复并在原点播放，给出局部 x=5 的落点。|第一次 x 为 25，第二次为 5。若第二次仍是 25，查 restore 是否匹配 save。坐标正确仍不可见时检查裁剪。
 SkBigPicture:31,37=playback · SkRecordDraw;SkCanvas:1166,1297,1322,1337,1352,2613=translate · concat
 0602
 
@@ -49,7 +49,7 @@ compare 延迟处理对象;Ganesh DDL|按目标特征录制|在兼容表面回�
 Ganesh 的延迟列表先依据目标的特征建立记录环境，分离记录与最终执行。
 外部纹理更新关注哪张图像可供当前层使用，即使没有延迟列表也需要处理。
 所有延迟录制都需要离屏图像吗？|延迟记录的是工作，离屏描述目标。若只发现外部纹理更新入口，就不能声称已证明 DDL 接入。
-为两种对象列出输入、产物和实际执行者，再寻找 HWUI 对 DDL 的直接调用证据。|延迟记录的是工作，离屏描述目标。若只发现外部纹理更新入口，就不能声称已证明 DDL 接入。
+为两种对象列出输入、产物和实际执行者，再寻找 HWUI 对 DDL 的直接调用证据。|DDL 以目标描述为约束生成延迟绘制列表，交兼容目标回放。外部纹理更新交付图像及更新状态。仅发现 Skia 定义时把 HWUI 调用栏留作未证实。
 GrDeferredDisplayListRecorder:59,163,172,177,181,184,190=detach · getCanvas · init;DeferredLayerUpdater:143=apply
 0506
 
@@ -60,7 +60,7 @@ tree Ganesh 对象;GrRecordingContext|组织记录|允许延迟;GrDirectContext|
 记录上下文可以描述资源依赖，直接上下文还能触发后端操作。
 绘制管理器组织相关任务。这个划分允许先描述工作，再在适合的设备环境里兑现。
 两个线程共用一个直接上下文有什么风险？|资源寿命要覆盖尚在使用的任务。即使并行准备 CPU 数据，也要遵守直接上下文的线程约束。
-把资源创建、命令记录、提交和销毁分配给线程，标出必须串行的设备访问与移交时机。|资源寿命要覆盖尚在使用的任务。即使并行准备 CPU 数据，也要遵守直接上下文的线程约束。
+把资源创建、命令记录、提交和销毁分配给线程，标出必须串行的设备访问与移交时机。|示例将像素解码放工作线程，创建 GPU 资源、记录、提交和清理放上下文所属线程。交接时转移数据所有权，避免同时调用同一直接上下文。
 GrDirectContext:436,452,465,478,484,526=submit · flush;GrDrawingManager:98,102,540=flush
 0614
 
@@ -71,7 +71,7 @@ flow 两个矩形|构造操作|GrOp|准备几何|GrDrawOp|配置处理器|绘制
 GrOp 是待组织的工作单位。
 具体绘制操作描述几何和所需状态，准备阶段再确定缓冲与程序。上层一次 draw 可以产生多份工作，也可能被裁剪完全消去。
 相同形状能保证共用管线吗？|几何可以一致而状态不同。是否拆分仍要看后端兼容性和实际生成的命令。
-绘制两个矩形，只改变第二个的混合模式，比较几何、处理器、裁剪和目标格式。|几何可以一致而状态不同。是否拆分仍要看后端兼容性和实际生成的命令。
+绘制两个矩形，只改变第二个的混合模式，比较几何、处理器、裁剪和目标格式。|矩形位置与目标格式可保持不变，混合状态却会改变。检查是否产生新的管线状态或处理器组合，不能只数顶点判断能否合批。
 GrOp:19,24=combineIfPossible;GrDrawingManager:700=newOpsTask
 0617
 
@@ -82,7 +82,7 @@ flow 操作序列|检查兼容与顺序|合并或分开|flush|后端命令|submi
 首先保留目标的读写顺序，再检查相邻或可安全移动的操作。
 flush 使待处理绘制进入后端处理，submit 推进实际提交，两者都不能替代等待完成的契约。
 两个红矩形中间插入半透明蓝层还能任意合并吗？|顺序影响覆盖结果时不能随意重排。即使不重叠，也要满足资源和状态约束才可能合并。
-令三者重叠，用先红后蓝和先蓝后红分别推演最终颜色，再取消重叠。|顺序影响覆盖结果时不能随意重排。即使不重叠，也要满足资源和状态约束才可能合并。
+令三者重叠，用先红后蓝和先蓝后红分别推演最终颜色，再取消重叠。|取不透明红和 50% 蓝，按同一混合空间的源覆盖计算。红后蓝得到各半，蓝后红只剩红。分离后顺序不影响这些像素，但仍须检查状态兼容。
 GrOp:19,22,24=combine;GrDrawingManager:98,102,209,245,540=flush · executeRenderTasks;GrDirectContext:452,484,526=submit
 0607
 
@@ -93,7 +93,7 @@ Graphite 的 Recorder 与 SkPicture 用的 SkRecorder 不同。Dawn 是可选接
 Recorder 可以积累面向设备的记录。
 snap 后，调用者负责将 Recording 交给兼容的 Context。插入时还可能带有等待和信号信息，需要核对提交是否成功。
 snap 已返回，设备是否已拿到这批工作？|snap 产生待使用的记录，插入和提交是后续操作。还要检查失败返回和完成通知。
-画出 Recorder、Recording 与 Context 的持有关系，分别标出录制结束、插入和提交。|snap 产生待使用的记录，插入和提交是后续操作。还要检查失败返回和完成通知。
+画出 Recorder、Recording 与 Context 的持有关系，分别标出录制结束、插入和提交。|Recorder 通过 snap 交出 Recording，调用方把它插入 Context，再提交。标出失败的插入操作，不能拿录制成功代替设备执行。
 Recorder.cpp:155,241=snap;Context.cpp@graphite:169,175,584,586,899,901=insertRecording · submit
 1604
 
@@ -104,7 +104,7 @@ compare 后端取证;HWUI 工厂|GL 或 Vulkan|API 维度;GrDirectContext|直接
 沿 CanvasContext 工厂看到 API 类型后，继续查 RenderThread 如何创建 Skia 上下文。
 还应排除正在看的记录其实来自 SF 的 RenderEngine 或应用的自建渲染器。
 如何反驳使用 Vulkan 就是 Graphite？|这组证据显示 Vulkan 可以承载 Ganesh。证明设备实际选型还需运行栈或初始化日志。
-在同一构建里同时找 Vulkan 管线构造处和创建 GrDirectContext 的位置。|这组证据显示 Vulkan 可以承载 Ganesh。证明设备实际选型还需运行栈或初始化日志。
+在同一构建里同时找 Vulkan 管线构造处和创建 GrDirectContext 的位置。|若同一进程构造 SkiaVulkanPipeline 且创建 Vulkan 的 GrDirectContext，可写 Ganesh + Vulkan。只有两个文件同时编入时仍缺运行证据。
 Properties.cpp@hwui/Properties.cpp:248,252,254,256=Properties.cpp · 实现位置;RenderThread.cpp@hwui/renderthread:225,233,250,252=RenderThread.cpp · 实现位置
 0502
 
@@ -115,7 +115,7 @@ damage 扩展影响局部更新，presentation time 提供时间意图，native 
 一个 EGLContext 可以在合适的绑定关系下向窗口目标绘制。
 失去目标后要检查重新绑定和表面创建结果。若开启调试层，另做无调试层基线来隔离工具开销。
 交换前声明损伤就一定只更新这块区域吗？|损伤是传递给实现的区域信息。扩展支持、历史是否可靠和驱动策略共同影响最终工作量。
-分别禁用局部更新假设和缓冲历史假设，写出回退全画的条件。|损伤是传递给实现的区域信息。扩展支持、历史是否可靠和驱动策略共同影响最终工作量。
+分别禁用局部更新假设和缓冲历史假设，写出回退全画的条件。|不能局部通知时查是否仍有有效旧内容；历史缺失或 age 无效时按全画处理。提交整面损伤与实际重绘整面分两栏。
 EglManager:39,592,593,604,621,629,639,732,735,742=beginFrame · swapBuffers · damageFrame · createReleaseFence
 0708
 
@@ -126,7 +126,7 @@ compare 缓存层次;HWUI 持久缓存|上下文选项|查驱动身份;EGL blob 
 HWUI 在设置上下文选项时可以接入持久缓存。
 EGL 的 blob 接口允许实现读写不透明数据。只知道磁盘上有文件并不能推断本次键是否命中或二进制是否兼容。
 为什么重启应用不能直接代表着色器冷启动？|进程内对象重建时持久数据仍可能可用。若没有命中日志，只能报告时延差异，不能断言缓存来源。
-对比首次变体、同进程再次使用、重启进程三轮，记录编译事件、驱动版本和缓存命中。|进程内对象重建时持久数据仍可能可用。若没有命中日志，只能报告时延差异，不能断言缓存来源。
+对比首次变体、同进程再次使用、重启进程三轮，记录编译事件、驱动版本和缓存命中。|首轮有编译、第二轮消失，支持进程内复用。重启后仍无编译，需查持久缓存命中和驱动版本，排除预热。
 CacheManager.cpp@hwui/renderthread:109,110,111=CacheManager.cpp · 实现位置;ShaderCache:73,75,84,85,106,190,191,203=store · load · initShaderDiskCache
 0508
 
@@ -137,7 +137,7 @@ loader 负责分派，应用基线配置文件针对托管代码的优化不能�
 标准窗口系统集成由应用创建交换链并获取图像。
 HWUI 路径则由框架自己管理与原生窗口的关系。两条路径下层都可到达同一设备驱动。
 相同的驱动热点能说明相同的呈现路径吗？|共用驱动并不说明使用同一种窗口管理。先确认谁取得图像、谁拥有返回队列的责任。
-在调用栈中分别向上追到 KHR 入口和 VulkanSurface，记录所属进程及窗口交接。|共用驱动并不说明使用同一种窗口管理。先确认谁取得图像、谁拥有返回队列的责任。
+在调用栈中分别向上追到 KHR 入口和 VulkanSurface，记录所属进程及窗口交接。|标准入口组记录 vkQueuePresentKHR 和对应交换链。HWUI 组记录 VulkanSurface 到窗口 queueBuffer。两个栈分别附 PID，不能拼成一次调用。
 swapchain.cpp@libvulkan:2220,2618=swapchain.cpp · 实现位置;VulkanSurface.cpp@hwui:409,520=VulkanSurface.cpp · 实现位置
 1602
 
@@ -148,7 +148,7 @@ compare 资源复用;临时 scratch|匹配规格|空闲可复用;唯一键资源
 预算计算用最大表面面积与策略倍率相乘，再按后台保留比例给出另一条限制。
 scratch 键回答某份临时存储是否可替换，唯一键还需标识内容本身。
 预算为前台的一半，后台一定只占一半显存吗？|约 59.33 MiB。仍被引用、在途工作和预算外分配都可能导致实测不同，系数也应按目标策略读取。
-以上例乘 0.5，算出后台示例预算，再列出不可立即清理的资源。|约 59.33 MiB。仍被引用、在途工作和预算外分配都可能导致实测不同，系数也应按目标策略读取。
+以上例乘 0.5，算出后台示例预算，再列出不可立即清理的资源。|124416000 × 0.5 得 62208000 字节。逐项排除尚在使用的纹理、未完成提交引用的资源和缓存预算外的窗口分配。
 CacheManager.cpp@hwui/renderthread:62,63,119,137=CacheManager.cpp · 实现位置;GrResourceCache:213,441=findAndRefScratchResource · findAndRefUniqueResource
 0508
 
@@ -159,7 +159,7 @@ compare 缓冲年龄;age 0|历史未知|保守全画;age 1|已含上帧|画本�
 把上一次提交看作 age 1，age 3 的内容来自再往前两次提交。
 窗口本次变化与补齐旧缓冲所需的重绘区域应分列，避免把历史损伤重复报告成新变化。
 三帧只更新互不接触的三个角，age 3 能只画最后一个角吗？|age 3 要覆盖三次更新，若没有完整历史则保守扩展。合并矩形可能比精确并集更大。
-画出 A、B、C 三块损伤，分别令 age 为 0、1、3，再删除一条历史记录。|age 3 要覆盖三次更新，若没有完整历史则保守扩展。合并矩形可能比精确并集更大。
+画出 A、B、C 三块损伤，分别令 age 为 0、1、3，再删除一条历史记录。|设 C 为本轮，B、A 依次更早。age 0 全画，1 画 C，3 画 A∪B∪C。缺 B 时第三组无法重建，回退全画。
 CanvasContext:278,399,405,658,1117,1123,1149,1150=computeDirtyRect · bufferAge · mSwapHistory;Frame.cpp:24=矩形坐标换算
 0403
 
@@ -170,7 +170,7 @@ ContextIsStopped 需要区分有目标但上下文不可画。相同的 NothingT
 检查顺序影响你最终读到的原因。
 无目标时可能已做了树同步。非强制绘制下若当前目标与上次交换太接近，系统可能认为同一节拍已有一帧。 在此版本里，相近节拍的判断使用小于 2 ms 的差值。reserveNext 失败则写 NoBuffer。
 没有新图像就应计作一次掉帧吗？|先确认本帧有更新需求。NoBuffer 是预留失败的线索，仍需继续看错误原因，不能直接断定设备过载。
-对比静态内容、绘制关闭、表面丢失和 reserveNext 失败，标记各自的返回路径。|先确认本帧有更新需求。NoBuffer 是预留失败的线索，仍需继续看错误原因，不能直接断定设备过载。
+对比静态内容、绘制关闭、表面丢失和 reserveNext 失败，标记各自的返回路径。|静态无损伤可在绘制阶段跳过，绘制开关关闭也可提前退出。无输出目标在准备阶段退出，预留失败看 NoBuffer。分别保留原因和返回位置。
 CanvasContext:501,517,526,530,532,620,624=CanvasContext.cpp · 实现位置;DrawFrameTask:196,199,203,213=DrawFrameTask.cpp · 实现位置
 0512
 
@@ -181,7 +181,7 @@ compare 成本地图;路径与遮罩|几何复杂度|细分或栅格化;图像�
 路径几何可能需要细分，文字可能需要新字形，图像缩放涉及过滤，遮罩和混合还可能需要保留背景。
 按这些改变工作量的变量设计对照比按 API 名排名更可靠。
 两条路径的点数相同，成本也相同吗？|覆盖增加会改变像素工作，复杂遮罩可能增加临时目标。需要比较阶段时间和中间资源。
-固定顶点数量，分别改变覆盖、抗锯齿、裁剪和滤镜，逐次只改一项。|覆盖增加会改变像素工作，复杂遮罩可能增加临时目标。需要比较阶段时间和中间资源。
+固定顶点数量，分别改变覆盖、抗锯齿、裁剪和滤镜，逐次只改一项。|若扩大覆盖后 GPU 时间增加而 CPU 几何开销近似，优先查像素工作。若只开滤镜就出现额外目标，另计离屏读写。
 SkCanvas:1696,1768,1822,2021,2190,2231,2250=onDrawPath · onDrawImage · onDrawRect;SkImageFilter:231,289,385=filterImage
 0509
 
@@ -192,7 +192,7 @@ SF 中有 Graphite 代码不能推出 HWUI 采用相同实现。显示 LUT 和�
 把跨线程执行和跨进程执行分开。
 前者可以传递同一地址空间中的对象，后者需要序列化或共享资源契约，还要考虑服务重启及对端故障。
 看见新后端类，能给出首次商用版本吗？|某个标签下存在该文件只提供一个时间边界。首次发布与默认开启需要版本记录和设备证据。
-列出实现提交、构建接入、运行开关与具体设备四列，逐项填证据。|某个标签下存在该文件只提供一个时间边界。首次发布与默认开启需要版本记录和设备证据。
+列出实现提交、构建接入、运行开关与具体设备四列，逐项填证据。|示例填入可定位的源码提交、目标产物依赖、启动参数、进程实际后端。缺最后一格时结论止于设备有候选实现。
 RenderEngine.cpp@libs/renderengine:49,56,58,64,80,81=Graphite · Threaded
 0906
 
@@ -203,7 +203,7 @@ seq HWUI 管线,VulkanManager,VulkanSurface,原生窗口;01获取下一缓冲;12
 窗口消费方拿到的依赖保护本轮图像写入。
 正常路径可以在 GPU 尚未写完时提交缓冲，消费端要在真正读取前满足依赖。无有效 fd 时检查该分支是否已经同步完成或发生错误。 SkiaVulkanPipeline::flush 才另调 createReleaseFence。应用标准 WSI 的获取与呈现入口见 M16-C02。
 入队后才调用 createReleaseFence 吗？|finishFrame 在前，swapBuffers 移交已有依赖。独立 flush 才另调 createReleaseFence。还要区分导出成功和信号满足。
-对照 SkiaVulkanPipeline 的 draw、swapBuffers 与独立 flush，标注 presentFence 的产生和移动。|finishFrame 在前，swapBuffers 移交已有依赖。独立 flush 才另调 createReleaseFence。还要区分导出成功和信号满足。
+对照 SkiaVulkanPipeline 的 draw、swapBuffers 与独立 flush，标注 presentFence 的产生和移动。|draw 内 finishFrame 生成依赖并交给 DrawResult，swapBuffers 移走 fd 后由窗口接收。单列 flush → createReleaseFence，不能画成 queueBuffer 的后继。
 SkiaVulkanPipeline:71,118,144,158,160=SkiaVulkanPipeline.cpp · 实现位置;VulkanManager.cpp@hwui:716,802,809,886=VulkanManager.cpp · 实现位置;VulkanSurface.cpp@hwui:409,520=VulkanSurface.cpp · 实现位置
 1602
 
@@ -214,7 +214,7 @@ compare 显示时间;desiredPresentTime|请求|意图;历史反馈|按 presentID
 VK_GOOGLE_display_timing 的历史结果按交换链和提交标识解释。
 若展示记录经过合成器，还需要额外关联层和系统呈现时间，不能把 Vulkan 的编号直接用作 SF token。
 请求 100 ms，反馈 116 ms，能算 GPU 慢 16 ms 吗？|16 ms 只是两个呈现时间的差，还可能来自队列和刷新调度。未取得历史反馈时把结果标成未知。
-确认同一交换链、同一 presentID 和时钟，再对齐 GPU 完成及首个可用呈现机会。|16 ms 只是两个呈现时间的差，还可能来自队列和刷新调度。未取得历史反馈时把结果标成未知。
+确认同一交换链、同一 presentID 和时钟，再对齐 GPU 完成及首个可用呈现机会。|若 GPU 在首个可用机会之后才完成，先查生产侧。若早已完成仍晚，继续查排队和显示选择。缺对应 ID 时拒绝按最近时间强配。
 swapchain.cpp@libvulkan:184,2457,2460,2720=presentID · desiredPresentTime · GetPastPresentationTiming
 1408
 
@@ -225,6 +225,6 @@ flow 旋转前 1080×2400|顺时针 90°|2400×1080|边界坐标变换|映射裁
 预变换需要与表面能力和当前旋转一致。
 对矩形映射多个角再求外接范围，涉及半像素时另核对采样约定。对坐标取整不能修复方向弄反的问题。
 旋转后像素 (0,0) 对应哪里？|连续角点到 (2400,0)，中心到 (2399.5,0.5)，离散索引为 (2399,0)。不要将边界值当数组下标。
-分别计算连续左上角、首像素中心和离散像素索引，再检查四角是否都落在合法范围。|连续角点到 (2400,0)，中心到 (2399.5,0.5)，离散索引为 (2399,0)。不要将边界值当数组下标。
+分别计算连续左上角、首像素中心和离散像素索引，再检查四角是否都落在合法范围。|左上角、中心、索引依次为 (2400,0)、(2399.5,0.5)、(2399,0)。其余三角索引为 (2399,1079)、(0,0)、(0,1079)，均在旋转后范围内。
 swapchain.cpp@libvulkan:73,77,99,1676,1682,1703=preTransform · ROTATE_90;VulkanSurface.cpp@hwui:318,320,431=transform
 1108
