@@ -71,36 +71,7 @@
    const current=nav[all.indexOf(chapter)],pane=document.getElementById('side')
    if(current.offsetTop>pane.clientHeight-40)pane.scrollTop=current.offsetTop-pane.clientHeight*.5
  }
- for(const c of all){
-
-   const fig=c.querySelector('figure')
-   const items=[...fig.querySelectorAll('[data-step]')]
-   const button=fig.querySelector('[data-focus]')
-   fig.querySelector('.focus-controls').hidden=false
-   let selected=-1
-   function focus(i){
-     selected=i
-     fig.classList.toggle('focusing',i>=0)
-     items.forEach((el,n)=>el.classList.toggle('lit',n===i))
-     button.textContent=i<0?'分步看':(i+1)+' / '+items.length+' · 全图'
-     if(i>=0){
-       const rect=items[i].getBoundingClientRect()
-       if(rect.top<56||rect.bottom>innerHeight-40)items[i].scrollIntoView({block:'center'})
-     }
-   }
-   items.forEach((item,i)=>{
-     item.tabIndex=0
-     item.setAttribute('role','button')
-     item.onclick=()=>focus(selected===i?-1:i)
-     item.onkeydown=ev=>{
-       if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();item.click()}
-     }
-   })
-   button.onclick=()=>focus(selected<0?0:-1)
-   fig.querySelectorAll('[data-move]').forEach(b=>{
-     b.onclick=()=>focus(selected<0?(+b.dataset.move>0?0:items.length-1):(selected+Number(b.dataset.move)+items.length)%items.length)
-   })
- }
+ for(const c of all)setupFigure(c.querySelector('figure'))
  menu.hidden=false
  menu.onclick=()=>showMenu(!document.body.classList.contains('open'))
  nav.forEach(a=>{

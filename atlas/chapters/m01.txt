@@ -1,7 +1,7 @@
 01 进程全景 · 谁启动 SystemUI，谁负责合成？
 init 直接启动 SF，系统服务请求启动 SystemUI，普通应用进程从 zygote 派生。
 tree 设备启动后的角色图 · 每行按关系读;init|启动原生服务|SurfaceFlinger;init|启动虚拟机宿主|zygote;zygote|派生|system_server;system_server|请求启动服务组件|SystemUI;zygote 家族|提供应用进程|SystemUI 和其他 App
-“请求启动组件”和“创建进程”是两类关系。图中 SystemUI 出现两次，对应同一应用的两种视角。不同进程拥有各自的主线程。
+看指向 SystemUI 的两条箭头。实线说明应用进程从哪里来，虚线说明谁请求启动服务组件。SystemUI 和 SurfaceFlinger 各有自己的主线程。
 以 64 位系统的一种启动配置为例，init 读取 rc 后启动 app_process64，参数要求 zygote 建立 system_server。SystemServer 创建窗口、活动、电源等服务，再按配置取得 SystemUI 的服务组件并以系统用户启动它。包清单给出默认进程名，部分组件还可声明独立进程。
 SurfaceFlinger（SF）单独由 init 启动。它接收众多进程的图层更新，因此某个应用重启并不意味着 SF 一同重启。Composer 服务的名字、承载进程和实现随设备变化，需从实际服务与进程表确认，不能仅靠包名猜测。
 系统签名的 SystemUI 能直接解引用 WMS 的对象地址吗？|通常两者 PID 不同，地址空间独立。即使权限充分，也要用 Binder 等通道交互。
@@ -115,7 +115,7 @@ compare 深睡前 → 深睡后 · 示例读数;uptime|10 000 → 10 020 ms|增�
 Android 的 uptime 系列使用单调时间，深睡期间不累积。elapsedRealtime 使用包含深睡的启动时间。墙上时间服务于日历和日志，人为校时也能改变它。多数据源记录可通过 trace 中的时钟快照对齐，已经归一到 trace 时间轴的数据不应重复转换。
 看 fence 时还要检查状态。getSignalTime 遇到无效对象、查询失败或尚未满足可能返回特殊值，合并信号还要找最后完成的组成项。遇到 VSync 预测目标和实际唤醒之差时，先确认两者的语义。调度偏移不自动等于时钟换算常数。
 把 5000 ms 的起点差固定加到整段 uptime 上可行吗？|本例经过深睡后差值已变为 10000 ms。跨越休眠时应用分段时钟快照，避免单一常量外推。
-用表中两次采样给 10 018 ms 的 uptime 事件换算到 elapsedRealtime 域，先判断手上的记录够不够。|不知道事件在休眠前还是之后，无法唯一确定。需要中间快照或休眠边界，不能只凭起止两对读数插值。
+用图中两次采样给 10 018 ms 的 uptime 事件换算到 elapsedRealtime 域，先判断手上的记录够不够。|不知道事件在休眠前还是之后，无法唯一确定。需要中间快照或休眠边界，不能只凭起止两对读数插值。
 SystemClock.java@core/java/android/os:224,282=两种纳秒 API;SystemClock.cpp:50,68,75=Android 时钟来源;Timers.cpp@system/core/libutils:35,37=时钟枚举映射;Fence.cpp@libs/ui:125,127,141,147,148=信号状态和组成时间
 1202 1402 1407
 

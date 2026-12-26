@@ -4,7 +4,7 @@ flow View 录制|保存绘制内容|节点树|RT 同步|回放|Skia 绘制|窗�
 只修改通知行的位置可复用指令，但仍需根据新变换重新决定损伤和绘制。
 通知卡片里父节点只需引用子节点，不必把孩子的每条命令展开。
 沿这条链查耗时，分别数录制次数、实际回放次数和提交的缓冲数量。
-通知文字没变，只移位置，哪一步可以省？|内容记录可能复用，变换及回放仍可存在。若两组都重录，查父级是否同时重新绑定内容。
+通知文字没变，只移位置，哪一步可以省？|可以省掉对未变文字的重复录制。位置仍要同步，原来的绘制指令会在新坐标下回放。若观察到重录，检查父级是否重新绑定了内容。
 固定文字和字号做平移，再逐帧改文字，对照 onDraw、DrawFrames 和缓冲提交。|平移若只更新节点属性，可看到提交继续而文字 onDraw 不增加。换字触发内容重录；若两组都重录，先查父层是否每帧主动标脏。
 ThreadedRenderer.java:745,798,816=ThreadedRenderer.java · 实现位置;RenderNode.cpp:279,400=RenderNode.cpp · 实现位置;CanvasContext:656,666,703=CanvasContext.cpp · 实现位置
 0309
@@ -26,7 +26,7 @@ compare 同一窗口交换;SkiaGL|绘制成功或损伤要求|EGL 交换;SkiaVul
 getFrame 对应 EGL beginFrame 或 Vulkan dequeueNextBuffer。两路在独立 HardwareBuffer 目标上均可能跳过窗口交换。
 IRenderPipeline 把目标 Frame、损伤和绘制结果分开。
 Vulkan 的 DrawResult 还能持有一个 unique_fd，转交窗口后原持有者不能再次使用该描述符。
-两个后端在绘制失败时都跳过交换吗？|GL 仍要求交换，Vulkan 此处按 success 判断。requireSwap 是请求，didSwap 才告诉调用方本次交换结果。
+两个后端在绘制失败时都跳过交换吗？|不一定。在普通窗口路径上，若绘制失败但 damageRequiresSwap 为真，GL 仍要求交换，Vulkan 此处只看 success。还要读 didSwap 才知道交换结果。
 代入 drawResult.success=false、damageRequiresSwap=true，排除独立硬件缓冲目标，比较 requireSwap。|GL 代入 false 或 true 得 true，Vulkan 只取 false。结果表第二列另填 didSwap，GL 仍可能在交换时失败。
 IRenderPipeline.h:52,55,62,64,71=IRenderPipeline.h · 实现位置;SkiaOpenGLPipeline:113,207,209=SkiaOpenGLPipeline.cpp · 实现位置;SkiaVulkanPipeline:71,118,141,144=SkiaVulkanPipeline.cpp · 实现位置
 0619
@@ -58,8 +58,8 @@ RenderThread.cpp@hwui/renderthread:94,95,368,381,389,399,402,403,410,421=RenderT
 compare 三类中间内容;硬件层|跨帧复用|脏时更新;saveLayer|局部隔离混合|恢复时合入;外部纹理|外部生产者|等待新内容
 缓存的收益取决于复用次数。每帧变化的大面积子树可能同时支付更新离屏和再次采样的成本。
 RenderNode 检查有效层类型、目标尺寸和可绘制性。
-若已经不适合建层，旧表面可能被清掉。saveLayer 表达隔离合成语义，具体实现可能优化掉物理分配。
-何时值得把通知卡片缓存成层？|一帧缓存成本 6 高于 3，五帧为 10 低于 15。若每帧失效，必须重新计算建层次数与内存占用。
+若子树已经不适合建层，旧表面可能被清掉。硬件层可跨帧复用，saveLayer 用于隔离局部混合，恢复时合入目标。外部纹理由另一生产者供给，有独立的更新和同步条件。
+何时值得把通知卡片缓存成层？|当多帧复用省下的重画成本超过建层、采样和维护成本时才有收益。图中的例子从第 3 帧开始获益。若每帧都重建，优势会消失。
 假设每次重画成本 3，建层 5，每次采样 1，比较连续 1 帧与 5 帧，忽略其他成本。|一帧直接重画为 3，建层再采样为 6。五帧分别为 15 和 10。若每帧都要重建，五帧建层成本变为 30。
 RenderNode.cpp:186,189,193,198,208=RenderNode.cpp · 实现位置;SkiaRecordingCanvas:153=SkiaRecordingCanvas.cpp · 实现位置;SkCanvas:497,498,501=saveLayer
 0312
@@ -121,11 +121,11 @@ CanvasContext:334,337,338,342,344=CanvasContext.cpp · 实现位置;SkiaPipeline
 
 12 跳帧与绘制停滞 · 补偿动画为什么可能遇到 AlreadyDrawn？
 先问本轮是否要求新内容，再看在哪个检查点停止。
-fork 没有新图像;缺目标|NoOutputTarget|查窗口寿命;无缓冲|NoBuffer|查预留结果;无损伤|NothingToDraw|查内容是否改变
+fork 没有新图像;缺目标|NoOutputTarget|查窗口寿命;已处理相近节拍|AlreadyDrawn|查 VSync 差与历史;无缓冲|NoBuffer|查预留结果;无损伤|NothingToDraw|查内容是否改变
 将跳过原因和用户是否期待新内容分开。静态面板省掉无变化的绘制可以是正确行为。
 树准备会检查输出目标、是否已在相近节拍绘制以及下一张缓冲是否可供使用。
 即使到达 draw，关闭绘制或没有有效损伤仍可能提前退出。
-补偿动画为什么可能遇到 AlreadyDrawn？|本基线这处使用小于 2 ms 的容差。它描述同节拍处理判断，不是普遍的卡顿阈值。
+补偿动画为什么可能遇到 AlreadyDrawn？|存在交换历史且未强制绘制时，如果当前 VSync 与上次足够接近，代码可判定这个节拍已画过。本分支的 2 ms 容差只用于这项判断。
 给最近两次 VSync 差设 1 ms 且有交换历史、未强制绘制，检查 prepareTree 中的判断。|1 ms 小于该分支的 2 ms 容差，满足其余前提时应看到 AlreadyDrawn。把间隔改为 3 ms 只能排除此分支，仍可能缺缓冲。
 CanvasContext:501,517,526,530,532,620,624=CanvasContext.cpp · 实现位置;DrawFrameTask:199,203=DrawFrameTask.cpp · 实现位置
 0616

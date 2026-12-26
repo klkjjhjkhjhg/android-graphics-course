@@ -1,102 +1,73 @@
-"""Static diagrams. Every row is readable without JS, also at narrow widths."""
+"""Build static, legible figures with optional progressive disclosure."""
 from html import escape as esc
-import re
+from pathlib import Path
+import json
+from ink import Ink
+from charts import timeline, sequence, relations, matrix, flow
+from plates import PLATES
+
+TITLES = {}
+for line in Path(__file__).with_name('figure_titles.txt').read_text('utf8').splitlines():
+    if line:
+        key, metadata=line.split(' ',1)
+        assert key not in TITLES
+        TITLES[key]=metadata.split('|')
+assert len(TITLES)==173
 
 KINDS = {
-    'seq': '交互时序', 'flow': '处理流程', 'net': '数据与控制', 'fork': '条件分支',
-    'time': '时间线 · ms', 'state': '状态迁移', 'tree': '结构与职责',
-    'compare': '路径对照', 'loop': '生命周期', 'track': '刷新节奏', 'layers': '图层剖面',
+    'seq':'交互时序', 'flow':'处理流程', 'net':'接口与交接', 'fork':'条件分支',
+    'time':'时间线 · ms', 'state':'状态迁移', 'tree':'结构与职责',
+    'compare':'对照表', 'track':'刷新节奏', 'layers':'图层剖面',
 }
 
 
-def step(index, content, cls='', attr=''):
-    return (f'<div class="step {cls}" data-step="{index}" {attr}>'
-            f'<span class="ordinal">{index:02}</span>{content}</div>')
-
-
-def row(cells):
-    assert len(cells) == 3 and all(cells), cells
-    a,b,c = map(esc,cells)
-    return (f'<span class="origin">{a}</span><span class="edge">{b}</span>'
-            f'<span class="target">{c}</span>')
-
-
-def draw(raw, caption, key):
-    kind, data = raw.split(' ',1)
-    rows = data.split(';')
+def render(raw,key,title):
+    kind,data=raw.split(' ',1)
+    rows=data.split(';')
     assert all(rows),key
-    out = []
-    if kind == 'seq':
-        actors = rows.pop(0).split(',')
-        lanes = len(actors)
-        assert 2 <= lanes <= 5 and len(set(actors)) == lanes
-        out.append(f'<div class="lanes" style="--n:{lanes}"><div class="heads">'
-                   + ''.join(f'<b>{esc(name)}</b>' for name in actors) + '</div>')
-        for n,r in enumerate(rows,1):
-            a,b,label = int(r[0]), int(r[1]), esc(r[2:])
-            assert a < lanes and b < lanes and label, r
-            direction = 'local' if a==b else 'left' if a>b else 'right'
-            status = (f'{esc(actors[a])} <span>→</span> {esc(actors[b])}'
-                      if a != b else f'{esc(actors[a])} <span>↻</span>')
-            track = ''.join('<i></i>' for actor in actors)
-            out.append(step(n, f'<div class="rails">{track}</div><b class="actor">{status}</b>'
-                            f'<span class="signal {direction}">{label}</span>',
-                            attr=f'style="--a:{min(a,b)};--b:{max(a,b)}"'))
-        out.append('</div>')
-    elif kind in ('flow','loop'):
-        nodes = data.split('|')
-        assert len(nodes) >= 5 and len(nodes)%2 and all(nodes), key
-        out.append(f'<div class="source">{esc(nodes[0])}</div>')
-        for i in range(1,len(nodes),2):
-            out.append(step(i//2+1,f'<span class="edge">{esc(nodes[i])}</span>'
-                            f'<b class="target">{esc(nodes[i+1])}</b>'))
-        if kind == 'loop':
-            out.append(f'<div class="return">↺　回到 {esc(nodes[0])}</div>')
-    elif kind in ('net','fork','state','tree','compare','layers'):
-        if kind in ('fork','tree','compare','layers'):
-            out.append(f'<div class="source">{esc(rows.pop(0))}</div>')
-        if kind=='layers':
-            # Front-to-back schematic of horizontal coverage of one scanline.
-            for n,r in enumerate(rows,1):
-                name,amount,hint=r.split('|')
-                low,high=map(int,amount.split('-'))
-                assert 0<=low<high<=100
-                out.append(step(n,f'<b>{esc(name)}</b><div class="plane"><i style="left:{low}%;width:{high-low}%"></i></div><span>{esc(hint)}</span>'))
+    name=KINDS[kind]
+    if key not in PLATES and kind=='compare':
+        html,guide=matrix(rows,TITLES[key][1:])
+        return name,html,guide
+    art=[]
+    guide=None
+    for narrow in (False,True):
+        if key in PLATES:
+            name,func=PLATES[key]
+            f=Ink(narrow)
+            height,steps=func(f,key)
+        elif kind=='time':
+            f,height,steps=timeline(key,rows,narrow)
+        elif kind=='seq':
+            f,height,steps=sequence(key,rows,narrow)
+        elif kind=='flow':
+            f,height,steps=flow(key,rows,narrow)
         else:
-            for n,r in enumerate(rows,1):
-                out.append(step(n,row(r.split('|'))))
-    elif kind == 'time':
-        end=float(rows.pop(0))
-        assert 0 < end <= 10000
-        out.append('<div class="ruler"><b>0</b><b>'+str(f'{end/2:g}')+'</b><b>'+str(f'{end:g}')+' ms</b></div>')
-        for n,r in enumerate(rows,1):
-            name,spans = r.split('|')
-            prev=0
-            bands,labels = [],[]
-            for i,s in enumerate(spans.split(',')):
-                match=re.fullmatch(r'([\d.]+)-([\d.]+)(.+)',s)
-                assert match,s
-                a,b,msg=match.groups()
-                low,high=float(a),float(b)
-                assert prev<=low<high<=end,(s,prev,end)
-                prev=high
-                tone='tone'+str(i%4)
-                bands.append(f'<i class="{tone}" style="left:{low/end*100:.5f}%;width:{(high-low)/end*100:.5f}%"></i>')
-                labels.append(f'<span><i class="{tone}"></i>{a}–{b} {esc(msg)}</span>')
-            out.append(step(n,'<b>'+esc(name)+'</b><div class="bands">'+''.join(bands)+'</div><div class="spans">'+''.join(labels)+'</div>'))
-    elif kind == 'track':
-        out.append(f'<div class="source">{esc(rows.pop(0))}</div>')
-        for n,r in enumerate(rows,1):
-            name,frames,label=r.split('|')
-            assert len(frames)<=16
-            bars=''.join(f'<i class="tone{ord(ch)%4}">{esc(ch)}</i>' for ch in frames)
-            out.append(step(n, f'<b>{esc(name)}</b><div class="ticks">{bars}</div><span>{esc(label)}</span>'))
-    else:
-        raise ValueError(raw)
-    assert sum('data-step="' in line for line in out)>=2, key
-    return (f'<figure class="diagram {kind}" aria-label="{("帧槽与图像" if key=="1602" else KINDS[kind])}">'
-            f'<div class="figtop"><b>图 {key[:2]}.{key[2:]}　{("帧槽与图像" if key=="1602" else KINDS[kind])}</b>'
-            '<div class="focus-controls" hidden><button data-move="-1" aria-label="上一步">←</button>'
-            '<button data-focus>分步看</button><button data-move="1" aria-label="下一步">→</button></div></div>'
-            '<div class="canvas">'+''.join(out)+'</div>'
-            f'<figcaption>{esc(caption)}</figcaption></figure>')
+            assert kind in ('net','fork','state','tree'),key
+            f,height,steps=relations(key,rows,narrow,kind)
+        assert f.parts==set(range(1,len(steps)+1)),(key,f.parts,steps)
+        assert guide is None or steps==guide,key
+        guide=steps
+        art.append(f.draw(height,title))
+    return name,''.join(art),guide
+
+
+def draw(raw,caption,key):
+    title=TITLES[key][0]
+    kind,art,guide=render(raw,key,title)
+    source=('公开样本 A' if key in ('1408','1507') else
+            '示例数据' if raw.startswith(('time ','track ')) or key in {
+                '0111','0305','0308','0312','0403','0902','1203','1305',
+                '1307','1401','1701'} else '机制示意')
+    assert len(guide)>=2
+    alt=''.join(f'<li class="step" data-step="{i}">{esc(s)}</li>' for i,s in enumerate(guide,1))
+    more='' if '<table' in art else f'<details class="transcript"><summary>逐项说明</summary><ol>{alt}</ol></details>'
+    data=esc(json.dumps(guide,ensure_ascii=False,separators=(',',':')))
+    return (f'<figure class="diagram" data-id="{key}" aria-label="{esc(title)}" data-guide="{data}">'
+            f'<div class="figtop"><span><b>图 {key[:2]}.{key[2:]}</b>　{kind}　·　{source}</span>'
+            '<div class="focus-controls" hidden><button data-move="-1" aria-label="图中上一步">←</button>'
+            '<button data-focus>分步看</button><button data-move="1" aria-label="图中下一步">→</button>'
+            '<button data-expand>放大</button></div></div>'
+            f'<div class="canvas"><div class="fig-title">{esc(title)}</div>{art}</div>'
+            '<div class="walk" hidden aria-live="polite" aria-atomic="true"></div>'
+            f'<figcaption>{esc(caption)}</figcaption>{more}</figure>')

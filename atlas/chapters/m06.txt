@@ -37,7 +37,7 @@ flow 局部矩形|录入 Picture|保存操作|目标平移 20|回放|应用变�
 局部 x=5 在仅平移的目标上变成 25。复用 Picture 不会冻结目标的矩阵和裁剪，换到 GPU 画布仍需执行后端工作。
 一次回放从目标画布已有的状态开始。
 记录内部的保存与恢复控制局部变换，外部调用者还要管理不同播放位置之间的状态，尤其要防止裁剪意外延续。
-播放两次会覆盖同一处吗？|两次为 25 和 5。若还存在缩放与裁剪，需要按实际矩阵顺序重算可见范围。
+播放两次会覆盖同一处吗？|不一定。Picture 保留局部坐标，播放时还要应用当前画布的变换与裁剪。局部 x = 5 在平移 20 后落到 25，恢复画布后又回到 5。
 先保存画布状态，平移 20 后播放，再恢复并在原点播放，给出局部 x=5 的落点。|第一次 x 为 25，第二次为 5。若第二次仍是 25，查 restore 是否匹配 save。坐标正确仍不可见时检查裁剪。
 SkBigPicture:31,37=playback · SkRecordDraw;SkCanvas:1166,1297,1322,1337,1352,2613=translate · concat
 0602
@@ -81,7 +81,7 @@ flow 操作序列|检查兼容与顺序|合并或分开|flush|后端命令|submi
 比较同状态相邻矩形和隔着重叠透明绘制的矩形。后者不能任意跨越中间操作，submit 返回仍须另查完成信号。
 首先保留目标的读写顺序，再检查相邻或可安全移动的操作。
 flush 使待处理绘制进入后端处理，submit 推进实际提交，两者都不能替代等待完成的契约。
-两个红矩形中间插入半透明蓝层还能任意合并吗？|顺序影响覆盖结果时不能随意重排。即使不重叠，也要满足资源和状态约束才可能合并。
+两个同色矩形中间插入半透明蓝层还能任意合并吗？|顺序影响覆盖结果时不能随意重排。即使不重叠，也要满足资源和状态约束才可能合并。
 令三者重叠，用先红后蓝和先蓝后红分别推演最终颜色，再取消重叠。|取不透明红和 50% 蓝，按同一混合空间的源覆盖计算。红后蓝得到各半，蓝后红只剩红。分离后顺序不影响这些像素，但仍须检查状态兼容。
 GrOp:19,22,24=combine;GrDrawingManager:98,102,209,245,540=flush · executeRenderTasks;GrDirectContext:452,484,526=submit
 0607
@@ -103,7 +103,7 @@ compare 后端取证;HWUI 工厂|GL 或 Vulkan|API 维度;GrDirectContext|直接
 当前 HWUI 的 Vulkan 路径创建 GrDirectContext。仅凭 Vulkan 库加载无法证明 Graphite 已启用。
 沿 CanvasContext 工厂看到 API 类型后，继续查 RenderThread 如何创建 Skia 上下文。
 还应排除正在看的记录其实来自 SF 的 RenderEngine 或应用的自建渲染器。
-如何反驳使用 Vulkan 就是 Graphite？|这组证据显示 Vulkan 可以承载 Ganesh。证明设备实际选型还需运行栈或初始化日志。
+如何反驳使用 Vulkan 就是 Graphite？|Vulkan 是底层图形 API。若同一条调用链上能确认 GrDirectContext 和 Vulkan 提交，就找到了 Ganesh 使用 Vulkan 的实例。判断 Graphite 需要它自己的记录和执行证据。
 在同一构建里同时找 Vulkan 管线构造处和创建 GrDirectContext 的位置。|若同一进程构造 SkiaVulkanPipeline 且创建 Vulkan 的 GrDirectContext，可写 Ganesh + Vulkan。只有两个文件同时编入时仍缺运行证据。
 Properties.cpp@hwui/Properties.cpp:248,252,254,256=Properties.cpp · 实现位置;RenderThread.cpp@hwui/renderthread:225,233,250,252=RenderThread.cpp · 实现位置
 0502
@@ -147,7 +147,7 @@ compare 资源复用;临时 scratch|匹配规格|空闲可复用;唯一键资源
 以每像素预算系数 48 举例，1080×2400×48 为 124416000 字节，约 118.65 MiB。预算随策略变化，引用未释放时不能假定可立即回收。
 预算计算用最大表面面积与策略倍率相乘，再按后台保留比例给出另一条限制。
 scratch 键回答某份临时存储是否可替换，唯一键还需标识内容本身。
-预算为前台的一半，后台一定只占一半显存吗？|约 59.33 MiB。仍被引用、在途工作和预算外分配都可能导致实测不同，系数也应按目标策略读取。
+预算为前台的一半，后台一定只占一半显存吗？|不会按预算比例立即下降。示例预算减半后约为 59.33 MiB，仍在使用的资源、未完成的提交和预算外的分配都会影响实测。
 以上例乘 0.5，算出后台示例预算，再列出不可立即清理的资源。|124416000 × 0.5 得 62208000 字节。逐项排除尚在使用的纹理、未完成提交引用的资源和缓存预算外的窗口分配。
 CacheManager.cpp@hwui/renderthread:62,63,119,137=CacheManager.cpp · 实现位置;GrResourceCache:213,441=findAndRefScratchResource · findAndRefUniqueResource
 0508

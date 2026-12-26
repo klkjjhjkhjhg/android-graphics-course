@@ -37,7 +37,7 @@ tree 后端证据矩阵;应用自建|查实例与设备创建|确认自身栈;HW
 Dawn 是可选后端，不能由 Graphite 存在反推已走 Dawn。分别保留三方 PID 和初始化证据。
 记录库、执行后端和设备 API 可以分别选择。
 分别检查自建应用、UI 框架和合成服务，不能把一次设备级的能力枚举当作每个进程的选型结果。
-Graphite、Dawn、Vulkan 是同一层的选择吗？|它们描述不同层次的实现。只找到 Vk 调用时不能唯一恢复上层库。
+Graphite、Dawn、Vulkan 是同一层的选择吗？|不在同一层。Graphite 是 Skia 的渲染架构之一，Dawn 可为上层提供 WebGPU 实现，Vulkan 是更底层的图形 API。一次 Vulkan 调用不足以推断上层使用哪套库。
 分别画出 Graphite 的记录层和可选设备后端，再与 Ganesh 的直接上下文对照。|一条画 Recorder → Recording → Context → 所选后端，Dawn 只作为可选路径。另一条从 Ganesh 的 GrDirectContext 到实际 API，再标进程中的创建证据。
 RenderEngine.cpp@libs/renderengine:49,58,64=Graphite;RenderThread.cpp@hwui/renderthread:237,250=RenderThread.cpp · 实现位置
 0609

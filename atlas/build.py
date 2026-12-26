@@ -158,6 +158,7 @@ def build_module(m,module):
 <script defer src="../../atlas/routes.js"></script>
 <link rel="stylesheet" href="../../atlas/records.css">
 <script defer src="../../atlas/records.js"></script>
+<script defer src="../../atlas/figure.js"></script>
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>

@@ -12,7 +12,7 @@ ThreadedRenderer.java:816=窗口发起绘制;HardwareRenderer.java:486,487=传�
 02 DrawFrameTask 为什么有时提前唤醒 UI？
 能否早唤醒由 prepareTextures 决定，本帧能否进入 draw 另看跳过原因。
 fork syncFrameState 返回值 × 是否有跳过原因;允许早唤醒 · 可画|通知 UI|再进入 draw;允许早唤醒 · 跳过|通知 UI|处理遗留工作;不能早唤醒 · 可画|先执行 draw 路径|后段通知 UI;不能早唤醒 · 跳过|先处理遗留工作|后段通知 UI
-四行是两个条件的逻辑组合，未承诺每台设备都能复现每种组合。先横向读执行顺序，再纵向比较同一列。draw 内部仍可能提前返回。
+先选一列看本帧能否绘制，再比较上下两格里唤醒 UI 的先后。四格列出逻辑组合，设备不一定会触发每条分支。进入 draw 后仍可能提前返回。
 run 创建 MODE_FULL 的 TreeInfo。syncFrameState 先尝试 makeCurrent，处理待更新图层并准备渲染树，再检查输出目标。缺目标会设置 NoOutputTarget 和对应结果位，有目标但上下文停止会记录 ContextIsStopped。最终有跳过原因就打上 FrameDropped 位。RT 用 skippedFrameReason 决定是否调用 draw。
 另一条线索是可变图片的生命周期。FULL 模式起初允许准备纹理，SkiaDisplayList 遇到 pinImages 失败会把 prepareTextures 清为 false。任务先取好后续需要的局部数据，再按这个值决定能否立即通知 UI。延后路径走过绘制或跳过处理以及可选的完成回调后才通知。跳过时也可能 flush 已有上传并收尾线程池任务，早唤醒和晚唤醒都不能证明显示完成。
 如果没有输出目标，UI 一定要等到任务末尾吗？|缺目标决定跳过绘制。若 prepareTextures 仍为 true，UI 仍可在跳过处理前得到通知。不要根据一条丢帧标记倒推唤醒分支。

@@ -1,9 +1,9 @@
 // Each map row follows a handoff. Module numbers point to existing references.
 const handoffs=[
- ['输入系统','完成人机交互的目标选择','InputDispatcher → 窗口的 InputChannel','触摸样本、事件时间与回执','输入回执不能证明画面已更新',[13,1]],
+ ['输入系统','根据手势状态选择窗口，投递输入','InputDispatcher → 窗口的 InputChannel','触摸样本、事件时间与回执','输入回执不能证明画面已更新',[13,1]],
  ['SystemUI · 主线程','更新 View，记录变化的绘制内容','进程内 Looper 调度，JNI 仍可在原线程','View 状态、RenderNode 属性和显示列表','帧回调与遍历可以合并多次更新',[3,12,2]],
  ['RenderThread · HWUI','同步渲染树，准备资源并回放','经任务队列交接给渲染线程','节点树与目标缓冲，像素尚待产生','允许 UI 返回时，GPU 工作可能尚未结束',[4,5]],
- ['Skia 与 GPU','在选定后端组织并执行绘制','渲染后端通过图形 API 提交给驱动','命令、纹理与目标图像，附颜色解释','提交返回后仍须核实设备完成信号',[6,16,7]],
+ ['Skia 与 GPU','Skia 组织绘制，GPU 执行设备命令','渲染后端通过图形 API 提交给驱动','命令、纹理与目标图像，附颜色解释','提交返回后仍须核实设备完成信号',[6,16,7]],
  ['窗口与 BLAST','把缓冲更新关联到图层','窗口策略经 WMS，BLAST 通过事务交给 SF','共享分配的引用、图层属性和写入依赖','可先入队再写完，真正读取前满足依赖',[8,11]],
  ['SurfaceFlinger','选择各层内容，协调逐屏合成','接收图层事务，与 Composer 协商','图层快照、可见区域与可选客户端目标','分开检查内容可用、目标时刻和实际呈现',[9,14]],
  ['Composer 与显示','按验证结果组合内容并驱动输出','Composer HAL 对接具体设备实现','显示配置、各层缓冲与客户端目标','逐层释放与逐屏呈现各有用途，扫描另查',[10,17,15]]
@@ -78,16 +78,22 @@ function atlasMap(root,m,lens){
  const cur=selected[5].includes(m)?m:selected[5][0]
  const labels=['职责','通信','数据','同步']
  const focus=labels[lens]?lens:0
- const [folder,title,entries]=modules[cur-1]
- root.innerHTML=`<small>FRAME ATLAS　/　07 个交接点</small><h1>一次下拉的图形链路</h1>${returnTheory()}　${read('practice')?'<a href="#session/'+read('practice').replace(/[^0-9/]/g,'')+'">← 返回上次会诊</a>　':''}${journal.pointer('study')?'<a href="'+studyURL(resumeStudy(),base)+'">继续精读 →</a>':''}
- <div class="actions">${labels.map((v,i)=>`<a aria-current="${focus===i}" href="#map/${cur}/${i}">${v}</a>`).join('')}</div>
- <p>沿需要重绘的 View 路径阅读。箭头表示职责交接，GPU 写入可与缓冲交付重叠。点选一行查看关联模块。</p>
- <div class="atlas-grid"><div class="chain">${handoffs.map((row,i)=>`<a href="#map/${row[5][0]}/${focus}" aria-current="${idx===i}"><b>0${i+1}　${row[0]}</b><span>${row[focus+1]}</span></a>`).join('')}</div>
- <div id="location"><small>0${idx+1} / ${selected[0]}</small><h2>${selected[focus+1]}</h2>
+ const [,title,entries]=modules[cur-1]
+ const exercise=[3,16,9].indexOf(cur)
+ root.innerHTML=`<small>架构地图　/　输入、渲染与显示</small><h1>一次下拉的图形链路</h1>
+ <div class="map-options">${labels.map((v,i)=>`<a aria-current="${focus===i}" href="#map/${cur}/${i}">${v}</a>`).join('')}${returnTheory()}</div>
+ ${frameAtlas.board({mode:'map',idx,lens:focus})}
+ <div id="location" class="map-detail"><div><small>${selected[0]}　/　${labels[focus]}</small><h2>${selected[focus+1]}</h2>
  ${labels.map((v,i)=>i===focus?'':`<p><b>${v}</b>　${selected[i+1]}</p>`).join('')}
- <div class="actions">${selected[5].map(k=>`<a href="#map/${k}/${focus}" aria-current="${cur===k}">M${num(k)}</a>`).join('')}</div>
- <h3>${title}</h3>${unitForModule(cur)}<br><a href="#session/${[3,16,9].indexOf(cur)>=0?[3,16,9].indexOf(cur):idx<3?0:idx<5?1:2}/15">练一次会诊 →</a>
+ <div class="map-return"><a href="#session/${exercise>=0?exercise:idx<3?0:idx<5?1:2}/15">练一次会诊 →</a>
+ ${read('practice')?'<a href="#session/'+read('practice').replace(/[^0-9/]/g,'')+'">返回上次会诊</a>':''}
+ ${journal.pointer('study')?'<a href="'+studyURL(resumeStudy(),base)+'">继续精读 →</a>':''}
+ <a href="#top" data-top>↑ 回到图中</a></div></div>
+ <div><div class="actions">${selected[5].map(k=>`<a href="#map/${k}/${focus}" aria-current="${cur===k}">M${num(k)}</a>`).join('')}</div>
+ <h3>${title}</h3><div class="map-module">${unitForModule(cur)}</div>
  ${Object.keys(entries).map(link).join('')}</div></div>`
+ root.querySelector('[data-top]').onclick=e=>{e.preventDefault();root.querySelector('.map-options').scrollIntoView({block:'start'})}
+ root.querySelectorAll('.machine').forEach(a=>a.onclick=()=>{if(a.hash===location.hash)root.querySelector('#location').scrollIntoView({block:'start'})})
 }
 function practice(root,j,len){
  const c=cases[j],s=stateOf(j,len),total=len===15?3:5
@@ -128,16 +134,19 @@ function animate(box,c,s,persist){
  box.innerHTML=`<small>${c.sample?'公开样本 A · 两条显示记录，列间距不表示时间':c.rounds?'示意 · 按轮次展开，非耗时':'示意 · 按依赖讲解，横轴为时间'}</small>
  <div class="axis ${end===16?'duration':''}">${ticks.map((x,i)=>'<span '+(end===16?'style="left:'+25*i+'%"':'')+'>'+x+'</span>').join('')}</div>
  ${c.lanes.map((v,l)=>`<div class="lane"><b>${v}</b><div>${c.events.map(([lane,a,b,title],i)=>lane!==l?'':`<button data-index="${i}" aria-label="步骤 ${i+1}" style="left:${100*a/end}%;width:${100*(b-a)/end}%"></button>`).join('')}</div></div>`).join('')}
- <p aria-live="polite"></p><div class="actions"><button id="play">播放</button><button id="prev">上一步</button><button id="step">单步 →</button><button id="all">全图</button></div>`
+ <div class="mini-key"></div><p aria-live="polite"></p><div class="actions"><button id="play">播放</button><button id="prev">上一步</button><button id="step">单步 →</button><button id="all">全图</button></div>`
  const play=box.querySelector('#play')
  const stop=()=>{clearInterval(clockHandle);play.textContent=s.k===last?'重播':'播放'}
  const show=k=>{
  s.k=k;if(!browsing)persist()
  box.querySelectorAll('[data-index]').forEach(btn=>{
  const i=Number(btn.dataset.index),e=c.events[i]
- btn.className=i>k?'future':i===k?'now':'past'
- btn.textContent=i>k?'':end===16?i+1:e[3]
+ btn.className=i>k?'future':i===k?'now':end===16&&i===3?'past wait':end===16&&i===6?'past device':'past'
+ const detailed=end===16&&btn.getBoundingClientRect().width>e[3].length*15+30
+ btn.textContent=i>k?'':end===16?(i+1)+(detailed?' '+e[3]:''):e[3]
+ btn.setAttribute('aria-label','步骤 '+(i+1)+(i>k?'':(' · '+c.lanes[e[0]]+' · '+e[3])))
  })
+ box.querySelector('.mini-key').innerHTML=end===16?c.events.slice(0,k+1).map((e,i)=>'<span>'+(i+1)+'　'+e[3]+'</span>').join(''):''
  const event=c.events[k]
  box.querySelector('p').textContent=event?`${k+1}/${last+1} · ${c.lanes[event[0]]}　${event[3]} ${end===16?'('+event[1]+'–'+event[2]+' ms)':''}　${event[4]}`:'先预测下方问题，再点播放。也可点图中的任一段，逐步查看证据。'
  if(k===last)stop()

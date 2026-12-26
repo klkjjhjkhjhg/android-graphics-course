@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="366" height="318" viewBox="0 0 366 318" fill="none" role="img" aria-labelledby="title description">
+ <title id="title">通知面板的图层剖视</title>
+ <desc id="description">前方状态栏、中间通知面板和后方壁纸在同一屏幕上叠加。图仅表示相对层次。</desc>
+ <defs>
+   <rect id="screen" width="127" height="222" rx="15"/>
+   <clipPath id="crop"><use href="#screen"/></clipPath>
+   <g id="tile" stroke="#3b648f" stroke-width="1.6">
+    <rect width="107" height="38" rx="6" fill="white"/>
+    <circle cx="16" cy="18" r="7" fill="#a6bfda"/>
+    <path d="M30 13H69M30 20H95M30 26H82"/>
+   </g>
+ </defs>
+ <g stroke-linejoin="round" stroke-linecap="round">
+  <g transform="matrix(.975 -.51 .55 .315 6 230)">
+   <use href="#screen" y="18" fill="#ccdae0" stroke="#354c66" stroke-width="2"/>
+   <use href="#screen" y="11" fill="#eff3f5" stroke="#354c66" stroke-width="2"/>
+   <use href="#screen" fill="#c4e3d6"/>
+   <g clip-path="url(#crop)">
+    <circle cx="93" cy="40" r="18" fill="#fff1d4" stroke="#8a663e" stroke-width="1.5"/>
+    <path d="M-3 98L48 36L125 119L152 102V225H-3Z" fill="#9ac5b5" stroke="#46786a" stroke-width="1.5"/>
+    <path d="M-4 136L102 66L145 128V224H-4Z" fill="#669689" stroke="#386b60" stroke-width="1.5"/>
+    <path d="M-4 115Q50 156 153 160V226H-4Z" fill="#427967"/>
+    <path d="M-4 127Q50 168 153 172M-4 139Q50 180 153 184" stroke="#92bca9" stroke-width="1.6"/>
+    <path d="M44 213H82" stroke="#fff" stroke-width="4"/>
+   </g>
+   <use href="#screen" stroke="#2b554a" stroke-width="2.2"/>
+  </g>
+  <path d="M12 225V76M129 162V14M249 239V92M127 298V149" stroke="#738698" stroke-width="1.1" stroke-dasharray="4 4"/>
+  <g transform="matrix(.975 -.51 .55 .315 6 152)">
+   <use href="#screen" fill="#dae7f3" fill-opacity=".78" stroke="#315b86" stroke-width="2"/>
+   <rect x="9" y="38" width="50" height="26" rx="11" fill="#456e97"/>
+   <rect x="66" y="38" width="50" height="26" rx="11" fill="#91acc6"/>
+   <circle cx="21" cy="51" r="6" fill="white"/>
+   <circle cx="78" cy="51" r="6" fill="white"/>
+   <use href="#tile" x="10" y="80"/>
+   <use href="#tile" x="10" y="125"/>
+   <rect x="42" y="182" width="43" height="5" rx="2" fill="#587fa5"/>
+  </g>
+  <g transform="matrix(.975 -.51 .55 .315 6 78)">
+    <use href="#screen" stroke="#8b9caf" stroke-width="1.4" stroke-dasharray="6 5"/>
+    <path d="M0 34V15Q0 0 15 0H112Q127 0 127 15V34Z" stroke="#945727" stroke-width="2" fill="#f8e4c8"/>
+    <rect x="10" y="13" width="25" height="8" rx="2" fill="#925a2e"/>
+    <circle cx="63.5" cy="16" r="6" fill="#674528"/>
+    <path d="M88 20V17M94 20V13M100 20V9M108 12h10v8h-10Z" stroke="#7f4822" stroke-width="3"/>
+  </g>
+  <g stroke="#4d6174" stroke-width="1.15">
+   <path d="M138 29h103l16 14h13"/>
+   <path d="M200 147h70"/>
+   <path d="M213 247h28l16-14h13"/>
+  </g>
+  <circle cx="138" cy="29" r="3.5" fill="#96592c"/>
+  <circle cx="200" cy="147" r="3.5" fill="#365e86"/>
+  <circle cx="213" cy="247" r="3.5" fill="#2a6955"/>
+ </g>
+ <g font-weight="600" font-size="16" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif">
+   <text x="280" y="49" fill="#874919">状态栏</text>
+   <text x="280" y="153" fill="#254f7a">通知面板</text>
+   <text x="280" y="239" fill="#265b49">壁纸</text>
+ </g>
+</svg>

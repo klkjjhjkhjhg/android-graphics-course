@@ -1,0 +1,65 @@
+/* The same coordinates are used in all four readings of this figure. */
+.blueprint{container:atlas / inline-size;background:#fff;color:var(--ink);margin:0 0 26px;border-block:1.5px solid #5f6a75}
+.blue-head,.blue-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 16px;font-size:14px;line-height:1.7}
+.blue-head{border-bottom:1px solid #d9dee4}
+.blue-head b:before{content:"Fig. 1　";font:italic 600 16px Georgia,serif;color:#345b85}
+.blue-head span,.blue-head a{color:#395a80}
+.blue-caption{border-top:1px solid #d9dee4;color:#313f4e;font-size:15px;display:block}
+.blue-caption b{margin-right:.6em}
+.schematic{display:block;margin:auto;width:100%;max-width:1024px;min-width:0;text-anchor:middle;font:15px/1.4 "Microsoft YaHei","PingFang SC",sans-serif}
+.schematic.vertical{display:none;max-width:432px}
+.schematic .scope{font-size:14px;font-weight:600;fill:#4c5663}
+.schematic .system{stroke:#929faa;stroke-dasharray:5 4;fill:#f9fafc}
+.schematic .name{fill:#1a2a3d;font-size:17px;font-weight:700}
+.schematic .task{fill:#34495f;font-size:15px}
+.schematic .device{stroke:#44688e;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;fill:none}
+.schematic .base{fill:#edf3fa;stroke:#7792ae;rx:4}
+.schematic .pixel .base{fill:#e7f3ee;stroke:#619383}
+.schematic .pixel .task{fill:#295444}
+.schematic .pixel .device{stroke:#2a7060}
+.schematic .chosen .base{stroke:#192d42;stroke-width:2}
+.schematic .led{fill:#1d3b5a}
+.schematic .machine{outline:none;text-decoration:none}
+.schematic .machine:is(:hover,:focus-visible) .base{stroke:#925121;stroke-width:2;fill:#ffefd9}
+.connection{color:#385d88}
+.connection.memory{color:#276954}
+.connection.wait{color:#975112}
+.connection path{fill:none;stroke:currentColor;stroke-width:1.65}
+.connection.pointer path:not(.tip),.connection.wait path:not(.tip){stroke-dasharray:4 3}
+.connection .tip{stroke:none;fill:currentColor}
+.connection text{fill:currentColor;font-size:14px}
+@container atlas (max-width:750px){
+ .schematic.horizontal{display:none}
+ .schematic.vertical{display:block}
+ .schematic .name{font-size:14.5px}
+ .schematic .scope,.connection text{font-size:13px}
+ .schematic .task{font-size:13.5px}
+ .blue-head,.blue-caption{padding:12px 14px;font-size:14px}
+ .blue-head b:before{display:none}
+ .blue-head{flex-wrap:wrap;font-size:13px}
+}
+.map-options,.map-module,.map-return{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.map-options{margin-bottom:14px}
+.map-options a{border-bottom:3px solid transparent;font-weight:bold;color:#405c68;padding:8px 16px}
+.map-options a[aria-current=true]{border-color:var(--teal);color:#203e61;background:#e6eef8}
+.map-options a:last-child{margin-left:auto;font-weight:400;font-size:14px;padding:0}
+.map-return{font-size:14px;gap:16px;margin-bottom:12px}
+#location{scroll-margin-top:16px}
+.map-detail{display:grid;grid-template-columns:42fr 58fr;gap:38px}
+.map-detail>div{min-width:0}
+.map-detail h2{font-size:23px;margin:6px 0}
+.map-detail h3{margin:10px 0 6px}
+.map-detail .actions{margin:0}
+.map-detail .chapter{display:grid;grid-template-columns:max-content 1fr max-content;gap:10px;font-size:15px}
+.map-detail .actions a{font-size:14px;padding:6px 14px}
+.map-module{margin:12px 0 18px;font-size:14px}
+@media(max-width:764px){
+ .map-detail{display:block}
+ .map-options{gap:3px}
+ .map-options a{padding:6px 9px}
+ .map-options a:last-child{font-size:13px}
+ .map-detail .actions{margin-top:20px}
+ .map-detail .chapter{font-size:14px}
+ .map-detail h2{font-size:20px}
+}
+@media print{.blueprint{print-color-adjust:exact;-webkit-print-color-adjust:exact;break-inside:avoid}}

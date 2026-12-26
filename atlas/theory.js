@@ -16,10 +16,10 @@ function theoryHome(){
  const n=readingUnit(), part=readingPart(n)
  const done=units.filter((_,i)=>theoryDone(i+1)).length
  const verb=done===units.length?'重读':journal.pointer('theory')?'继续':'开始'
- return `<div class="hero"><small>理论主线　/　第 ${num(n)} 讲　·　已理解或掌握 ${done} / 8</small>
+ return `<div class="hero"><a class="cutaway" href="#map/9/0"><img src="${base}atlas/cutaway.svg" width="366" height="318" alt="通知面板剖视，状态栏、面板和壁纸依次叠加"><span>查看图层如何组成一帧 ↗</span></a><div class="cover-text"><small>理论主线　/　第 ${num(n)} 讲　·　已理解或掌握 ${done} / 8</small>
  <h1>${units[n-1][1]}</h1><p>${part?'已标记到第 '+part+' 节 · '+units[n-1][4][part-1][0]:units[n-1][2]}</p>
  <div class="actions"><a class="action" href="${resumeTheory(15)}">${verb} 15 分钟 · 主线 →</a><a class="action" href="${resumeTheory(30)}">${verb} 30 分钟 · 深入 →</a></div>
- <small>同一讲、同一进度。深入版在每个概念后增加一张原理图和技术讲解。</small></div>
+ <small>同一讲、同一进度。深入版在每个概念后增加一张原理图和技术讲解。</small></div></div>
  ${journal.overview()}<div class="gateway"><h2>知识地图 · 一次下拉，八讲串起</h2>
  <a href="#map">查看进程、数据和同步关系 →</a>${syllabus()}</div>`
 }
@@ -31,17 +31,7 @@ function unitForModule(m){
  [`<a href="${theoryHref(i+1,readingTime())}">第 ${num(i+1)} 讲 · ${name}</a>`]:[]).join('　')
 }
 function frameOverview(n,d){
- const nodes=[
-   ['输入系统','触摸事件','InputChannel'],
-   ['UI 线程','状态与记录','RenderNode'],
-   ['渲染线程','同步与回放','HWUI'],
-   ['图形后端','绘制命令','Skia / GPU'],
-   ['窗口缓冲','引用与依赖','BLAST'],
-   ['合成与显示','组合图层','SF / HWC']
- ]
- return `<div class="frameoverview"><small>${n===1?'整帧全景':n===8?'回到整帧':'本讲位置 · '+units[n-1][0]}　/　沿职责读，阶段可重叠</small>
- <div>${nodes.map(([role,job,via],i)=>`<a href="${theoryHref(i+2,d)}" aria-current="${n===i+2}"><b>${role}</b><span>${job}</span><span>${via}</span></a>`).join('')}</div>
- <div class="legend">${['手指移动 → 输入通道 → 面板状态 → 渲染 → 合成 → 屏幕更新','设备样本 → 目标窗口 → View → 帧回调','界面变化 → 遍历 → 显示列表与属性','UI 交付状态 → RT 同步 → 继续绘制','绘制指令 → 后端提交 → GPU 写入','取得缓冲 → 交给图层 → 用完再复用','可见图层 → 合成分工 → 屏幕刷新','事件时间 → 应用帧 → 关联显示帧 → 呈现'][n-1]}</div></div>`
+ return frameAtlas.board({mode:'theory',n,d,lens:[0,1,2,3,0,2,0,3][n-1]})
 }
 let stopReading=()=>{}
 function theoryReader(root,n,d){
@@ -81,6 +71,7 @@ function theoryReader(root,n,d){
  root.querySelectorAll('.drawing').forEach(el=>{
    const shadow=el.attachShadow({mode:'open'})
    shadow.innerHTML='<style>'+figureCSS+'</style>'+concepts[el.dataset.key][2]
+   setupFigure(shadow.querySelector('figure'))
  })
  const sections=[...root.querySelectorAll('.concept')]
  const links=root.querySelectorAll('.outline a')

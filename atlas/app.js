@@ -13,17 +13,7 @@ const moduleName=i=>modules[i][1].split('：')[0]
 const url=(i,r=0)=>'#lesson/'+i+'/'+r
 const chapter=id=>base+'courses/'+modules[+id.slice(1,3)-1][0]+'/index.html#'+id
 const label=id=>modules[+id.slice(1,3)-1]?.[2][id]
-const landscape=`<div class="map" hidden>
-<div class="pair"><a href="#lesson/18/1">输入系统<br><small>InputDispatcher</small></a><a href="#lesson/16/3">system_server<br><small>WMS 窗口策略</small></a></div>
-<div class="pair"><span>↓ InputChannel</span><span>↕ Binder</span></div>
-<div class="process">SystemUI 进程
-<div class="pair"><a href="#lesson/8/1">UI 线程<br><small>View 树与记录</small></a><a href="#lesson/10/1">RenderThread<br><small>HWUI 与 Skia</small></a></div>
-<span>UI → 渲染线程　·　进程内任务与同步</span></div>
-<span>↓ BLAST · 图层事务、缓冲引用与 fence</span>
-<a href="#lesson/14/2">SurfaceFlinger 进程　·　合成决策</a>
-<span>↕ Composer HAL</span>
-<a href="#lesson/15/2">硬件合成与显示设备</a>
-</div>`
+const landscape=()=>'<div class="map" hidden>'+frameAtlas.board({mode:'guide'})+'</div>'
 const link=id=>`<a class="chapter" href="${chapter(id)}"><small>${id.toUpperCase()}</small><span>${label(id).replaceAll('`','')}</span><b>${journal.badge(id)}</b></a>`
 function diagram([title,type,people,edges]){
  const heads=people.split(','),rows=edges.split(';')
@@ -48,11 +38,11 @@ function diagram([title,type,people,edges]){
  if(type==='flow')return '<div class="flow">'+heads.map((h,j)=>'<strong>'+h+'</strong>'+(j<3?'<span>'+edges.split(',')[j]+'</span>':'')).join('')+'</div>'
  const x=j=>95+190*j
  return `<svg viewBox="0 0 ${heads.length*190} ${rows.length*51+60}" role="img" aria-label="${title}，时间从上到下">
- <defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#1dc7aa"/></marker></defs>
- ${heads.map((h,j)=>`<path d="M${x(j)} 42v${rows.length*51}" stroke="#517183" stroke-dasharray="4 4"/><rect x="${x(j)-89}" width="178" height="39" rx="5" fill="#23475a"/><text x="${x(j)}" y="25">${h}</text>`).join('')}
+ <defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#41678e"/></marker></defs>
+ ${heads.map((h,j)=>`<path d="M${x(j)} 42v${rows.length*51}" stroke="#93a6b7" stroke-dasharray="4 4"/><rect x="${x(j)-89}" width="178" height="39" rx="5" fill="#e5eef7"/><text x="${x(j)}" y="25">${h}</text>`).join('')}
  ${rows.map((row,j)=>{
  const a=x(+row[0]),b=x(+row[1]),y=83+j*51
- return `<path d="M${a} ${y}${a===b?'h57v14h-57':'H'+b}" fill="none" stroke="#1dc7aa" stroke-width="2" marker-end="url(#tip)"/><text x="${(a+b)/2}" y="${y-8}" stroke="#102d3d" stroke-width="5" paint-order="stroke">${j+1} · ${row.slice(2)}</text>`}).join('')}</svg>`
+ return `<path d="M${a} ${y}${a===b?'h57v14h-57':'H'+b}" fill="none" stroke="#41678e" stroke-width="2" marker-end="url(#tip)"/><text x="${(a+b)/2}" y="${y-8}" stroke="#fff" stroke-width="5" paint-order="stroke">${j+1} · ${row.slice(2)}</text>`}).join('')}</svg>`
 }
 function render(){
  stopReading()
@@ -82,7 +72,7 @@ function render(){
  ${label(deep||'')?`<a class="resume" href="${chapter(deep)}">续读 · ${deep.toUpperCase()} ↗<br>${label(deep)}</a>`:''}</aside>
  <section><small>${!page&&read('last')?'继续学习 / ':''}${i<6?'全景 '+num(i+1):'M'+num(i-5)+' · '+moduleName(i-6)}　/　约 3 分钟</small>
  <h1>${L[0]}</h1>
- <figure><figcaption>FIG. ${num(i+1)}　 ${i===0?'全景　·　点击图中节点深入':i===3?'通信与数据流　·　点选一行深入':{seq:'时序图　↓ 时间向下',flow:'流程图　·　按箭头阅读',matrix:'架构对照表　·　逐行阅读'}[L[1]]}${i===0?'<button id="switch">看进程架构 ⇄</button>':''}</figcaption><div class="plot">${diagram(L)}</div>${i===0?landscape:''}</figure>
+ <figure><figcaption>FIG. ${num(i+1)}　 ${i===0?'全景　·　点击图中节点深入':i===3?'通信与数据流　·　点选一行深入':{seq:'时序图　↓ 时间向下',flow:'流程图　·　按箭头阅读',matrix:'架构对照表　·　逐行阅读'}[L[1]]}${i===0?'<button id="switch">看进程架构 ⇄</button>':''}</figcaption><div class="plot">${diagram(L)}</div>${i===0?landscape():''}</figure>
  ${i===0?'<details class="extra"><summary>Intent、广播、ContentProvider 和 socket 在哪里？</summary><p>Intent 描述要做的事。启动组件、发广播时，框架常通过 Binder 请系统服务协调。ContentProvider 封装数据访问，跨进程时可通过 Binder 调用并返回文件描述符。它们属于上层接口。</p><p>在传输层，本地 socket 适合持续双向通信，InputChannel 就使用成对的本地套接字。共享内存适合让多方访问同一块数据，还要另外约定何时可读写。图中输入系统按职责单列，不代表它必然独占一个进程。</p></details>':''}
  <p>${L[4]}</p>
  <details><summary>自测　${L[5]}</summary><p>${L[6]}</p></details>
@@ -125,8 +115,13 @@ function render(){
 }
 window.onhashchange=event=>{
  render()
- if(location.hash.startsWith('#map/') && event.oldURL.includes('#map') && innerWidth<700)
-   document.getElementById('location').scrollIntoView()
+ if(location.hash.startsWith('#map/') && event.oldURL.includes('#map')){
+   const old=event.oldURL.split('#map')[1].split('/')
+   const now=location.hash.split('/')
+   const jump=Number(old[1]||1)!==Number(now[1])&&Number(old[2]||0)===Number(now[2])
+   const target=jump?document.getElementById('location'):document.querySelector('.map-options')
+   if(jump||target.getBoundingClientRect().top<0)target.scrollIntoView({block:jump&&innerWidth>764?'nearest':'start'})
+ }
  else scrollTo(0,0)
 }
 window.onpageshow=event=>{if(event.persisted)render()}
