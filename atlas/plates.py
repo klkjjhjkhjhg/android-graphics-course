@@ -134,21 +134,59 @@ def lifetime(f,key):
         '沿两条虚线之间的区间读。新内容还未呈现，显示侧仍可保留旧缓冲。']
 
 
-def layers(f,x,y,w,number=3):
-    # Axonometric layer stack: foreground displaced upwards, common scanout below.
-    cx=x+w/2
-    depth=w*.21
-    for j in reversed(range(number)):
-        sy=y+j*34
-        fill,stroke=[(ICE,BLUE),(FOAM,GREEN),(ASH,SUB)][j]
-        d=f'M{x} {sy+depth} L{cx} {sy} L{x+w} {sy+depth} L{cx} {sy+2*depth} Z'
-        f.path(d,stroke,1.3,fill=fill)
-        if j==0:
-            f.line(x+w*.25,sy+depth,x+w*.55,sy+depth*.4,c=stroke,sw=2.5)
-            f.line(x+w*.35,sy+depth*1.2,x+w*.55,sy+depth*.8,c=stroke,sw=2)
+@plate('0905','图层与合成目标')
+def client_target(f,key):
+    # The shapes on the left reappear in the output. The HWC-only status bar
+    # is added later, so it is intentionally absent from the client target.
+    n=f.narrow
+    w=102 if n else 166
+    xa=6 if n else 42
+    xb=f.w-xa-w
+    a=xa+w/2
+    b=xb+w/2
+    f.part(1)
+    f.text(a,20,'面板 P · CLIENT',14,BLUE,True)
+    f.text(b,20,'壁纸 W · CLIENT',14,GREEN,True)
+    def panel(x,y):
+        f.rect(x,y,w,35,ICE,BLUE,2)
+        f.card(x+7,y+7,w-14,21,WHITE,BLUE)
+    def background(x,y):
+        f.rect(x,y,w,74,FOAM,GREEN,2)
+        f.path(f'M{x+5} {y+66} l{w*.28} -22 {w*.22} 14 {w*.15} -10 L{x+w-5} {y+66} Z',
+               GREEN,1,fill='#a6c8bb')
+        f.dot(x+w*.78,y+44,5,GREEN)
+    f.rect(xa,38,w,74,WHITE,RULE,2,1,'4 3')
+    panel(xa,38)
+    background(xb,38)
+    f.text(a,98,'透明区',13,SUB)
+    f.text(f.x,81,'＋',19,INK,True)
+    f.arrow(a,112,a,163,c=BLUE)
+    f.arrow(b,112,b,163,c=GREEN)
+    f.tag(a,143,'等 P 可读',BLUE,13.5)
+    f.tag(b,143,'等 W 可读',GREEN,13.5)
+    f.part(2)
+    f.box(xa,163,xb+w-xa,54,'SF  ·  RenderEngine','按裁剪、变换和叠放顺序绘制','s',16)
+    f.arrow(a,217,a,259,c=GREEN)
+    f.tag(a,244,'写目标',GREEN)
+    background(xa,259)
+    panel(xa,259)
+    f.text(a,358,'客户端目标 T',14,INK,True)
+    f.part(3)
+    f.arrow(xa+w,296,xb,296,c=OCHRE)
+    f.tag(f.x,283,'T 的引用',OCHRE,13.5)
+    f.tag(f.x,318,'＋ 依赖',OCHRE,13.5)
+    f.box(xb,259,w,74,'HWC','等 T 可读','g',16)
+    f.text(b,358,'再组合状态栏',14,INK,True)
+    f.part(4)
+    f.note(5,388,'应用可沿用 P 和 W，SF 仍可能重画 T','s')
+    return 430,[
+        '状态栏走 DEVICE 路径。这里只展开两个 CLIENT 输入。虚线框内面板下方透明，可看见下层壁纸。',
+        'SF 准备可写的目标 T。RenderEngine 在满足输入依赖后取样，先画壁纸，再叠面板。',
+        'HWC 接收的是合成目标 T 和对应的 acquire 依赖。这张图不含另交给设备处理的状态栏。',
+        '即使 P 和 W 的像素没变，改变叠放位置也可能需要重画 T。若输入和合成条件未变，还可检查是否复用已有目标。']
 
 
-@plate('0904 0905','合成分工')
+@plate('0904','合成分工')
 def composition(f,key):
     n=f.narrow
     if n:
@@ -204,7 +242,47 @@ def composition(f,key):
         '同一轮输出里，状态栏可以保留旧像素，面板则可以使用新内容。']
 
 
-@plate('1004 0807','访问依赖')
+@plate('1004','逐层释放与逐屏呈现')
+def display_fences(f,key):
+    # This is an identity diagram. The vertical axis does not order signal times.
+    n=f.narrow
+    w=113 if n else 181
+    margin=8 if n else 45
+    x,y=margin,f.w-margin-w
+    a,b=x+w/2,y+w/2
+    f.text(a,18,'上次使用',14,SUB,True)
+    f.text(b,18,'本次提交',14,SUB,True)
+    for j,label in enumerate(('A','B'),1):
+        f.part(j)
+        t=41+(j-1)*68
+        f.box(x,t,w,43,label+'₀　旧图',tone='b',size=15)
+        f.arrow(x+w,t+21,y,t+21,c=SUB)
+        f.tag(f.x,t+13,'层 '+label,SUB,13.5)
+        f.box(y,t,w,43,label+'₁　新图',tone='g',size=15)
+    f.part()
+    f.rule(182)
+    f.text(f.x,208,'本次显示提交后，返回的信号各对应谁？',14,INK,True,fit=f.w-12)
+    f.part(1)
+    f.box(6,234,f.x-13,56,'release A','保护 A₀ 的复用','b',15)
+    f.part(2)
+    f.box(6,302,f.x-13,56,'release B','保护 B₀ 的复用','b',15)
+    f.part(3)
+    f.rect(f.x+7,234,f.x-13,124,FOAM,GREEN)
+    mx=f.x+7+(f.x-13)/2
+    f.text(mx,260,'present D',16,GREEN,True)
+    f.text(mx,287,'物理屏 D',14,INK,True)
+    f.text(mx,312,'本轮 A₁ ＋ B₁',14,INK,True)
+    f.text(mx,339,'一次呈现反馈',13.5,GREEN)
+    f.part(4)
+    f.note(5,384,'按对象配对，图中没有规定发信号的先后','o')
+    return 426,[
+        '假设 A、B 都由设备处理且本轮都换图。层 A 的 release 对应设备对 A₀ 的上一次读取。',
+        '同理，层 B 的 release 保护 B₀。即使两层的信号时间恰好相同，也要按层追踪。',
+        '物理屏 D 的 present 对应本次提交。它不能单独证明所有旧图的其他读者都已结束。',
+        '这里假设两层都返回有效释放信号。若缺少独立 fd，要核对接口约定和错误码，不能拿屏幕信号补值。']
+
+
+@plate('0807','访问依赖')
 def fences(f,key):
     n=f.narrow
     f.panel(6,18,'A　跟踪同一块缓冲 B',f.w-12)
@@ -652,7 +730,7 @@ def backend(f,key):
 @plate('0608','像素叠加')
 def blend(f,key):
     # Choose one point inside the overlap. Draw two different orderings of the
-    # same three primitives, with an opaque B and 50% source-over C.
+    # same three primitives, with an opaque B and 60% source-over C.
     mid=f.w/2
     w=mid-8
     f.panel(6,17,'A、B 为不透明矩形，C 为半透明覆盖层',f.w-12)
@@ -731,7 +809,7 @@ def blur(f,key):
 @plate('0615','缓冲年龄')
 def age(f,key):
     f.panel(5,19,'每一帧只有一个角发生变化',f.w-10)
-    for j,name in enumerate(['前两次 A','上一次 B','本次 C']):
+    for j,name in enumerate(['前两帧 A','上一帧 B','本帧 C']):
         x=f.w*(j+.5)/3
         f.rect(x-41,39,82,63,WHITE,SUB,2)
         f.rect(x+[-39,16,16][j],[41,41,80][j],23,20,[ICE,SAND,FOAM][j],[BLUE,OCHRE,GREEN][j],1)
@@ -854,7 +932,46 @@ def slot(f,key):
         '在 DEQUEUED 状态放弃这一轮可走 cancel 分支，直接归还槽位。']
 
 
-@plate('0803 0808','共享存储')
+@plate('0808','跨进程引用寿命')
+def lifetime(f,key):
+    # Draw the two independent references and the underlying allocation to a
+    # shared event axis. These spans are schematic, not wall-clock durations.
+    left,right=8,f.w-8
+    a,b,c=[left+(right-left)*t for t in (.24,.55,.86)]
+    f.panel(left,19,'同一块存储　·　按事件先后读图',f.w-16)
+    for x,label in [(a,'B 导入成功'),(b,'A 退出'),(c,'B 释放')]:
+        f.line(x,62,x,309,c=RULE,sw=1,dash='4 3')
+        f.text(x,52,label,13.5,SUB,True)
+    f.part(1)
+    f.rect(left,79,b-left,40,ICE,BLUE,2)
+    f.text((left+b)/2,104,'A 的本地引用',15,BLUE,True)
+    f.dot(b,99,4,BLUE)
+    f.arrow(a,119,a,159,c=BLUE)
+    f.text(a+10,144,'传句柄',13.5,BLUE,True,'start',halo=True)
+    f.part(2)
+    f.rect(a,159,c-a,40,FOAM,GREEN,2)
+    f.text((a+b)/2,184,'B 已持有',14,GREEN,True)
+    f.line(b,160,b,198,c=GREEN,sw=1,dash='3 3')
+    f.text((b+c)/2,184,'仍可持有',14,GREEN,True)
+    f.dot(c,179,4,GREEN)
+    f.text(b+14,105,'A 的引用结束',13.5,SUB,True,'start',halo=True)
+    f.part(3)
+    f.line(b,200,b,245,c=OCHRE,sw=1.6)
+    f.tag(b,230,'B 的引用还在',OCHRE,14)
+    f.rect(left,245,c-left,43,ASH,SUB,2)
+    f.text((left+c)/2,272,'同一分配仍存活',15,INK,True)
+    f.arrow(c,266,right,266,c=SUB,dash='4 3')
+    f.part(4)
+    f.text(right,324,'之后还要查映射、驱动与其他进程的引用',13.5,SUB,True,'end',f.w-15)
+    f.note(6,347,'存储仍在 ≠ 写入已完成 ≠ 可以立即读','o')
+    return 390,[
+        'A 传递句柄。B 必须先成功导入并独立持有，不能依靠 A 的指针或 fd 数字。',
+        'A 退出后，A 自己持有的引用结束。B 的有效引用可以继续维持这块分配。',
+        '底层图像没有因这次交接而被复制。B 读取之前仍要检查使用权限和写入同步。',
+        'B 释放也不能直接推算物理内存回收时刻。继续查映射、设备使用及其他持有者。']
+
+
+@plate('0803','共享存储')
 def allocation(f,key):
     x1,x2=f.w/4,f.w*.75
     w=138 if f.narrow else 180

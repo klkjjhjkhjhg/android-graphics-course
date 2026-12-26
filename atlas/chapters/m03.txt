@@ -89,7 +89,7 @@ RenderNode.java:995,996=属性入口;android_graphics_RenderNode:34,36,234,235=�
 09 一条 drawRect 怎样成为 DisplayList 指令？
 硬件录制时矩形先进入 HWUI 显示列表，回放时才送往实际目标画布。
 seq Java 录制,HWUI JNI,HWUI 记录器,目标画布;01nDrawRect 传浮点边界和 Paint;12分派到当前记录画布;22结束录制，写入暂存列表;22树同步后当前列表生效;23回放 draw 指令
-第二列到第三列的关键是当前 canvas 指向记录器。最后一个箭头跨过了结束录制和 RT 树同步，图中省略了调用栈的中间包装。
+第二列和第三列之间，原生画布将这条指令交给记录器。结束录制和树同步之后，最后一支箭头才表示回放。此时仍不能断定设备已经完成绘制。
 BaseRecordingCanvas.drawRect 传入画布句柄与 Paint 数据，JNI 取回原生 Canvas。SkiaRecordingCanvas 继承 SkiaCanvas，录制初始化把 mRecorder 绑定到显示列表，再让 SkiaCanvas 指向这个记录器。由此即使看到 mCanvas 调用 drawRect，也还要检查目标是什么。
 endRecording 把这批内容放入 RenderNode。同步后，RenderNodeDrawable 在合适变换和裁剪下调用显示列表的 draw。这里的 SkiaDisplayList 属于 frameworks/base 下的 HWUI，不能仅因名字里有 Skia 就推定走了 external/skia 的 SkPicture 通路。
 一条 Java drawRect 等于一个 GPU draw call 吗？|裁剪可能消掉绘制，后端也可能批处理、拆分或引入中间步骤。录制条数无法替代 GPU 统计。

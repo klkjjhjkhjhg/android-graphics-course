@@ -75,7 +75,7 @@ GrOp 是待组织的工作单位。
 GrOp:19,24=combineIfPossible;GrDrawingManager:700=newOpsTask
 0617
 
-08 Ganesh 合并、flush 与 submit · 两个红矩形中间插入半透明蓝层还能任意合并吗？
+08 Ganesh 合并、flush 与 submit · 两个同色矩形中间插入半透明蓝层还能任意合并吗？
 在兼容且保持可见结果的前提下，后端才有机会合并工作。
 flow 操作序列|检查兼容与顺序|合并或分开|flush|后端命令|submit|提交设备
 比较同状态相邻矩形和隔着重叠透明绘制的矩形。后者不能任意跨越中间操作，submit 返回仍须另查完成信号。

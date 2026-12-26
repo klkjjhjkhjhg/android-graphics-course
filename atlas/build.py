@@ -5,7 +5,7 @@ from urllib.parse import quote
 from argparse import ArgumentParser
 from functools import lru_cache
 import json, re
-from diagrams import draw
+from diagrams import draw, render
 from trace_plot import tracks
 
 here=Path(__file__).resolve().parent
@@ -21,6 +21,7 @@ proof=json.loads((here/'source-map.json').read_text('utf8'))
 records={}
 titles={}
 seen=set()
+artwork={}
 count=0
 
 
@@ -62,6 +63,11 @@ def load():
             assert len(rows[1])<=60 and rows[1].endswith('。'),key
             assert rows[2] not in seen, 'duplicate figure '+key
             seen.add(rows[2])
+            # Track actual figure markup without the chapter-specific heading.
+            # Different source descriptions can still share one plate renderer.
+            graphic=render(rows[2],key,'')[1]
+            assert graphic not in artwork, f'duplicate artwork: {key} and {artwork.get(graphic)}'
+            artwork[graphic]=key
             titles[key]=title
             records[key]=rows
     assert len(titles)==173 and len(meta)==17

@@ -92,7 +92,7 @@ const modules = [
       "m06-c05": "Ganesh DDL 与外部纹理更新 · 所有延迟录制都需要离屏图像吗？",
       "m06-c06": "GrDirectContext 与绘制管理器 · 两个线程共用一个直接上下文有什么风险？",
       "m06-c07": "GrOp、几何和管线状态 · 相同形状能保证共用管线吗？",
-      "m06-c08": "Ganesh 合并、flush 与 submit · 两个红矩形中间插入半透明蓝层还能任意合并吗？",
+      "m06-c08": "Ganesh 合并、flush 与 submit · 两个同色矩形中间插入半透明蓝层还能任意合并吗？",
       "m06-c09": "Graphite 的 Recorder 与 Context · snap 已返回，设备是否已拿到这批工作？",
       "m06-c10": "HWUI 用哪个后端 · 如何反驳使用 Vulkan 就是 Graphite？",
       "m06-c12": "shader/program 缓存 · 为什么重启应用不能直接代表着色器冷启动？",
