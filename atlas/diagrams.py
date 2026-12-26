@@ -56,9 +56,11 @@ def draw(raw,caption,key):
     title=TITLES[key][0]
     kind,art,guide=render(raw,key,title)
     source=('公开样本 A' if key in ('1408','1507') else
+            '公式计算' if key=='0701' else
             '示例数据' if raw.startswith(('time ','track ')) or key in {
-                '0111','0305','0308','0312','0403','0902','1203','1305',
-                '1307','1401','1701'} else '机制示意')
+                '0111','0304','0305','0308','0312','0403','0506','0608','0615','0620','0621',
+                '0806','0811','0902','1104','1203','1206','1305','1307',
+                '1401','1402','1506','1701','1702'} else '机制示意')
     assert len(guide)>=2
     alt=''.join(f'<li class="step" data-step="{i}">{esc(s)}</li>' for i,s in enumerate(guide,1))
     more='' if '<table' in art else f'<details class="transcript"><summary>逐项说明</summary><ol>{alt}</ol></details>'

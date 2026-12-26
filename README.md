@@ -2,7 +2,7 @@
 
 **[开始或继续学习](https://klkjjhjkhjhg.github.io/android-graphics-course/)** · [选择路径](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/#paths) · [检索 173 章](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/#library)
 
-先用 6 节短课串起通信、一帧和归因，再按工作场景选 SystemUI、Vulkan 或接口协作专题。17 个模块各有一节图解导读，深度页顶部可以展开源码和实验。进度只保存在本浏览器。时序图为机制示意，不能代替实测 trace。
+第一次打开，建议从[一帧的架构地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#map/8/0)或[第一讲](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/15)开始。八讲用同一次下拉解释输入、渲染、缓冲交接和显示。每讲可以用 15 分钟读主线，或用 30 分钟多看三个原理。课后再做会诊或查看模块导读和深度章节。浏览不计进度。
 
 [旧版 17 节交互总览](legacy.html) · [模块与术语表](courses/catalog.html)
 
@@ -50,15 +50,23 @@
 
 [架构地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#map) 可切换职责、通信、数据、同步，点击节点查阅模块。首页可选 [SystemUI 等待](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/0/15)、[Vulkan 同步](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/1/15) 或 [双图层会诊](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/2/15)。前两项为示意，第三项引用实验室公开记录。每项先预测、播放或单步查看证据、复述。30 分钟版增加变式判断和交接。用时为建议值。进度与笔记存储在当前浏览器，不上传。
 
+## 读图与复查
+
+图题上方标明机制示意、示例数据、公式计算或公开样本。点击图中元素或“分步看”可沿说明核对，点“放大”可展开细节。图中数值仅在标明的前提下有效。
+
+[正向追踪](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/m14-performance-attribution/#m14-c08)从同一个 surface token 出发，[反查显示](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/m15-practice/#m15-c07)按 display token 并列保留每个输入。[实验室的三条线程轨迹](https://klkjjhjkhjhg.github.io/android-graphics-course/labs/#lab-threads)按相同观察窗口裁剪。样本来自 Perfetto 公开测试数据，无法代表某台手机的性能。
+
 ## 维护课程
 
 - 在 `atlas/studio.js` 维护地图与案例，在 `atlas/routes.js` 维护精读顺序。精读使用 `?study=35`，普通章节保留原链接。
 - 已安装 Playwright 和 Chromium 时运行 `node atlas/test_studio.cjs`，检查两种屏宽上的任务、地图与精读跳转。
 
 - 在 `atlas/lessons.js` 编辑全景和专题导读。在 `atlas/chapters/mXX.txt` 编辑章节。每章依次写标题、结论、图示、图注、两段机制说明、自测、实验、源码和关联入口，以空行分章。
-- `atlas/modules.json` 指定模块内学习顺序。保留原章号供旧书签定位。图示由 `atlas/diagrams.py` 渲染。
+- `atlas/modules.json` 指定模块内学习顺序。保留原章号供旧书签定位。图题在 `atlas/figure_titles.txt`，图示由 `atlas/diagrams.py` 选择通用布局或 `atlas/plates.py` 中的专用绘图函数。
 - 使用 Python 3.10+ 运行 `python -X utf8 atlas/build.py` 生成模块页面和索引，再用 `python -X utf8 atlas/build.py --check` 检查一致性。如有本地 Android 16 源码树，可追加 `--aosp 路径` 校验引文。
-- 站点直接发布仓库根目录。提交修改时包含生成的 `courses/m*/index.html` 和 `atlas/index.js`。实验文件位于 `labs/`。
+- 站点直接发布仓库根目录。提交修改时包含生成的 `courses/m*/index.html` 和 `atlas/index.js`。还须提交受影响的 `atlas/theory-data.js` 与 `labs/threads*.svg`。
+- 运行 `python -X utf8 atlas/check_links.py` 与 `node atlas/test_figures.cjs` 检查导航、分步阅读和五种屏宽下的图文边界。
+- 构建直接读取 `atlas/sample-a.json`，无需联网。核验时用实验室链接中的原始文件和 Trace Processor v49.0，运行 `python -X utf8 atlas/trace_data.py <处理器路径> <样本A> <样本B>`。脚本复跑 `labs/queries.sql`，只接受指定公开样本。换版本时行号可能改变。
 
 ## 源码与适用范围
 

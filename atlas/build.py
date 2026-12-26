@@ -6,6 +6,7 @@ from argparse import ArgumentParser
 from functools import lru_cache
 import json, re
 from diagrams import draw
+from trace_plot import tracks
 
 here=Path(__file__).resolve().parent
 root=here.parent
@@ -206,6 +207,8 @@ def build_theory():
 load()
 if not args.preview:
     build_theory()
+    output('labs/threads.svg',tracks(False))
+    output('labs/threads-compact.svg',tracks(True))
 index=[]
 for m,module in enumerate(meta,1):
     keys=[f'{m:02}{n:02}' for n in module['order']]

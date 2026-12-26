@@ -4,6 +4,9 @@ Each part number binds marks to the matching sentence in the step reader.
 from ink import (Ink, INK, SUB, RULE, BLUE, GREEN, OCHRE, GRAY, ICE, FOAM,
                  SAND, ASH, WHITE, PAINT)
 
+from trace_data import snapshot
+
+TRACE=snapshot()
 PLATES={}
 
 
@@ -1078,33 +1081,78 @@ def clock_pair(f,key):
         '增量相差约 5 秒。墙上时间还可能校时，不能用一个固定偏移覆盖整个区间。']
 
 
-@plate('1408 1507','实际帧关联')
+@plate('1408','从图层追显示')
 def tokens(f,key):
-    n=f.narrow
-    if key=='1507':
-        f.note(6,5,'SystemUI　321 条实际记录 / 320 个 surface token','s')
-    y=58 if key=='1507' else 7
+    left,right=TRACE['target']
+    delta=int(right['ts'])-int(left['ts'])
+    w=(f.w-30)/2
     f.part(1)
-    w=(f.w-38)/2
-    f.box(6,y,f.w-12,43,'SystemUI　·　surface token 212512',tone='s')
-    f.line(f.x,y+43,f.x,y+63,c=BLUE)
-    desc=['先按进程实例与 surface token 选择候选。相同的 212512 在两层各有一行。']
-    for j,(layer,number,result,display) in enumerate([
-        ('StatusBar','#1704','准时','212540'),
-        ('NotificationShade','#1710','迟到','212562')],2):
-        f.part(j)
-        x=6+(j-2)*(w+26)
+    f.box(5,5,f.w-10,53,'SystemUI　·　upid '+left['upid'],
+          'surface token　'+left['s'],'s',16,15)
+    f.line(f.x,58,f.x,78,c=BLUE)
+    desc=['在同一次记录中限定进程实例和 surface token。两层共用 '+left['s']+'，先完整保留两行。']
+    for j,r in enumerate((left,right),2):
+        x=5+(j-2)*(w+20)
         mid=x+w/2
-        f.arrow(f.x,y+63,mid,y+63,mid,y+85)
-        f.box(x,y+85,w,64,layer,number+'  ·  应用层'+result,'b' if j==2 else 'o',14 if n else 16)
-        f.arrow(mid,y+149,mid,y+204,c=GREEN)
-        f.tag(mid,y+180,'display token',GREEN,13.5)
-        f.box(x,y+204,w,61,display,'显示记录准时','g',17)
-        desc.append(layer+' '+number+'　应用层'+result+'，对应显示 '+display+'，显示记录自身准时。')
+        name,num=r['layer_name'].removeprefix('TX - ').split('#')
+        ontime=r['present_type']=='On-time Present'
+        result='准时' if ontime else '迟到'
+        fill,c=(ICE,BLUE) if ontime else (SAND,OCHRE)
+        f.part(j)
+        f.arrow(f.x,78,mid,78,mid,98,c=c)
+        f.rect(x,98,w,105,fill,c)
+        f.text(mid,121,name,15,INK,True,fit=w-9)
+        f.text(mid,143,('状态栏' if ontime else '通知面板')+' #'+num,14,SUB)
+        f.line(x+9,154,x+w-9,154,c=c,sw=.8)
+        f.text(mid,175,'应用行 '+r['id']+' · '+result,14,c,True,fit=w-8)
+        f.text(mid,194,'无异常标签' if ontime else r['jank_type'],13,c)
+        f.arrow(mid,203,mid,254,c=GREEN)
+        f.tag(mid,233,'display token',GREEN,14)
+        f.box(x,254,w,65,r['d'],'显示行 '+r['display_row']+' · 准时','g',18,13.5)
+        desc.append(name+' #'+num+' 的应用行 '+r['id']+result+'，关联显示 '+r['d']+
+                    '。SF 行 '+r['display_row']+' 自身准时。')
     f.part(4)
-    f.note(5,y+289,'反查 212540，其面板用的是 212475','o')
-    desc.append('反查显示 212540，找到的是面板 212475。目标更新 212512 进入 212562，带 Buffer Stuffing 标签。')
-    return y+333,desc
+    f.note(5,341,f'两层起点相差 {delta} ns，却进入不同显示帧','s')
+    desc.append(f'起点只差 {delta} ns。面板行标有 Buffer Stuffing，仍需顺着前几帧查内容积压，不能直接归因到 SF。')
+    return 382,desc
+
+
+@plate('1507','从显示反查图层')
+def display_frames(f,key):
+    w=(f.w-30)/2
+    f.part(1)
+    f.box(5,4,f.w-10,54,'SystemUI　·　全样本',
+          f"{TRACE['records']} 条实际记录　/　{TRACE['surfaces']} 个不同 surface token",'s',15,14)
+    f.part()
+    f.text(f.x,86,'按 display token 分列，保留其他进程的输入',14,SUB,True,fit=f.w-10)
+    desc=['SystemUI 的实际行数多于不同 surface token 的数量。下面按两次显示反查，桌面属于另一个进程。']
+    for j,r in enumerate(TRACE['target'],2):
+        f.part(j)
+        x=5+(j-2)*(w+20)
+        mid=x+w/2
+        f.box(x,102,w,56,r['d'],'SF 行 '+r['display_row']+' · 准时','g',17,13.5)
+        f.arrow(mid,158,mid,189,c=GREEN)
+        items=[row for row in TRACE['inputs'] if row[3]==int(r['d'])]
+        for i,(name,layer) in enumerate([('状态栏','#1704'),('面板','#1710'),('桌面','#1705')]):
+            y=189+77*i
+            row=next((t for t in items if t[1].endswith(layer)),None)
+            if row is None:
+                f.box(x,y,w,69,name+' '+layer,'无匹配记录','w',14,13,'5 4')
+                continue
+            rid,_,surface,_,present,_=row
+            target=surface==int(r['s'])
+            fill,c=(ICE,BLUE) if target else (ASH,SUB)
+            f.rect(x,y,w,69,fill,c if target else 'none',3,1.5)
+            f.text(mid,y+18,name+' '+layer,13.5,c,True)
+            f.text(mid,y+40,surface,17,INK,True)
+            late=present=='Late Present'
+            f.text(mid,y+59,f'行 {rid} · '+('迟到' if late else '准时'),13,OCHRE if late else SUB,late)
+        desc.append('显示 '+r['d']+' 的应用记录为'+
+                    '、'.join(t[1].split('#')[0]+' '+str(t[2]) for t in items)+'。')
+    f.part(4)
+    f.note(5,429,'蓝框是同一个 212512，灰框是其他输入','b')
+    desc.append('横看面板，212475 和 212512 先后关联两次显示。虚框只表示查询没有匹配行，不能推断状态栏消失。')
+    return 471,desc
 
 
 @plate('1403','记录匹配')

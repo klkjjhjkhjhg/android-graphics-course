@@ -46,7 +46,7 @@ function theoryReader(root,n,d){
  function figure(key){
    const [id,answer,,deep,more]=concepts[key]
    return `<div class="drawing" data-key="${key}"></div>${journal.annotate("c"+n+"."+(topics.findIndex(x=>x.slice(3).includes(key))+1),id.toUpperCase())}<p>${deep}</p><p>${more}</p>
-   <a class="citation" href="${chapter(id)}" target="_blank" rel="noopener">${id.toUpperCase()} · 查看本图出处和源码 ↗</a>`
+   <a class="citation" href="${chapter(id)}" target="_blank" rel="noopener">${id.toUpperCase()} · 查看本图出处和源码 ↗</a>${key==="1408"||key==="1405"?` <a class="citation" href="${base}labs/index.html#lab-${key==="1408"?"frames":"threads"}" target="_blank" rel="noopener">${key==="1408"?"复查这两条记录":"对照真实线程轨迹"} ↗</a>`:""}`
  }
  root.innerHTML=`<small>理论主线　/　${groups[groupOf(n-1)]}　·　第 ${num(n)} / 08 讲　·　约 ${d} 分钟</small>
  <h1>${title}</h1>${journal.picker("u"+n)}

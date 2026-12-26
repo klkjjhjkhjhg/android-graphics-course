@@ -57,3 +57,16 @@ WITH ranked AS (
 )
 SELECT n AS sample_count, id AS p95_row, ROUND(dur/1e6,3) AS p95_ms
 FROM ranked WHERE r=(95*n+99)/100;
+
+WITH w AS (
+ SELECT a.upid,a.ts AS lo,a.ts+a.dur AS hi
+ FROM actual_frame_timeline_slice a JOIN process p USING(upid)
+ WHERE p.name='com.android.systemui' AND a.surface_frame_token=212512
+ AND a.layer_name LIKE '%NotificationShade%' AND a.dur>0
+)
+SELECT t.tid, s.state, MAX(s.ts,w.lo)-w.lo AS start_ns,
+ MIN(s.ts+s.dur,w.hi)-w.lo AS end_ns
+FROM w JOIN thread t USING(upid) JOIN thread_state s USING(utid)
+WHERE (t.is_main_thread OR t.name='RenderThread')
+ AND s.dur>0 AND s.ts<w.hi AND s.ts+s.dur>w.lo
+ORDER BY t.tid,start_ns;

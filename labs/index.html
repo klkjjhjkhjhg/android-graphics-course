@@ -1,17 +1,41 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Perfetto 实验室 · 从帧到证据</title>
-<link rel="stylesheet" href="../atlas/style.css"><style>pre{overflow:auto;padding:16px;background:#102d3d;color:#dcf5ec;border-radius:8px;font:14px/1.6 Consolas,monospace}article{min-width:0}section{width:100%}code{overflow-wrap:anywhere}.wide{width:min(94%,900px);margin:32px auto}p{overflow-wrap:anywhere}h2{margin-top:24px}summary{cursor:pointer}a{overflow-wrap:anywhere}</style>
+<link rel="stylesheet" href="../atlas/style.css"><style>
+pre{overflow:auto;padding:14px 16px;background:#f1f5f9;color:#223c57;border-left:2px solid #6c859f;font:14px/1.65 Consolas,monospace;tab-size:2}
+article{min-width:0;scroll-margin-top:18px;border-top:1px solid #b7c5d4;margin:34px 0;padding-top:26px}
+section{width:100%}code{overflow-wrap:anywhere}.wide{width:min(94%,840px);margin:32px auto}
+p,a{overflow-wrap:anywhere}h2{margin:8px 0 18px}summary{cursor:pointer;color:#254e78}
+details{background:white;margin:10px 0;padding:10px 15px;border:1px solid #d3dce5}
+details[open] summary{margin-bottom:12px}
+table{border-collapse:collapse;width:100%;font-size:15px;background:#fff;text-align:left;color:#223750;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;border-block:1px solid #ced8e4}thead th{background:#e9f0f8;font-weight:600}
+.miss{font-weight:bold;color:#904916}.match{color:#276754}
+figure{padding:16px 12px 8px}figure img{display:block;width:100%;max-width:728px;margin:0 auto 14px}
+figcaption{font:15px/1.8 "Microsoft YaHei","PingFang SC",sans-serif;color:#33485f;letter-spacing:0}
+.guide a{display:inline-block;margin:4px 16px 4px 0;text-decoration:underline;text-underline-offset:.23em}
+@media(max-width:610px){figure{padding-inline:6px}figure img{max-width:410px}th,td{font-size:14px;padding:8px 4px}header nav{gap:9px;font-size:14px}.brand{font-size:16px}h2{font-size:20px}details{padding:10px}}
+@media print{details{display:none}article,figure,table{break-inside:avoid}}
+</style>
 <header><nav><a class="brand" href="../"><i></i> Android 图形架构</a><a href="../courses/#library">检索</a><a href="../courses/#paths">路径</a></nav></header>
 <section class="wide"><small>PERFETTO　/　实战</small><h1>同一次更新，哪一层迟到了？</h1>
-<p>只用浏览器就可以完成。先下载 <a href="https://storage.googleapis.com/perfetto/test_data/sysui_qsmedia_microbenchmark.pb-c0bf9515c2d411d57ceb3124c57a946efe0d72b3ac04baaef3d79b0a1d53e6d9">Perfetto 公开样本 A · SystemUI</a>，在 <a target="_blank" rel="noopener" href="https://ui.perfetto.dev/">Perfetto UI</a> 用 Open trace file 打开。在 Query (SQL) 中逐段执行。若下载器添加了长后缀，可改名为 sample.pb。</p>
+<p>先读图和对照表。需要复查时，下载 <a href="https://storage.googleapis.com/perfetto/test_data/sysui_qsmedia_microbenchmark.pb-c0bf9515c2d411d57ceb3124c57a946efe0d72b3ac04baaef3d79b0a1d53e6d9">Perfetto 公开样本 A · SystemUI</a>，在 <a target="_blank" rel="noopener" href="https://ui.perfetto.dev/">Perfetto UI</a> 用 Open trace file 打开。在 Query (SQL) 中逐段执行。若下载器添加了长后缀，可改名为 sample.pb。</p>
 <p><a href="#lab-frames">帧关联</a>　<a href="#lab-threads">调度</a>　<a href="#lab-case">独立复判</a>　<a href="#lab-stats">回归</a>　<a href="#lab-capture">自己采集</a>　<a href="queries.sql" download>下载 SQL</a></p>
-<article><small>01　检查记录</small><h2>有几帧，哪些证据缺失？</h2><pre><code>SELECT p.upid,p.name,COUNT(*) AS records,
+<article><small>01　检查记录</small><h2>有几帧，哪些证据缺失？</h2><details><summary>按进程统计帧数与采集错误 · SQL</summary><pre><code>SELECT p.upid,p.name,COUNT(*) AS records,
  COUNT(DISTINCT a.surface_frame_token) AS surfaces
 FROM actual_frame_timeline_slice a JOIN process p USING(upid)
 GROUP BY p.upid,p.name ORDER BY records DESC;</code></pre><pre><code>SELECT name,value,severity FROM stats
-WHERE severity IN ('data_loss','error') AND value>0;</code></pre>
+WHERE severity IN ('data_loss','error') AND value>0;</code></pre></details>
 <p>本页数字由 Trace Processor v49.0 实跑得到。A 的 SystemUI 有 321 条实际记录、320 个不同的 surface token。第二条查询报告 heapprofd 缓冲溢出、客户端错误和并发请求被拒。本例只用帧和调度记录，不拿堆样本做内存结论。自己的样本若出现调度丢包等相关错误，先检查目标区间是否完整。</p></article>
 <article id="lab-frames"><small>02　关联</small><h2>按进程查 surface，再按 display 追显示</h2>
-<p>演示选择样本 A 的 212512。换设备时先查实际名称与 upid。多次重启后还要按进程实例和时间段约束。保留缺失和多行结果，核对 flow、图层和时间窗。不同版本的内部行号可能变化。</p><pre><code>WITH target AS (
+<p>样本 A 里，同一次更新只有一个 surface token，却对应两条不同的应用记录。显示标识即 display token。横读一行跟踪某个图层，竖读最后一列比较两次显示。</p>
+<table aria-label="surface token 212512 的两条记录">
+<thead><tr><th scope="col">图层</th><th scope="col">应用行</th><th scope="col">显示标识</th><th scope="col">SF 行</th></tr></thead>
+<tbody>
+<tr><th scope="row">状态栏 #1704</th><td>10082<br><span class="match">准时</span></td><td>212540</td><td>11446<br><span class="match">准时</span></td></tr>
+<tr><th scope="row">面板 #1710</th><td>10083<br><span class="miss">迟到</span></td><td>212562</td><td>12629<br><span class="match">准时</span></td></tr>
+</tbody></table>
+<p>面板的更新相对自己的目标晚了，标有 Buffer Stuffing。两次显示则都达到各自目标。标签还不能定位到某个效果、GPU 或合成硬件。</p>
+<p class="guide"><a href="../courses/m14-performance-attribution/index.html#m14-c08">看正向关联图</a><a href="../courses/m15-practice/index.html#m15-c07">看反向关联图</a><a href="../index.html#theory/8/15/2">回到第八讲</a></p>
+<details><summary>按 surface token 查两侧记录 · SQL</summary><p>本例选择样本 A 的 212512。换设备时先查实际名称与 upid。多次重启后还要按进程实例和时间段约束。保留缺失和多行结果，核对 flow、图层和时间窗。不同版本的内部行号可能变化。</p><pre><code>WITH target AS (
  SELECT a.id,a.upid,a.surface_frame_token AS s,
  a.display_frame_token AS d,a.layer_name,a.present_type,a.jank_type,a.ts
  FROM actual_frame_timeline_slice a JOIN process p USING(upid)
@@ -27,16 +51,20 @@ FROM target t LEFT JOIN (
  AND a.surface_frame_token IS NULL
 ) sf ON t.d=sf.display_frame_token AND t.d>0
 ORDER BY t.ts;</code></pre>
-<details><summary>对照结果 · 两层开始时间只相差 40 ns</summary>
-<p>状态栏 #1704 → 212540 → 准时。通知面板 #1710 → 212562 → 迟到并标注 Buffer Stuffing。两条显示记录均标为准时。两个候选各匹配一条进程级预期记录，不能只按 surface token 把不同层压成一条。</p>
-<p>两条实际记录的起点为 607333446666 与 607333446706 ns。仅按最近时间匹配会丢失身份信息。积压标签不能证明具体效果、GPU 或合成硬件导致了延迟。</p></details>
-<p>再从显示帧反查所有层。212540 还有另一张面板内容和桌面图层。你能指出哪张通知面板内容实际进入了这轮显示吗？</p><pre><code>SELECT a.id,p.name,a.layer_name,a.surface_frame_token,
+<p>两个候选各匹配一条进程级预期记录。图层名后的 #1704、#1710 和查询输出的行 ID 分属不同字段。</p>
+<p>两条实际记录的起点为 607333446666 与 607333446706 ns。只差 40 ns。仅按最近时间匹配会丢失身份信息。</p></details>
+<p>再从显示帧反查所有层。212540 还有另一张面板内容和桌面图层。你能指出哪张通知面板内容实际进入了这轮显示吗？</p><details><summary>按 display token 查本轮输入 · SQL</summary><pre><code>SELECT a.id,p.name,a.layer_name,a.surface_frame_token,
  a.display_frame_token,a.jank_type,a.present_type
 FROM actual_frame_timeline_slice a JOIN process p USING(upid)
 WHERE a.display_frame_token IN (212540,212562)
-ORDER BY a.display_frame_token,a.ts;</code></pre>
-<details><summary>核对帧号</summary>面板的 surface token 为 212475，状态栏为 212512。显示行自身的 surface token 为空。</details></article>
-<article id="lab-threads"><small>03　线程</small><h2>切出面板那一行的时间窗</h2><pre><code>WITH w AS (
+ORDER BY a.display_frame_token,a.ts;</code></pre></details>
+<details><summary>核对帧号</summary>212540 匹配面板 212475（行 9169）、桌面 212505（行 9851）和状态栏 212512（行 10082）。212562 匹配面板 212512（行 10083）和桌面 212527（行 10949）。两条 SF 显示记录自身的 surface token 为空。</details></article>
+<article id="lab-threads"><small>03　线程</small><h2>切出面板那一行的时间窗</h2>
+<p>把应用行 10083 的起点设为 0，只看这条记录覆盖的 10.518 ms。沿时间轴竖读每一列，先分清两条同名渲染线程，再查哪些区间在并行。</p>
+<figure><picture><source media="(max-width:610px)" srcset="threads-compact.svg"><img src="threads.svg" alt="主线程运行 7.160 ms，线程 15911 运行 3.199 ms，二者重叠约 0.661 ms。线程 16125 全程睡眠。"></picture>
+<figcaption>样本 A　·　前 3 行按实际时间画出 76 段状态。末行只标主线程和 15911 同时运行的部分。D 表示不可中断睡眠，就绪合并了 R 和 R+。极短片段可能窄于一个像素。</figcaption></figure>
+<p>两条线程各自运行 7.160 和 3.199 ms，有约 0.661 ms 重叠。至少一条在运行的时间约为 9.698 ms。窗口里还包含等待，运行中的工作也可能服务于别的帧。要确认是哪张图像，继续核对 DrawFrames、唤醒关系和调用栈。</p>
+<details><summary>核对每条线程各状态总量 · SQL</summary><pre><code>WITH w AS (
  SELECT a.upid,a.ts AS lo,a.ts+a.dur AS hi
  FROM actual_frame_timeline_slice a JOIN process p USING(upid)
  WHERE p.name='com.android.systemui' AND a.surface_frame_token=212512
@@ -48,7 +76,20 @@ FROM w JOIN thread t USING(upid) JOIN thread_state s USING(utid)
 WHERE (t.is_main_thread OR t.name='RenderThread')
  AND s.dur>0 AND s.ts&lt;w.hi AND s.ts+s.dur>w.lo
 GROUP BY t.utid,s.state ORDER BY t.tid,ms DESC;</code></pre>
-<p>A 中主线程运行约 7.160 ms，TID 15911 的 RT 运行约 3.199 ms，另一条同名 RT（16125）约 10.518 ms 均在睡眠。按各自的线程状态求和，可检验覆盖是否接近同一个窗口。不要跨线程相加当作用户延迟。该窗口内运行的工作未必都属于这一张图像，需结合 DrawFrames、调用栈和唤醒关系。</p></article>
+<p>总量先按线程分组。将同一线程的各状态时长相加，应接近整个窗口。查询保留三位小数，分别四舍五入可能相差 0.001 ms。</p></details>
+<details><summary>按时间还原图中 76 个区间 · SQL</summary><pre><code>WITH w AS (
+ SELECT a.upid,a.ts AS lo,a.ts+a.dur AS hi
+ FROM actual_frame_timeline_slice a JOIN process p USING(upid)
+ WHERE p.name='com.android.systemui' AND a.surface_frame_token=212512
+ AND a.layer_name LIKE '%NotificationShade%' AND a.dur>0
+)
+SELECT t.tid, s.state, MAX(s.ts,w.lo)-w.lo AS start_ns,
+ MIN(s.ts+s.dur,w.hi)-w.lo AS end_ns
+FROM w JOIN thread t USING(upid) JOIN thread_state s USING(utid)
+WHERE (t.is_main_thread OR t.name='RenderThread')
+ AND s.dur>0 AND s.ts&lt;w.hi AND s.ts+s.dur>w.lo
+ORDER BY t.tid,start_ns;</code></pre>
+<p>每段取与观察窗口的交集，再减去窗口起点。将两条线程的 Running 区间两两求交，只加正长度的交集，得到 661419 ns。</p></details></article>
 <article id="lab-case"><small>04　盲判</small><h2>换一个样本，再独立判断</h2>
 <p>打开 <a href="https://storage.googleapis.com/perfetto/test_data/wattson_jank_cuj.pb-dc1a17d76931b24cf4e07a2f13f6072145e783215321457d31c7e74474b51d1a">样本 B · 另一场景</a>。先找 SystemUI 的异常层，记录两类 token 和异常标签。复用第 2 步替换筛选值后再判断。不要用它和 A 做修复前后对比。</p>
 <details><summary>提示 · 查看筛选查询</summary><pre><code>SELECT a.id,a.layer_name,a.surface_frame_token,a.display_frame_token,
@@ -76,6 +117,6 @@ adb shell perfetto --query | Select-String 'frametimeline|linux.ftrace'
 adb push capture.pbtxt /data/local/tmp/agc-capture.pbtxt
 adb shell perfetto --txt -c /data/local/tmp/agc-capture.pbtxt -o /data/misc/perfetto-traces/agc.pftrace
 adb pull /data/misc/perfetto-traces/agc.pftrace .\agc.pftrace</pre>
-<p>执行第三条 adb 操作后，在采集期间下拉通知栏并收起。等命令结束再拉回文件。配置请求的轨道受构建和权限限制，缺失时先查服务支持及报错。仅在允许采集的环境运行，真实设备文件可能含敏感信息，避免直接公开。</p>
+<p>执行 perfetto 采集命令后，在采集期间下拉通知栏并收起。等命令结束再拉回文件。配置请求的轨道受构建和权限限制，缺失时先查服务支持及报错。仅在允许采集的环境运行，真实设备文件可能含敏感信息，避免直接公开。</p>
 <p>如需补充快照，另存 adb shell dumpsys gfxinfo com.android.systemui framestats 和 adb shell dumpsys SurfaceFlinger --timestats 的结果。先确认设备支持和统计启用范围。记录采集时刻、上次重置与覆盖窗口，不能把不同时间的聚合数当逐帧证据。</p></article>
 <p>参考 <a href="https://perfetto.dev/docs/data-sources/frametimeline">FrameTimeline</a>、<a href="https://perfetto.dev/docs/getting-started/system-tracing">系统跟踪</a>、<a href="https://android.googlesource.com/platform/external/perfetto/+/refs/tags/android-16.0.0_r1/test/data/">样本校验清单</a>。<a href="../courses/m15-practice/#m15-c07">返回案例 →</a></p></section></html>
