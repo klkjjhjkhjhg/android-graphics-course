@@ -186,6 +186,29 @@ def build_module(m,module):
 ''')
 
 
+def build_lessons():
+    # Keep zero-based guide IDs stable for links and existing manual bookmarks.
+    lessons=[]
+    for i,block in enumerate((here/'lessons.txt').read_text('utf8').strip().split('\n\n')):
+        heading,raw,label,caption,body,quiz,related=block.splitlines()
+        number,title=heading.split(' ',1)
+        assert int(number)==i and all(k in records for k in related.split()),title
+        question,answer=quiz.split('|')
+        if raw=='routes':
+            assert i in (0,3)
+            art=[label,caption]
+        elif raw.startswith('ref '):
+            key=raw.split()[1]
+            assert key in related.split()
+            art=draw(records[key][2],caption,key,label)
+        else:
+            art=draw(raw,caption,f'guide{i+1:02}',label)
+        lessons.append([title,art,body,question,answer,related])
+    assert len(lessons)==23
+    output('atlas/lessons.js','// Generated from lessons.txt by build.py\nconst lessons = '+
+           json.dumps(lessons,ensure_ascii=False,indent=1)+'\n')
+
+
 def build_theory():
     units=[]
     diagrams={}
@@ -213,6 +236,7 @@ def build_theory():
 load()
 if not args.preview:
     build_theory()
+    build_lessons()
     output('labs/threads.svg',tracks(False))
     output('labs/threads-compact.svg',tracks(True))
 index=[]

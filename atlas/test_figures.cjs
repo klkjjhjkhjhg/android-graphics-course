@@ -119,9 +119,39 @@ function inspect(){
      assert.ok(await p.locator('.plot').evaluate(el=>el.clientWidth>=el.scrollWidth))
      await p.click('#switch')
      assert.ok(await p.locator('.map').isVisible())
+     const routes=await p.evaluate(()=>lessons.map((_,i)=>paths.findIndex(([,ids])=>ids.includes(i))))
+     assert.equal(routes.length,23)
+     for(const [i,r] of routes.entries()){
+       assert.ok(r>=0)
+       await p.goto(home+'index.html#lesson/'+i+'/'+r)
+       await p.waitForFunction(i=>document.querySelector('section h1')?.textContent===lessons[i][0],i)
+       if(i===0) continue
+       if(i===3){
+         assert.equal(await p.locator('.network:visible a').count(),4)
+         assert.ok(await p.locator('.plot').evaluate(el=>el.clientWidth>=el.scrollWidth))
+         continue
+       }
+       assert.equal(await collect(),1)
+       const host=p.locator('.drawing')
+       await host.evaluate(el=>{
+         const fig=el.shadowRoot.querySelector('.diagram')
+         const steps=JSON.parse(fig.dataset.guide)
+         for(const [i,step] of steps.entries()){
+           fig.querySelector('[data-move="1"]').click()
+           if(!fig.querySelector('.lit')||!fig.querySelector('.walk').textContent.includes(step))
+             throw Error('guide step missing '+location.hash+' '+i)
+         }
+       })
+       if(i===9){
+         await host.locator('[data-expand]').click()
+         await host.locator('dialog [data-more]').click()
+         await p.keyboard.press('Escape')
+         await host.locator('dialog').waitFor({state:'detached'})
+       }
+     }
      assert.equal(await p.evaluate(()=>localStorage.length),0)
    }
-   console.log('lecture figures, zoom, four map lenses and manual progress verified')
+   console.log('23 short guides, lecture figures, zoom, four map lenses and manual progress verified')
    if(errors.length){console.error(errors.join('\n'));throw Error(errors.length+' issues')}
  } finally { await b.close() }
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -15,10 +15,7 @@ const chapter=id=>base+'courses/'+modules[+id.slice(1,3)-1][0]+'/index.html#'+id
 const label=id=>modules[+id.slice(1,3)-1]?.[2][id]
 const landscape=()=>'<div class="map">'+frameAtlas.board({mode:'guide'})+'</div>'
 const link=id=>`<a class="chapter" href="${chapter(id)}"><small>${id.toUpperCase()}</small><span>${label(id).replaceAll('`','')}</span><b>${journal.badge(id)}</b></a>`
-function diagram([title,type,people,edges]){
- const heads=people.split(','),rows=edges.split(';')
- if(title===lessons[0][0] || title===lessons[3][0]){
- const overview=title===lessons[0][0]
+function network(overview){
  const routes=overview?[
  ['输入系统','InputChannel · 触摸事件','SystemUI 主线程',2],
  ['工作线程','Handler / Looper · 投递任务','同进程目标线程',7],
@@ -33,16 +30,6 @@ function diagram([title,type,people,edges]){
  ]
  return '<div class="network">'+routes.map(([from,via,to,id])=>
  '<a href="'+url(id,id<6?0:paths.findIndex(([,ids])=>ids.includes(id)))+'"><strong>'+from+'</strong><span>'+via+'</span><strong>'+to+'</strong></a>').join('')+'</div>'
- }
- if(type==='matrix')return '<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.split(',').map(h=>'<td>'+h+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
- if(type==='flow')return '<div class="flow">'+heads.map((h,j)=>'<strong>'+h+'</strong>'+(j<3?'<span>'+edges.split(',')[j]+'</span>':'')).join('')+'</div>'
- const x=j=>95+190*j
- return `<svg viewBox="0 0 ${heads.length*190} ${rows.length*51+60}" role="img" aria-label="${title}，时间从上到下">
- <defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#41678e"/></marker></defs>
- ${heads.map((h,j)=>`<path d="M${x(j)} 42v${rows.length*51}" stroke="#93a6b7" stroke-dasharray="4 4"/><rect x="${x(j)-89}" width="178" height="39" rx="5" fill="#e5eef7"/><text x="${x(j)}" y="25">${h}</text>`).join('')}
- ${rows.map((row,j)=>{
- const a=x(+row[0]),b=x(+row[1]),y=83+j*51
- return `<path d="M${a} ${y}${a===b?'h57v14h-57':'H'+b}" fill="none" stroke="#41678e" stroke-width="2" marker-end="url(#tip)"/><text x="${(a+b)/2}" y="${y-8}" stroke="#fff" stroke-width="5" paint-order="stroke">${j+1} · ${row.slice(2)}</text>`}).join('')}</svg>`
 }
 function render(){
  stopReading()
@@ -52,7 +39,7 @@ function render(){
  if(page && !['lesson','library','paths'].includes(page)){location.replace(archived+location.hash);return}
  const [last,route]=(read('last')||'0/0').split('/').map(Number)
  const i=page==='lesson'&&lessons[n]?+n:last,r=page==='lesson'&&paths[t]?+t:route
- const [name,list]=paths[r],k=list.indexOf(i),L=lessons[i],deep=journal.pointer('chapter')
+ const [name,list]=paths[r],k=list.indexOf(i),[title,art,body,question,answer,related]=lessons[i],deep=journal.pointer('chapter')
  const completed=modules.flatMap(m=>Object.keys(m[2])).filter(id=>journal.done(id)).length
  const resources=`<p>深读已完成 ${completed} / 173 章　<a href="${base}labs/index.html">Perfetto 实验室 ↗</a>　<a href="${base}courses/catalog.html#glossary">术语表 ↗</a></p>`
  const count=list.filter(finished).length
@@ -71,15 +58,15 @@ function render(){
  <p>深读 ${completed} / 173 章 · 本机保存</p><a href="${base}labs/index.html">Perfetto 实验室 ↗</a>
  ${label(deep||'')?`<a class="resume" href="${chapter(deep)}">续读 · ${deep.toUpperCase()} ↗<br>${label(deep)}</a>`:''}</aside>
  <section><small>${!page&&read('last')?'继续学习 / ':''}${i<6?'全景 '+num(i+1):'M'+num(i-5)+' · '+moduleName(i-6)}　/　约 3 分钟</small>
- <h1>${L[0]}</h1>
- <figure><figcaption>FIG. ${num(i+1)}　 ${i===0?'<span id="overview-title">进程全景</span>':i===3?'通信与数据流　·　点选一行深入':{seq:'时序图　↓ 时间向下',flow:'流程图　·　按箭头阅读',matrix:'架构对照表　·　逐行阅读'}[L[1]]}${i===0?'<button id="switch">看通信机制 ⇄</button>':''}</figcaption><div class="plot" ${i===0?'hidden':''}>${diagram(L)}</div>${i===0?landscape():''}</figure>
+ <h1>${title}</h1>
+ ${typeof art==='string'?'<div class="drawing"></div>':`<figure><figcaption>FIG. ${num(i+1)}　${i===0?'<span id="overview-title">'+art[0]+'</span><button id="switch">看通信机制 ⇄</button>' :art[0]}</figcaption><div class="plot" ${i===0?'hidden':''}>${network(i===0)}<div class="network-note">${art[1]}</div></div>${i===0?landscape():''}</figure>`}
  ${i===0?'<details class="extra"><summary>Intent、广播、ContentProvider 和 socket 在哪里？</summary><p>Intent 描述要做的事。启动组件、发广播时，框架常通过 Binder 请系统服务协调。ContentProvider 封装数据访问，跨进程时可通过 Binder 调用并返回文件描述符。它们属于上层接口。</p><p>在传输层，本地 socket 适合持续双向通信，InputChannel 就使用成对的本地套接字。共享内存适合让多方访问同一块数据，还要另外约定何时可读写。图中输入系统按职责单列，不代表它必然独占一个进程。</p></details>':''}
- <p>${L[4]}</p>
- <details><summary>自测　${L[5]}</summary><p>${L[6]}</p></details>
+ <p>${body}</p>
+ <details><summary>自测　${question}</summary><p>${answer}</p></details>
  <div class="controls"><button id="toggle">${finished(i)?'撤销完成':'标为已学'}</button>
  <a class="action" id="go" href="${k<0?'#library':destination}">${finished(i)?'':'学完并'}${k<0?'返回目录':next==null?'选择专题':'继续'} →</a></div>
  <h2>深入阅读 <small>选读 · 源码与实验</small></h2>
- ${L[7].split(' ').map(s=>link('m'+s.slice(0,2)+'-c'+s.slice(2))).join('')}
+ ${related.split(' ').map(s=>link('m'+s.slice(0,2)+'-c'+s.slice(2))).join('')}
  ${i>=6?`<a class="guide" href="${chapter(Object.keys(modules[i-6][2])[0])}">从本模块推荐起点开始 →</a>`:''}
  </section>`}</main>
  <footer><a href="${base}legacy.html">旧版交互总览</a><a href="${base}courses/catalog.html">术语表</a><a href="https://source.android.com/docs/core/architecture/ipc/binder-overview">Binder 原理 ↗</a><a href="https://source.android.com/docs/core/graphics">图形架构 ↗</a><a href="https://perfetto.dev/docs/data-sources/frametimeline">FrameTimeline ↗</a></footer>`
@@ -102,11 +89,12 @@ function render(){
  }
  input.oninput=filter;filter()
  }else if(page!=='paths'){
+ if(typeof art==='string')mountFigure(app.querySelector('.drawing'),art)
  if(i===0)app.querySelector('#switch').onclick=e=>{
  const map=app.querySelector('.map')
  map.hidden=!map.hidden
  app.querySelector('.plot').hidden=!map.hidden
- app.querySelector('#overview-title').textContent=map.hidden?'通信机制':'进程全景'
+ app.querySelector('#overview-title').textContent=map.hidden?'通信机制':art[0]
  e.target.textContent=map.hidden?'看进程架构 ⇄':'看通信机制 ⇄'
  }
  app.querySelector('#toggle').onclick=()=>{save('done'+i,finished(i)?'0':'1');render()}

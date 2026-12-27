@@ -1,5 +1,10 @@
 // The lecture (shadow DOM), standard reader and module guide share one controller.
 // No reading, navigation or zoom action writes to the learning journal.
+function mountFigure(host,html){
+ const shadow=host.attachShadow({mode:'open'})
+ shadow.innerHTML='<style>'+figureCSS+'</style>'+html
+ setupFigure(shadow.querySelector('figure'))
+}
 function setupFigure(fig, inViewer=false, initial=-1){
  const steps=JSON.parse(fig.dataset.guide)
  const toolbar=fig.querySelector('.focus-controls')

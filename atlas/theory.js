@@ -75,11 +75,7 @@ function theoryReader(root,n,d){
  ${topics.map(([, , ,key])=>{const [,,,,,question,answer]=concepts[key];return `<details><summary>${question}</summary><p>${answer}</p></details>`}).join('')}
  ${exam!=null?`<a href="${practiceHref(exam,15)}">进入 ${cases[exam].name} 会诊 · ${cases[exam].title} →</a>`:''}</div>
  </div></div>`
- root.querySelectorAll('.drawing').forEach(el=>{
-   const shadow=el.attachShadow({mode:'open'})
-   shadow.innerHTML='<style>'+figureCSS+'</style>'+concepts[el.dataset.key][2]
-   setupFigure(shadow.querySelector('figure'))
- })
+ root.querySelectorAll('.drawing').forEach(el=>mountFigure(el,concepts[el.dataset.key][2]))
  const sections=[...root.querySelectorAll('.concept')]
  const links=root.querySelectorAll('.outline a')
  let part=-1

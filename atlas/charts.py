@@ -119,14 +119,19 @@ def sequence(key,rows,narrow):
     step=tracks/count
     cols=[12+step*(i+.5) for i in range(count)]
     top=8
-    if key in ['0401','0805','0309','0619','0303','0104']:
-        limits={'0401':[(0,1,'同一 UI 线程'),(2,2,'渲染线程')],
+    scopes={'0401':[(0,1,'同一 UI 线程'),(2,2,'渲染线程')],
                 '0805':[(0,1,'应用进程'),(2,2,'独立进程')],
                 '0309':[(0,2,'录制与树同步'),(3,3,'回放')],
                 '0619':[(0,2,'HWUI · Vulkan 后端'),(3,3,'窗口接口')],
                 '0303':[(0,3,'以同一 UI 线程为例')],
-                '0104':[(0,0,'应用'),(1,2,'system_server')]}[key]
-        for a,b,label in limits:
+                '0104':[(0,0,'应用'),(1,2,'system_server')],
+                'guide03':[(1,2,'SystemUI 进程'),(3,3,'独立进程')],
+                'guide08':[(0,2,'应用进程'),(3,3,'远端')],
+                'guide10':[(0,1,'同一 UI 线程'),(2,2,'渲染线程')],
+                'guide18':[(1,2,'窗口 UI 线程')],
+                'guide19':[(0,1,'输入系统'),(2,3,'目标窗口所在进程')]}
+    if key in scopes:
+        for a,b,label in scopes[key]:
             xa=cols[a]-step/2+4
             xb=cols[b]+step/2-4
             f.line(xa,27,xa,22,xb,22,xb,27,c=BLUE)
@@ -140,6 +145,7 @@ def sequence(key,rows,narrow):
                     'VulkanSurface':['Vulkan','Surface'],'应用侧 BLAST':['应用侧','BLAST'],
                     'HWUI 记录器':['HWUI','记录器'],'Binder 驱动':['Binder','驱动'],
                     'ViewRootImpl':['ViewRoot','Impl'],'HWUI 管线':['HWUI','管线'],
+                    'SystemUI 主线程':['SystemUI','主线程'],'RenderEngine':['Render','Engine'],
                     'SF 接收线程':['SF 接收','线程'],'SF 主线程':['SF 主','线程']}
             headtxt=titles.get(name) or wrap(name,step-9,13)
         else:
@@ -157,7 +163,7 @@ def sequence(key,rows,narrow):
         tone='o' if re.search('依赖|信号|释放|等待|CANCEL|回执|屏障',msg) else ('g' if a==b else 'b')
         col=PAINT[tone][1]
         h=(55 if a==b else 45) if not narrow else (54 if a==b else 46)
-        if key=='0105' and i in (1,3):
+        if key in ('0105','guide02') and i in (1,3):
             f.note(6,y+5,'① 查找 · 省略中间驱动交互' if i==1 else '② 使用引用 · 一次同步请求','s')
             y+=40
         for x in cols: f.line(x,y,x,y+h,c=RULE,sw=1,dash='4 3')
@@ -172,7 +178,11 @@ def sequence(key,rows,narrow):
             d=1 if a<count-1 else -1
             f.arrow(left,ly,left+d*step*.32,ly,left+d*step*.32,ly+12,left,ly+12,c=col)
         else:
-            f.arrow(left,ly,right,ly,c=col,dash='5 3' if b<a else '')
+            # In short guides, requests and posted work may also travel left.
+            returns={'guide02':(2,6,7),'guide08':(2,6),'guide10':(4,5),
+                     'guide15':(3,6),'guide19':(6,7)}
+            reply=i in returns.get(key,()) if key.startswith('guide') else b<a
+            f.arrow(left,ly,right,ly,c=col,dash='5 3' if reply else '')
         f.dot(left,ly,2.7,col)
         f.part()
         desc.append(actors[a]+(' → '+actors[b] if b!=a else ' 内部')+'　'+msg)

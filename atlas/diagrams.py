@@ -25,9 +25,10 @@ def render(raw,key,title):
     kind,data=raw.split(' ',1)
     rows=data.split(';')
     assert all(rows),key
-    name=KINDS[kind]
+    name=PLATES[key][0] if key in PLATES else KINDS[kind]
     if key not in PLATES and kind=='compare':
-        html,guide=matrix(rows,TITLES[key][1:])
+        heads=rows[0].split('|') if key.startswith('guide') else TITLES[key][1:]
+        html,guide=matrix(rows,heads)
         return name,html,guide
     art=[]
     guide=None
@@ -52,12 +53,14 @@ def render(raw,key,title):
     return name,''.join(art),guide
 
 
-def draw(raw,caption,key):
-    title=TITLES[key][0]
+def draw(raw,caption,key,title=None):
+    short=key.startswith('guide')
+    title=title or TITLES[key][0]
+    number='导读 '+key[5:] if short else f'图 {key[:2]}.{key[2:]}'
     kind,art,guide=render(raw,key,title)
     source=('公开样本 A' if key in ('1408','1507') else
             '公式计算' if key=='0701' else
-            '示例数据' if raw.startswith(('time ','track ')) or key in {
+            '示例数据' if raw.startswith(('time ','track ','case ')) or key in {
                 '0111','0304','0305','0308','0312','0403','0506','0608','0615','0620','0621',
                 '0806','0811','0902','1104','1203','1206','1305','1307',
                 '1401','1402','1506','1701','1702'} else '机制示意')
@@ -66,7 +69,7 @@ def draw(raw,caption,key):
     more='' if '<table' in art else f'<details class="transcript"><summary>逐项说明</summary><ol>{alt}</ol></details>'
     data=esc(json.dumps(guide,ensure_ascii=False,separators=(',',':')))
     return (f'<figure class="diagram" data-id="{key}" aria-label="{esc(title)}" data-guide="{data}">'
-            f'<div class="figtop"><span><b>图 {key[:2]}.{key[2:]}</b>　{kind}　·　{source}</span>'
+            f'<div class="figtop"><span><b>{number}</b>　{kind}　·　{source}</span>'
             '<div class="focus-controls" hidden><button data-move="-1" aria-label="图中上一步">←</button>'
             '<button data-focus>分步看</button><button data-move="1" aria-label="图中下一步">→</button>'
             '<button data-expand>放大</button></div></div>'

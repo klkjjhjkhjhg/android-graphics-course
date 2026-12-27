@@ -1684,3 +1684,35 @@ def evidence_steps(f,key):
         f.text(w+25,y+43,why,13.5,SUB,anchor='start',fit=f.w-w-28)
         desc.append(what+'　'+how+'。核对'+why+'。')
     return 326,desc
+
+
+@plate('guide06','目标与实际 · ms')
+def two_deadlines(f,key):
+    # A shared time scale, two different deadlines. The endpoints alone
+    # cannot identify where the time was consumed.
+    start,end=88,112
+    left,right=19,f.w-19
+    def x(t):return left+(t-start)/(end-start)*(right-left)
+    f.panel(5,18,'一次下拉 · 同一显示帧关联的两条记录',f.w-10)
+    f.text(6,45,'空心圆为目标，实心圆为实际时刻。',13.5,SUB,anchor='start')
+    for t in range(start,end+1,4):
+        f.text(x(t),76,t,13,SUB)
+        f.line(x(t),84,x(t),264,c=RULE,sw=1,dash='4 4')
+    for i,(label,target,actual,col,result) in enumerate([
+            ('应用完成',96,95,GREEN,'提前 1 ms'),
+            ('显示呈现',100,108,OCHRE,'晚 8 ms')],1):
+        y=132+(i-1)*100
+        f.part(i)
+        f.text(8,y-26,label,15,INK,True,'start',halo=True)
+        f.text(f.w-8,y-26,result,15,col,True,'end',halo=True)
+        f.line(left,y,right,y,c=RULE,sw=1.5)
+        f.line(x(target),y,x(actual),y,c=col,sw=4)
+        f.dot(x(target),y,4.6,WHITE,col,2)
+        f.dot(x(actual),y,4.6,col)
+        f.text(f.x,y+27,f'目标 {target} ms　·　实际 {actual} ms',14,col,True,halo=True)
+    f.part(3)
+    f.note(5,283,'差值只定位晚点，下一步查合成与呈现','s')
+    return 325,[
+        '图层对应的应用帧在 95 ms 完成，比自己的 96 ms 目标早 1 ms。',
+        '关联显示帧的目标呈现时刻为 100 ms，实际为 108 ms，相差 8 ms。',
+        '两行各自比较目标与实际。不能把 95 到 108 ms 的间隔都算作 SF 的执行时间。']

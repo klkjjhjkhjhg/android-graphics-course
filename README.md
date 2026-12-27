@@ -61,10 +61,10 @@
 - 在 `atlas/studio.js` 维护地图与案例，在 `atlas/routes.js` 维护精读顺序。精读使用 `?study=35`，普通章节保留原链接。
 - 已安装 Playwright 和 Chromium 时运行 `node atlas/test_studio.cjs`，检查两种屏宽上的任务、地图与精读跳转。
 
-- 在 `atlas/lessons.js` 编辑全景和专题导读。在 `atlas/chapters/mXX.txt` 编辑章节。每章依次写标题、结论、图示、图注、两段机制说明、自测、实验、源码和关联入口，以空行分章。
+- 在 `atlas/lessons.txt` 编辑 23 节导读，每节依次写编号与标题、图示、图题、图注、正文、自测、关联章节。编号从 00 开始，与旧链接和手动完成状态一致。`ref` 共用深读插图，`routes` 使用可跳转的通信路径图。在 `atlas/chapters/mXX.txt` 编辑章节。每章依次写标题、结论、图示、图注、两段机制说明、自测、实验、源码和关联入口，以空行分章。
 - `atlas/modules.json` 指定模块内学习顺序。保留原章号供旧书签定位。图题在 `atlas/figure_titles.txt`，图示由 `atlas/diagrams.py` 选择通用布局或 `atlas/plates.py` 中的专用绘图函数。
 - 使用 Python 3.10+ 运行 `python -X utf8 atlas/build.py` 生成模块页面和索引，再用 `python -X utf8 atlas/build.py --check` 检查一致性。如有本地 Android 16 源码树，可追加 `--aosp 路径` 校验引文。
-- 站点直接发布仓库根目录。提交修改时包含生成的 `courses/m*/index.html` 和 `atlas/index.js`。还须提交受影响的 `atlas/theory-data.js` 与 `labs/threads*.svg`。
+- 站点直接发布仓库根目录。提交修改时包含生成的 `courses/m*/index.html` 和 `atlas/index.js`。还须提交受影响的 `atlas/lessons.js`、`atlas/theory-data.js` 与 `labs/threads*.svg`。
 - 运行 `python -X utf8 atlas/check_links.py` 与 `node atlas/test_figures.cjs` 检查导航、分步阅读和五种屏宽下的图文边界。
 - 构建直接读取 `atlas/sample-a.json`，无需联网。核验时用实验室链接中的原始文件和 Trace Processor v49.0，运行 `python -X utf8 atlas/trace_data.py <处理器路径> <样本A> <样本B>`。脚本复跑 `labs/queries.sql`，只接受指定公开样本。换版本时行号可能改变。
 

@@ -34,6 +34,7 @@ figcaption{display:flex;align-items:center;justify-content:space-between}
 figure #switch{padding:5px 9px;color:var(--teal);border-color:#a9bacd;white-space:nowrap}
 details.extra{background:transparent;padding:10px 0;border:none;margin:0;font-size:15px}
 .network a{display:grid;grid-template-columns:26% 1fr 26%;align-items:center;color:var(--ink);margin:10px 0;text-align:center}
+.network-note{color:#334254;font-size:14px;padding-top:8px}
 .network a:hover strong{background:#d1e4f5}
 .network strong{padding:11px 4px}
 .network span{color:#385d88;font-size:15px;border-bottom:2px solid #456e97;position:relative;margin:0 9px;padding-bottom:3px}
@@ -46,17 +47,8 @@ details.extra{background:transparent;padding:10px 0;border:none;margin:0;font-si
 .network strong:last-child{grid-area:to}
 .network span{grid-area:via;margin:0;padding:4px 0 8px;border:0;font-size:14px}
 .network span:after{display:none}
-figure:has(.plot:not([hidden]) svg) figcaption:after{content:" · 左右滑动"}
 }
-table{border-collapse:collapse;width:100%;text-align:left}
-td,th{padding:10px 8px;border-bottom:1px solid #d9dfe6}
-td:nth-child(2){color:#385d88}
-th{font-size:14px;color:#445669}
-svg{display:block;min-width:630px;width:100%;text-anchor:middle;fill:var(--ink);font-size:15px}
-.flow{display:flex;align-items:center;justify-content:center;padding:36px 0}
 strong{padding:20px 6px;background:#e7eff8;border-radius:6px;text-align:center;flex:1}
-.flow span{color:#3b6089;font-size:13px;padding:5px;text-align:center}
-.flow span:after{content:"⟶";display:block;font-size:24px}
 section>p{font-size:18px;line-height:1.9}
 details,article,input{background:white;padding:16px 20px;border:1px solid var(--line);border-radius:9px;margin-bottom:18px}
 summary{cursor:pointer;color:var(--teal);font-weight:bold}
@@ -80,12 +72,8 @@ footer{flex-wrap:wrap;border-top:1px solid var(--line);padding:24px 0;font-size:
  .brand{font-size:16px;gap:6px}
  i{width:15px;height:15px}
  figure{padding:14px}
- table{font-size:14px;overflow-wrap:anywhere}
- td,th{padding:9px 5px}
  section>p{font-size:16px}
- .flow{flex-direction:column;padding:5px}
  strong{width:100%;padding:10px}
- .flow span:after{content:"↓";display:inline;font-size:16px;margin-left:8px}
  .action,button{padding:10px 14px}
  .chapter{font-size:14px}
 }
