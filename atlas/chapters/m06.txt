@@ -131,15 +131,15 @@ CacheManager.cpp@hwui/renderthread:109,110,111=CacheManager.cpp · 实现位置;
 0508
 
 13 Vulkan on Android · 相同的驱动热点能说明相同的呈现路径吗？
-先区分标准 WSI 和框架自管窗口图像，再追驱动调用。
-compare Vulkan 入口;原生应用|KHR swapchain|平台 WSI;HWUI|VulkanSurface|原生窗口缓冲
-loader 负责分派，应用基线配置文件针对托管代码的优化不能代替 GPU 管线缓存。先查提交者再定位等待。
-标准窗口系统集成由应用创建交换链并获取图像。
-HWUI 路径则由框架自己管理与原生窗口的关系。两条路径下层都可到达同一设备驱动。
-相同的驱动热点能说明相同的呈现路径吗？|共用驱动并不说明使用同一种窗口管理。先确认谁取得图像、谁拥有返回队列的责任。
-在调用栈中分别向上追到 KHR 入口和 VulkanSurface，记录所属进程及窗口交接。|标准入口组记录 vkQueuePresentKHR 和对应交换链。HWUI 组记录 VulkanSurface 到窗口 queueBuffer。两个栈分别附 PID，不能拼成一次调用。
-swapchain.cpp@libvulkan:2220,2618=swapchain.cpp · 实现位置;VulkanSurface.cpp@hwui:409,520=VulkanSurface.cpp · 实现位置
-1602
+同名窗口调用可能来自应用交换链，也可能来自 HWUI。沿调用栈找到管理图像的一层。
+fork 窗口图像;应用 WSI|libvulkan|ANativeWindow;HWUI 管线|VulkanSurface|ANativeWindow
+蓝色和绿色分别表示两条调用路径。灰字标出两边都会用到的底层窗口接口。
+左列是应用直接使用 Vulkan 的窗口系统集成接口（WSI）。应用创建交换链，用 vkAcquireNextImageKHR 获取图像索引，满足获取同步后使用图像，再通过 vkQueuePresentKHR 请求呈现。Android 的 libvulkan 在这条路径中负责衔接窗口缓冲。
+右列是 Android 16 的 HWUI Vulkan 管线。VulkanManager 借助 VulkanSurface 取出窗口缓冲，绘制后再交回。两条路径可以出现在同一进程，甚至都卡在 dequeueBuffer。定位时从该调用往上找，分清是应用的交换链还是框架的窗口对象，再追等待的资源。
+同一进程里看到 queueBuffer，就能确认是 HWUI 提交的吗？|不能。找上层调用。经 libvulkan 的 QueuePresentKHR 走标准交换链路径，经 VulkanSurface 的 presentCurrentBuffer 则符合本章的 HWUI 路径。还要对齐对应窗口和线程。
+两条调用栈都停在 dequeueBuffer。分别写出能够区分它们的上层函数。|左列找 libvulkan 的 AcquireNextImageKHR，右列找 VulkanSurface 的 dequeueNativeBuffer 和 VulkanManager 的 dequeueNextBuffer。只给 PID 或窗口函数名时，暂时保留两种解释。
+swapchain.cpp@libvulkan:2220,2262,2358,2508,2551,2618=标准交换链 · 获取、同步与交回;VulkanManager.cpp@hwui:619,620,809=HWUI · 取出与交回;VulkanSurface.cpp@hwui:392,409,496,520=HWUI · 原生窗口接口
+0619 1602 1605
 
 14 GPU 资源与缓存 · 预算为前台的一半，后台一定只占一半显存吗？
 复用受键和引用状态限制，缓存预算不等于总内存。
@@ -197,15 +197,15 @@ RenderEngine.cpp@libs/renderengine:49,56,58,64,80,81=Graphite · Threaded
 0906
 
 19 HWUI Vulkan 窗口交接 · 入队后才调用 createReleaseFence 吗？
-HWUI 在交回窗口缓冲前准备写入完成依赖。
+HWUI 在这里传给窗口的 presentFence 表示图像写入依赖。屏幕呈现反馈属于另一个接口。
 seq HWUI 管线,VulkanManager,VulkanSurface,原生窗口;01获取下一缓冲;12请求窗口图像;23dequeueBuffer;01绘制后 finishFrame;10返回含 presentFence 的结果;01swapBuffers 移动依赖;12presentCurrentBuffer;23queueBuffer 交回 fd
-正常导出路径先安排信号量并取得 fd，再交给窗口队列，信号可以稍后才满足。createReleaseFence 是另一个入口，不应串到此次入队之后。
-窗口消费方拿到的依赖保护本轮图像写入。
-正常路径可以在 GPU 尚未写完时提交缓冲，消费端要在真正读取前满足依赖。无有效 fd 时检查该分支是否已经同步完成或发生错误。 SkiaVulkanPipeline::flush 才另调 createReleaseFence。应用标准 WSI 的获取与呈现入口见 M16-C02。
+看第 5 到第 8 步。写入完成依赖的文件描述符先保存在绘制结果中，随后随缓冲交给窗口。文件描述符已取得时，GPU 仍可能在写。
+沿这次窗口提交往前找，SkiaVulkanPipeline 在绘制时调用 finishFrame。正常导出路径用信号量安排写入完成通知，取出对应的文件描述符，放进 drawResult.presentFence。swapBuffers 移交它，presentCurrentBuffer 把它交给窗口队列。
+从消费端看，真正读像素前要满足这项依赖。即使写完，也只能说明图像可读。要问屏幕何时呈现，还要查合成与显示反馈。单独调用 flush 时会走 createReleaseFence，不能把它接到这次 queueBuffer 之后。若没有有效描述符，先检查同步完成与错误分支。
 入队后才调用 createReleaseFence 吗？|finishFrame 在前，swapBuffers 移交已有依赖。独立 flush 才另调 createReleaseFence。还要区分导出成功和信号满足。
 对照 SkiaVulkanPipeline 的 draw、swapBuffers 与独立 flush，标注 presentFence 的产生和移动。|draw 内 finishFrame 生成依赖并交给 DrawResult，swapBuffers 移走 fd 后由窗口接收。单列 flush → createReleaseFence，不能画成 queueBuffer 的后继。
-SkiaVulkanPipeline:71,118,144,158,160=SkiaVulkanPipeline.cpp · 实现位置;VulkanManager.cpp@hwui:716,802,809,886=VulkanManager.cpp · 实现位置;VulkanSurface.cpp@hwui:409,520=VulkanSurface.cpp · 实现位置
-1602
+SkiaVulkanPipeline:71,118,144,158,160=SkiaVulkanPipeline.cpp · 实现位置;VulkanManager.cpp@hwui:716,791,802,809,886=finishFrame · presentFence · swapBuffers;VulkanSurface.cpp@hwui:409,520=VulkanSurface.cpp · 实现位置
+0613 0807 1602
 
 20 Vulkan display timing · 请求 100 ms，反馈 116 ms，能算 GPU 慢 16 ms 吗？
 期望显示时刻、实际反馈和系统帧标识属于不同协议。

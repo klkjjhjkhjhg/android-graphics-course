@@ -1847,3 +1847,80 @@ def routing_difference(f,key):
         '本例两次卡片都可能收到 CANCEL，但接管方不同。记录取消之后是谁继续处理事件。',
         '面板在 B 中没有收到同样的状态更新。眼下缺少的是输入与策略证据。',
         '若两次面板展开量都已改变，再对照节点属性、图层事务和首个反映位移的显示帧。']
+
+
+@plate('0613','两条窗口路径')
+def android_vulkan_paths(f,key):
+    # The columns represent separate implementations for comparable frames,
+    # never a call from one column into the other.
+    n=f.narrow
+    gap=14 if n else 38
+    w=(f.w-gap-12)/2
+    f.panel(6,18,'各沿一列向下读　·　普通非共享模式',f.w-12)
+    paths=[
+        ('应用直接使用 WSI','KHR 交换链','获取交换链图像' if n else 'vkAcquireNextImageKHR',
+         'libvulkan','应用提交绘制','呈现等待信号量','vkQueuePresentKHR','libvulkan'),
+        ('HWUI 窗口管线','VulkanSurface','从窗口取缓冲' if n else 'dequeueNativeBuffer',
+         'VulkanSurface','Skia 提交绘制','导出写完依赖','交回窗口缓冲' if n else 'presentCurrentBuffer','VulkanSurface')]
+    for k,(head,owner,get,reader,draw,wait,put,writer) in enumerate(paths):
+        x=6+k*(w+gap)
+        mid=x+w/2
+        tone='g' if k else 'b'
+        c=GREEN if k else BLUE
+        f.part(1)
+        f.box(x,39,w,56,head,owner,tone,14)
+        f.part(2)
+        f.arrow(mid,95,mid,120,c=c)
+        f.box(x,120,w,58,get,reader,tone,14)
+        f.text(mid,202,'dequeueBuffer',14,SUB,True)
+        f.part(3)
+        f.arrow(mid,211,mid,238,c=c)
+        f.box(x,238,w,55,draw,wait,'s',14)
+        f.part(4)
+        f.arrow(mid,293,mid,319,c=c)
+        f.box(x,319,w,58,put,writer,tone,13.5 if n else 15)
+        f.text(mid,401,'queueBuffer',14,SUB,True)
+    f.part(5)
+    f.note(6,424,'窗口接口同名，沿栈向上找各自的调用者','o')
+    return 465,[
+        '左列是应用使用 Vulkan 窗口系统集成接口，右列是 Android 16 的 HWUI Vulkan 管线。两列可以出现在同一进程。',
+        '应用调用 vkAcquireNextImageKHR，经 libvulkan 取图。右侧由 VulkanSurface 的 dequeueNativeBuffer 取图。两边都能走到窗口的 dequeueBuffer。',
+        '左侧按获取同步条件使用图像，渲染结束的信号供呈现等待。右侧 finishFrame 在正常导出路径交出写完依赖的文件描述符。',
+        '左侧 vkQueuePresentKHR 通过平台实现交回图像。右侧 swapBuffers 把依赖交给 presentCurrentBuffer。两边都能见到窗口的 queueBuffer。',
+        '只看进程、驱动或 queueBuffer 都无法区分这两条路径。分别保留上一层调用栈和窗口身份。']
+
+
+@plate('1605','表面能力与模式')
+def mailbox_eligibility(f,key):
+    f.panel(6,19,'Android 16　·　已选定设备、队列族和窗口',f.w-12)
+    f.part(1)
+    f.box(6,39,f.w-12,56,'队列族支持向此表面呈现','*pSupported = VK_TRUE','b',15)
+    f.part(2)
+    f.arrow(f.x,95,f.x,126)
+    f.box(6,126,f.w-12,62,'还要查询目标窗口的呈现模式','本例只比较 MAILBOX 的加入条件','s',15)
+    f.part(3)
+    f.text(f.x,222,'最少需保留的缓冲数 + 1 < 缓冲总数上限',14,INK,True,fit=f.w-12)
+    gap=14 if f.narrow else 42
+    w=(f.w-gap-12)/2
+    f.line(f.x,235,f.x,248,c=SUB)
+    for i in range(2):
+        x=6+i*(w+gap)
+        mid=x+w/2
+        f.part(3+i)
+        maximum=3+i
+        ok=2+1<maximum
+        col=GREEN if ok else OCHRE
+        f.arrow(f.x,248,mid,248,mid,270,c=col)
+        f.box(x,270,w,56,'窗口 '+('B' if i else 'A'),f'保留 2　上限 {maximum}','w',14)
+        f.text(mid,353,f'2 + 1 < {maximum}',15,col,True)
+        f.arrow(mid,365,mid,391,c=col)
+        f.box(x,391,w,55,'条件成立' if ok else '条件不成立',
+              '列出 MAILBOX' if ok else '不列出 MAILBOX','g' if ok else 'o',14)
+    f.part(5)
+    f.note(6,469,'应用以实际枚举为准，再验证创建和呈现','b')
+    return 511,[
+        '查询返回 VK_SUCCESS 表示调用成功。另读 pSupported 指向的布尔值，确认队列族能否向该表面呈现。',
+        '继续查询支持的呈现模式。图中仅展开 Android 16 基线中有效窗口查询成功后的一个判断。',
+        '窗口 A 的输入数字是假设值。2 + 1 等于上限 3，严格小于不成立，列表不含 MAILBOX。',
+        '窗口 B 把上限改成 4，3 小于 4，此实现会把 MAILBOX 加入列表。两例的队列族支持结果相同。',
+        '这个条件解释平台实现。应用应读取实际枚举结果，结合表面能力、格式与颜色空间创建交换链，最后验证目标场景。']

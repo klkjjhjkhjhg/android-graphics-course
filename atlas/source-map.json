@@ -1243,6 +1243,14 @@
       "77": "VK_SURFACE_TRANSFORM_HORIZONTAL_MIRROR_ROTATE_90_BIT_KHR |",
       "99": "return VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR;",
       "184": ": vals_{qp->presentID, qp->desiredPresentTime, 0, 0, 0},",
+      "673": "VkResult GetPhysicalDeviceSurfaceSupportKHR(VkPhysicalDevice /*pdev*/,",
+      "677": "*supported = VK_TRUE;",
+      "682": "VkResult GetPhysicalDeviceSurfaceCapabilitiesKHR(",
+      "725": "VkResult GetPhysicalDeviceSurfaceFormatsKHR(VkPhysicalDevice pdev,",
+      "1242": "VkResult GetPhysicalDeviceSurfacePresentModesKHR(VkPhysicalDevice pdev,",
+      "1290": "if (min_undequeued_buffers + 1 < max_buffer_count)",
+      "1291": "present_modes.push_back(VK_PRESENT_MODE_MAILBOX_KHR);",
+      "1292": "present_modes.push_back(VK_PRESENT_MODE_FIFO_KHR);",
       "1665": "VkResult CreateSwapchainKHR(VkDevice device,",
       "1674": "ALOGV(\"vkCreateSwapchainKHR: surface=0x%\" PRIx64",
       "1676": "\" imageExtent=%ux%u imageUsage=%#x preTransform=%u presentMode=%u\"",
@@ -1250,10 +1258,14 @@
       "1694": "\"CreateSwapchainKHR(VkSwapchainCreateInfoKHR.imageColorSpace = %d) \"",
       "1703": "ALOGV_IF((create_info->preTransform & ~kSupportedTransforms) != 0,",
       "2220": "VkResult AcquireNextImageKHR(VkDevice device,",
+      "2262": "err = window->dequeueBuffer(window, &buffer, &fence_fd);",
+      "2358": "result = GetData(device).driver.AcquireImageANDROID(",
       "2404": "ALOG_ASSERT(a == VK_SUCCESS, \"invalid vkQueuePresentKHR result %d\", a);",
       "2405": "ALOG_ASSERT(b == VK_SUCCESS, \"invalid vkQueuePresentKHR result %d\", b);",
       "2457": "if (pTime->desiredPresentTime) {",
       "2460": "pTime->desiredPresentTime);",
+      "2508": "result = dispatch.QueueSignalReleaseImageANDROID(",
+      "2551": "err = window->queueBuffer(window, img.buffer.get(), fence);",
       "2618": "VkResult QueuePresentKHR(VkQueue queue, const VkPresentInfoKHR* present_info) {",
       "2720": "VkResult GetPastPresentationTimingGOOGLE("
     }
@@ -1263,8 +1275,10 @@
     "lines": {
       "318": "err = native_window_set_buffers_transform(window, InvertTransform(windowInfo.transform));",
       "320": "ALOGE(\"VulkanSurface::UpdateWindow() native_window_set_buffers_transform(%d) \"",
+      "392": "VulkanSurface::NativeBufferInfo* VulkanSurface::dequeueNativeBuffer() {",
       "409": "err = mNativeWindow->dequeueBuffer(mNativeWindow.get(), &buffer, &rawFd);",
       "431": "err = native_window_set_buffers_transform(mNativeWindow.get(),",
+      "496": "bool VulkanSurface::presentCurrentBuffer(const SkRect& dirtyRect, int semaphoreFd) {",
       "520": "int err = mNativeWindow->queueBuffer(mNativeWindow.get(), currentBuffer.buffer.get(), queuedFd);"
     }
   },
@@ -1305,7 +1319,10 @@
   "VulkanManager.cpp@hwui": {
     "file": "frameworks/base/libs/hwui/renderthread/VulkanManager.cpp",
     "lines": {
+      "619": "Frame VulkanManager::dequeueNextBuffer(VulkanSurface* surface) {",
+      "620": "VulkanSurface::NativeBufferInfo* bufferInfo = surface->dequeueNativeBuffer();",
       "716": "VulkanManager::VkDrawResult VulkanManager::finishFrame(SkSurface* surface) {",
+      "791": "drawResult.presentFence.reset(fenceFd);",
       "802": "void VulkanManager::swapBuffers(VulkanSurface* surface, const SkRect& dirtyRect,",
       "809": "surface->presentCurrentBuffer(dirtyRect, presentFence.release());",
       "886": "status_t VulkanManager::createReleaseFence(int* nativeFence, GrDirectContext* grContext) {"
@@ -1738,6 +1755,15 @@
       "137": "tryConnectDisplayLocked(physicalDisplayId);",
       "202": "private void tryDisconnectDisplayLocked(long physicalDisplayId) {",
       "1628": "tryDisconnectDisplayLocked(physicalDisplayId);"
+    }
+  },
+  "driver.cpp@libvulkan": {
+    "file": "frameworks/native/vulkan/libvulkan/driver.cpp",
+    "lines": {
+      "942": "{VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_SURFACE_SPEC_VERSION});",
+      "947": "VK_KHR_ANDROID_SURFACE_EXTENSION_NAME,",
+      "1233": "// map VK_ANDROID_native_buffer to VK_KHR_swapchain",
+      "1241": "memcpy(prop.extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME,"
     }
   }
 }
