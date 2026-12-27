@@ -12,12 +12,19 @@ function syllabus(){
  const n=readingUnit()
  return `<div class="syllabus">${groups.map((group,g)=>`<div><small>${group}</small>${units.map(([name,title,,,topics],i)=>groupOf(i)===g?`<a href="${theoryHref(i+1,readingTime())}" aria-current="${i+1===n}"><b>${theoryDone(i+1)?'✓':num(i+1)}　${name}</b><span>${title} ${journal.badge("u"+(i+1))}<em>${topics.map(row=>row[0]).join(' · ')}</em></span></a>`:'').join('')}</div>`).join('')}</div>`
 }
+// Break headlines at conceptual boundaries on narrow screens.
+function lectureHeading(n){
+ const title=units[n-1][1],pause=['，','到','到','到','到','安全','到','读懂'][n-1]
+ const cut=title.indexOf(pause)+(pause==='，'?1:0)
+ if(cut<=0)return title
+ return '<span>'+title.slice(0,cut)+'</span><span>'+title.slice(cut)+'</span>'
+}
 function theoryHome(){
  const n=readingUnit(), part=readingPart(n)
  const done=units.filter((_,i)=>theoryDone(i+1)).length
  const verb=done===units.length?'重读':journal.pointer('theory')?'继续':'开始'
  return `<div class="hero"><a class="cutaway" href="#map/9/0"><img src="${base}atlas/cutaway.svg" width="366" height="318" alt="通知面板剖视，状态栏、面板和壁纸依次叠加"><span>查看图层如何组成一帧 ↗</span></a><div class="cover-text"><small>理论主线　/　第 ${num(n)} 讲　·　已理解或掌握 ${done} / 8</small>
- <h1>${units[n-1][1]}</h1><p>${part?'已标记到第 '+part+' 节 · '+units[n-1][4][part-1][0]:units[n-1][2]}</p>
+ <h1 class="lecture-name">${lectureHeading(n)}</h1><p>${part?'已标记到第 '+part+' 节 · '+units[n-1][4][part-1][0]:units[n-1][2]}</p>
  <div class="actions"><a class="action" href="${resumeTheory(15)}">${verb} 15 分钟 · 主线 →</a><a class="action" href="${resumeTheory(30)}">${verb} 30 分钟 · 深入 →</a></div>
  <small>同一讲、同一进度。深入版在每个概念后增加一张原理图和技术讲解。</small></div></div>
  ${journal.overview()}<div class="gateway"><h2>知识地图 · 一次下拉，八讲串起</h2>
@@ -49,7 +56,7 @@ function theoryReader(root,n,d){
    <a class="citation" href="${chapter(id)}" target="_blank" rel="noopener">${id.toUpperCase()} · 查看本图出处和源码 ↗</a>${key==="1408"||key==="1405"?` <a class="citation" href="${base}labs/index.html#lab-${key==="1408"?"frames":"threads"}" target="_blank" rel="noopener">${key==="1408"?"复查这两条记录":"对照真实线程轨迹"} ↗</a>`:""}`
  }
  root.innerHTML=`<small>理论主线　/　${groups[groupOf(n-1)]}　·　第 ${num(n)} / 08 讲　·　约 ${d} 分钟</small>
- <h1>${title}</h1>${journal.picker("u"+n)}
+ <h1 class="lecture-name">${lectureHeading(n)}</h1>${journal.picker("u"+n)}
  <div class="spine">${units.map(([v],i)=>`<a aria-current="${i+1===n}" href="${theoryHref(i+1,d)}">${num(i+1)} ${v}</a>`).join('')}</div>
  ${frameOverview(n,d)}
  <div class="reading"><div class="outline"><small>本讲脉络</small>${topics.map(topicLink).join('')}

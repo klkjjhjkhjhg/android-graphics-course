@@ -1,4 +1,6 @@
 .hero h1,.studio h1{text-wrap:balance}
+.lecture-name span{display:inline-block;max-width:100%}
+@media(max-width:540px){.studio h1.lecture-name,.hero .cover-text h1.lecture-name{font-size:clamp(24px,7.5vw,30px)}}
 .syllabus{margin-top:20px}
 .syllabus>div{display:grid;grid-template-columns:116px 1fr;border-top:1px solid var(--line)}
 .syllabus small{grid-row:1 / span 4;padding:18px 0}

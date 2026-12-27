@@ -63,3 +63,17 @@
  .map-detail h2{font-size:20px}
 }
 @media print{.blueprint{print-color-adjust:exact;-webkit-print-color-adjust:exact;break-inside:avoid}}
+
+/* Keep captions readable where the process boundary crosses an edge. */
+.connection text{paint-order:stroke;stroke:#fff;stroke-width:4;stroke-linejoin:round}
+.schematic .rail{fill:#34495f;font-size:15px}
+.schematic .rail-heading,.schematic .key{fill:#1b354f;font-weight:600}
+.schematic .rail-heading{font-size:16px}
+.schematic .rail-box rect{fill:#eff4fa;stroke:#7993b1}
+.schematic .rail-box.memory rect{fill:#e8f2ed;stroke:#639182}
+.schematic .rail-box.wait rect{fill:#fbf1e4;stroke:#a87343}
+.schematic .verb{font-size:14px;font-weight:600;fill:#365a81}
+.schematic .rail-note{fill:#845026}
+.schematic.vertical .rail,.schematic.vertical .verb{font-size:13px}
+.schematic.vertical .rail-heading{font-size:14px}
+.schematic.vertical .verb{font-size:12.5px}

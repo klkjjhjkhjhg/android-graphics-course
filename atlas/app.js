@@ -13,7 +13,7 @@ const moduleName=i=>modules[i][1].split('：')[0]
 const url=(i,r=0)=>'#lesson/'+i+'/'+r
 const chapter=id=>base+'courses/'+modules[+id.slice(1,3)-1][0]+'/index.html#'+id
 const label=id=>modules[+id.slice(1,3)-1]?.[2][id]
-const landscape=()=>'<div class="map" hidden>'+frameAtlas.board({mode:'guide'})+'</div>'
+const landscape=()=>'<div class="map">'+frameAtlas.board({mode:'guide'})+'</div>'
 const link=id=>`<a class="chapter" href="${chapter(id)}"><small>${id.toUpperCase()}</small><span>${label(id).replaceAll('`','')}</span><b>${journal.badge(id)}</b></a>`
 function diagram([title,type,people,edges]){
  const heads=people.split(','),rows=edges.split(';')
@@ -72,7 +72,7 @@ function render(){
  ${label(deep||'')?`<a class="resume" href="${chapter(deep)}">续读 · ${deep.toUpperCase()} ↗<br>${label(deep)}</a>`:''}</aside>
  <section><small>${!page&&read('last')?'继续学习 / ':''}${i<6?'全景 '+num(i+1):'M'+num(i-5)+' · '+moduleName(i-6)}　/　约 3 分钟</small>
  <h1>${L[0]}</h1>
- <figure><figcaption>FIG. ${num(i+1)}　 ${i===0?'全景　·　点击图中节点深入':i===3?'通信与数据流　·　点选一行深入':{seq:'时序图　↓ 时间向下',flow:'流程图　·　按箭头阅读',matrix:'架构对照表　·　逐行阅读'}[L[1]]}${i===0?'<button id="switch">看进程架构 ⇄</button>':''}</figcaption><div class="plot">${diagram(L)}</div>${i===0?landscape():''}</figure>
+ <figure><figcaption>FIG. ${num(i+1)}　 ${i===0?'<span id="overview-title">进程全景</span>':i===3?'通信与数据流　·　点选一行深入':{seq:'时序图　↓ 时间向下',flow:'流程图　·　按箭头阅读',matrix:'架构对照表　·　逐行阅读'}[L[1]]}${i===0?'<button id="switch">看通信机制 ⇄</button>':''}</figcaption><div class="plot" ${i===0?'hidden':''}>${diagram(L)}</div>${i===0?landscape():''}</figure>
  ${i===0?'<details class="extra"><summary>Intent、广播、ContentProvider 和 socket 在哪里？</summary><p>Intent 描述要做的事。启动组件、发广播时，框架常通过 Binder 请系统服务协调。ContentProvider 封装数据访问，跨进程时可通过 Binder 调用并返回文件描述符。它们属于上层接口。</p><p>在传输层，本地 socket 适合持续双向通信，InputChannel 就使用成对的本地套接字。共享内存适合让多方访问同一块数据，还要另外约定何时可读写。图中输入系统按职责单列，不代表它必然独占一个进程。</p></details>':''}
  <p>${L[4]}</p>
  <details><summary>自测　${L[5]}</summary><p>${L[6]}</p></details>
@@ -106,6 +106,7 @@ function render(){
  const map=app.querySelector('.map')
  map.hidden=!map.hidden
  app.querySelector('.plot').hidden=!map.hidden
+ app.querySelector('#overview-title').textContent=map.hidden?'通信机制':'进程全景'
  e.target.textContent=map.hidden?'看进程架构 ⇄':'看通信机制 ⇄'
  }
  app.querySelector('#toggle').onclick=()=>{save('done'+i,finished(i)?'0':'1');render()}

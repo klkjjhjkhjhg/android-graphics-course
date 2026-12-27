@@ -81,7 +81,7 @@ function inspect(){
    }
    for(const width of widths)assert.equal(checked[width],173)
    console.log('chapters and all steps',checked)
-   for(const width of [360,1280]){
+   for(const width of widths){
      await view(width)
      for(let n=1;n<=8;n++){
        await p.goto(home+'index.html#theory/'+n+'/30')
@@ -103,11 +103,22 @@ function inspect(){
        await p.goto(home+'index.html#map/8/'+i)
        await p.waitForSelector('.map-options a[href="#map/8/'+i+'"][aria-current=true]')
        assert.equal(await collect(),1)
+       const rail=p.locator('.schematic:visible .rail')
+       assert.equal(await rail.count(),i?1:0)
+       if(i)assert.ok((await rail.textContent()).includes(['','WMS','CLIENT','release'][i]))
        const nodes=p.locator('.schematic:visible a')
        assert.equal(await nodes.count(),8)
        await nodes.nth(5).click()
        await p.waitForSelector('#location .chapter[href*="m09-"]')
      }
+     await p.goto(home+'index.html#lesson/0/0')
+     await p.waitForSelector('.map .schematic:visible')
+     assert.equal(await collect(),1)
+     await p.click('#switch')
+     assert.equal(await p.locator('.network:visible a').count(),5)
+     assert.ok(await p.locator('.plot').evaluate(el=>el.clientWidth>=el.scrollWidth))
+     await p.click('#switch')
+     assert.ok(await p.locator('.map').isVisible())
      assert.equal(await p.evaluate(()=>localStorage.length),0)
    }
    console.log('lecture figures, zoom, four map lenses and manual progress verified')

@@ -93,7 +93,11 @@ function atlasMap(root,m,lens){
  <h3>${title}</h3><div class="map-module">${unitForModule(cur)}</div>
  ${Object.keys(entries).map(link).join('')}</div></div>`
  root.querySelector('[data-top]').onclick=e=>{e.preventDefault();root.querySelector('.map-options').scrollIntoView({block:'start'})}
- root.querySelectorAll('.machine').forEach(a=>a.onclick=()=>{if(a.hash===location.hash)root.querySelector('#location').scrollIntoView({block:'start'})})
+ root.querySelectorAll('.machine').forEach(a=>a.onclick=event=>{
+   if(a.getAttribute('href')!==location.hash)return
+   event.preventDefault()
+   root.querySelector('#location').scrollIntoView({block:'start'})
+ })
 }
 function practice(root,j,len){
  const c=cases[j],s=stateOf(j,len),total=len===15?3:5
