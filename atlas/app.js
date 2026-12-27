@@ -14,7 +14,7 @@ const url=(i,r=0)=>'#lesson/'+i+'/'+r
 const chapter=id=>base+'courses/'+modules[+id.slice(1,3)-1][0]+'/index.html#'+id
 const label=id=>modules[+id.slice(1,3)-1]?.[2][id]
 const landscape=()=>'<div class="map">'+frameAtlas.board({mode:'guide'})+'</div>'
-const link=id=>`<a class="chapter" href="${chapter(id)}"><small>${id.toUpperCase()}</small><span>${label(id).replaceAll('`','')}</span><b>${journal.badge(id)}</b></a>`
+const link=id=>`<a class="chapter" href="${chapter(id)}"><small>${id.toUpperCase()}<span class="rankInfo">${fieldMap.meta(id)}</span></small><span>${label(id).replaceAll('`','')}</span><b>${journal.badge(id)}</b></a>`
 function network(overview){
  const routes=overview?[
  ['输入系统','InputChannel · 触摸事件','SystemUI 主线程',2],
@@ -35,7 +35,7 @@ function render(){
  stopReading()
  clearInterval(clockHandle)
  const [page,n,t]=location.hash.slice(1).split('/')
- if(!page||['map','session','theory','records'].includes(page)){studio(page,n,t);return}
+ if(!page||['atlas','map','session','theory','records'].includes(page)){studio(page,n,t);return}
  if(page && !['lesson','library','paths'].includes(page)){location.replace(archived+location.hash);return}
  const [last,route]=(read('last')||'0/0').split('/').map(Number)
  const i=page==='lesson'&&lessons[n]?+n:last,r=page==='lesson'&&paths[t]?+t:route
@@ -47,10 +47,10 @@ function render(){
  const destination=next==null?'#paths':url(next,r)
 
  app.innerHTML=`<header><nav><a class="brand" href="#"><i></i> Android 图形架构</a>
- <a href="#records">我的记录</a><a href="#map">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header>
+ <a href="#records">我的记录</a><a href="#atlas">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header>
  <main>${page==='library'?`<section class="wide"><small>REFERENCE / 173</small><h1>深度章节</h1>${resources}
  <input type="search" placeholder="搜索章节，如 Binder、模糊、M16" aria-label="搜索章节"><div id="results"></div></section>`:
- page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>选择学习路径</h1>${returnTheory()}<p>建议先按八讲建立全景，再选择下方导读和精读。</p>${resources}<p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
+ page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>选择学习路径</h1>${returnTheory()}<p><a href="#atlas">先看技术栈与图像生命周期 →</a>　也可按领域和阅读优先级查阅章节。</p>${resources}<p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
  ${paths.map(([title,ids],j)=>`<article><small>0${j+1} / 已学 ${ids.filter(finished).length} · 共 ${ids.length} 节</small><h2>${title}</h2><p>${ids.map(id=>id>=6?moduleName(id-6):['通信','Binder','触摸','缓冲','帧时间','归因'][id]).join(' → ')}</p><a class="action" href="${url(ids.find(id=>!finished(id))??ids[0],j)}">进入路径 →</a></article>`).join('')}</section>`:
  `<aside>${returnTheory()}<br><a href="#paths">切换路径 ⇄</a><h2>${k<0?'模块导读':name}</h2>
  ${k<0?'<a href="#library">查看全部模块 →</a>':`<progress max="${list.length}" value="${count}"></progress><small>已学 ${count} / ${list.length} 节</small>
@@ -104,7 +104,9 @@ function render(){
 }
 window.onhashchange=event=>{
  render()
- if(location.hash.startsWith('#map/') && event.oldURL.includes('#map')){
+ if(location.hash.startsWith('#atlas/')&&document.querySelector('#field-index:not(:empty)')){
+   document.querySelector('#field-index').scrollIntoView()
+ }else if(location.hash.startsWith('#map/') && event.oldURL.includes('#map')){
    const old=event.oldURL.split('#map')[1].split('/')
    const now=location.hash.split('/')
    const jump=Number(old[1]||1)!==Number(now[1])&&Number(old[2]||0)===Number(now[2])

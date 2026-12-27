@@ -1,8 +1,10 @@
-# Android 图形渲染架构 · 深度课程
+# Android 图形架构与渲染技术
 
 **[开始或继续学习](https://klkjjhjkhjhg.github.io/android-graphics-course/)** · [选择路径](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/#paths) · [检索 173 章](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/#library)
 
-第一次打开，建议从[一帧的架构地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#map/8/0)或[第一讲](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/15)开始。八讲用同一次下拉解释输入、渲染、缓冲交接和显示。每讲可以用 15 分钟读主线，或用 30 分钟多看三个原理。课后再做会诊或查看模块导读和深度章节。浏览不计进度。
+[三种知识地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#atlas) · [课程设计与学习深度](CURRICULUM.md) · Android 框架、现代渲染、移动 GPU、图形 API、资源同步与显示。重点训练读调用链、识别硬件边界和解释抓帧证据的能力。
+
+学习 Android 框架，建议从[一帧的架构地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#map/8/0)或[第一讲](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/15)开始。八讲用同一次下拉解释输入、渲染、缓冲交接和显示。每讲可以用 15 分钟读主线，或用 30 分钟多看三个原理。课后再做会诊或查看模块导读和深度章节。浏览不计进度。
 
 [旧版 17 节交互总览](legacy.html) · [模块与术语表](courses/catalog.html)
 
@@ -58,6 +60,7 @@
 
 ## 维护课程
 
+- `atlas/world.js` 为每章指定主要领域和 P0–P3 阅读优先级，按原始章号排列，保持链接与记录稳定。
 - 在 `atlas/studio.js` 维护地图与案例，在 `atlas/routes.js` 维护精读顺序。精读使用 `?study=35`，普通章节保留原链接。
 - 已安装 Playwright 和 Chromium 时运行 `node atlas/test_studio.cjs`，检查两种屏宽上的任务、地图与精读跳转。
 
