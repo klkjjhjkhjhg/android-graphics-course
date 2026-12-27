@@ -1716,3 +1716,134 @@ def two_deadlines(f,key):
         '图层对应的应用帧在 95 ms 完成，比自己的 96 ms 目标早 1 ms。',
         '关联显示帧的目标呈现时刻为 100 ms，实际为 108 ms，相差 8 ms。',
         '两行各自比较目标与实际。不能把 95 到 108 ms 的间隔都算作 SF 的执行时间。']
+
+
+@plate('1301','线程与进程')
+def input_threads(f,key):
+    f.panel(5,18,'先按 PID 分组，再沿 TID 查调度',f.w-10)
+    f.rect(5,38,f.w-10,194,ASH,GRAY,5,1,'4 3')
+    f.text(18,63,'系统侧　·　PID A',15,INK,True,'start')
+    lab=108 if f.narrow else 192
+    right=f.w-19
+    for i,(name,tid,job) in enumerate([
+        ('InputReader','TID A1','从 EventHub 读设备样本'),
+        ('InputDispatcher','TID A2','选择窗口并投递事件'),
+        ('UI 线程','TID B1','接收事件，分发给 View')],1):
+        y=[77,158,319][i-1]
+        f.part(i)
+        if i==3:
+            f.rect(5,278,f.w-10,117,'#f6faf8',GREEN,5,1,'4 3')
+            f.text(f.w-17,304,'SystemUI　·　PID B',15,INK,True,'end')
+        if i>1:
+            f.arrow(lab/2+12,y-(24 if i==2 else 104),lab/2+12,y,c=BLUE if i==2 else GREEN)
+        if i==3:f.text(lab/2+26,260,'InputChannel',14,GREEN,True,'start')
+        f.box(15,y,lab-6,57,tid,tone='g' if i==3 else 'b',size=14)
+        f.text(lab+20,y+21,name,15,INK,True,'start')
+        f.text(lab+20,y+44,job,13.5,SUB,anchor='start',fit=right-lab-18)
+    return 406,[
+        '读取线程把设备事件转换为输入样本。PID 标识进程，TID 标识具体执行线程，图中标识仅用于区分。',
+        '分发线程与读取线程可以同进程、不同线程。调度与等待要分别查看。',
+        'InputChannel 把事件送到目标窗口。应用侧找到接收器所在的线程，再观察实际处理。']
+
+
+@plate('1303','事件与画面')
+def event_and_feedback(f,key):
+    # Two consequences of the same MOVE. Vertical separation is not a time scale.
+    f.panel(5,18,'一次 MOVE　·　跟踪 y = 46 的最新样本',f.w-10)
+    f.part(1)
+    f.box(6,38,f.w-12,56,'10 ms　事件时间','13 ms　投递到目标通道','s')
+    f.arrow(f.x,94,f.x,123)
+    f.box(6,123,f.w-12,58,'22 ms　窗口开始处理','View 收到 MOVE，更新面板位置')
+    wide=f.w/2-15
+    left=6+wide/2
+    right=f.w-left
+    f.line(f.x,181,f.x,203,c=BLUE)
+    f.dot(f.x,203,3,BLUE)
+    f.part(2)
+    f.arrow(f.x,203,left,203,left,232)
+    f.box(6,232,wide,59,'23 ms　应用侧','发出输入回执','b',14)
+    f.text(left,328,'finishInputEvent',14,BLUE,True)
+    f.text(left,355,'此时能看到变化吗？',13.5,SUB)
+    f.text(left,381,'还缺呈现证据',14,OCHRE,True)
+    f.part(3)
+    f.arrow(f.x,203,right,203,right,232,c=GREEN)
+    f.box(right-wide/2,232,wide,59,'30 ms　入队','含新位移的缓冲','g',14)
+    f.arrow(right,291,right,331,c=GREEN)
+    f.box(right-wide/2,331,wide,59,'36 ms　系统呈现','关联到显示帧','g',14)
+    f.part(4)
+    f.note(6,413,'本例回执与系统呈现相隔 13 ms','o')
+    return 454,[
+        '最后一个样本的事件时间为 10 ms。投递和开始处理分别在 13、22 ms，不能互换。',
+        '23 ms 结束输入处理并发出回执。左路记录输入协议，不能证明新位置已显示。',
+        '右路追踪包含这次位移的缓冲。本例 30 ms 入队，关联显示帧在 36 ms 呈现。',
+        '36 − 23 = 13 ms 是两个观测点的间隔。整段软件延迟要从样本的 10 ms 开始算。']
+
+
+@plate('1308','多指追踪')
+def pointer_identity(f,key):
+    # Each MotionEvent has its own array. Only pointer ID is stable here.
+    f.panel(6,18,'按事件逐行读　·　同一根手指保持同一 ID',f.w-12)
+    x0=f.w*.34
+    x1=f.w*.76
+    bw=min(168,f.w*.36)
+    for j,x in enumerate([x0,x1]):
+        f.text(x,49,'index '+str(j),14,INK,True)
+    for j,(name,detail) in enumerate([
+        ('MOVE','两指都在移动'),
+        ('ACTION_POINTER_UP','抬起的是 ID 4'),
+        ('下一次 MOVE','只剩 ID 9')],1):
+        f.part(j)
+        y=95+122*(j-1)
+        f.text(7,y-15,name,13.5,INK,True,'start')
+        f.text(f.w-7,y-15,detail,13.5,SUB,False,'end')
+        if j==2:
+            f.arrow(x0,y-70,x0,y-36,c=BLUE)
+            f.arrow(x1,y-70,x1,y-36,c=GREEN)
+        if j==3:
+            f.arrow(x1,y-70,x1,y-59,x0,y-39,c=GREEN)
+        f.box(x0-bw/2,y,bw,52,'ID 4' if j<3 else 'ID 9',
+              ['首指','actionIndex = 0','当前 index = 0'][j-1],['b','o','g'][j-1],14,13)
+        if j<3:
+            f.box(x1-bw/2,y,bw,52,'ID 9','次指','g',14)
+        else:
+            f.box(x1-bw/2,y,bw,52,'无此索引',tone='s',size=14,dash='4 3')
+    f.part(4)
+    f.note(6,416,'下一次 MOVE　·　findPointerIndex(9) = 0','g')
+    return 457,[
+        '本例首指 ID 4 在索引 0，次指 ID 9 在索引 1。索引仅对当前事件有效。',
+        'ACTION_POINTER_UP 仍包含两根手指。读取 actionIndex = 0，对应 ID 4 离开。',
+        '下一次 MOVE 只剩 ID 9。它从索引 1 移到 0，旧索引 1 已经越界。',
+        '用 ID 9 查询本次索引后再读坐标。找不到时先处理缺失，不继续索引。']
+
+
+@plate('1310','受控对照')
+def routing_difference(f,key):
+    f.panel(6,18,'同样的起点与下拉轨迹　·　对照示例',f.w-12)
+    gap=18 if f.narrow else 54
+    w=(f.w-12-gap)/2
+    for k,name in enumerate(['解锁场景 A','锁屏场景 B']):
+        x=6+(w+gap)*k
+        f.text(x+w/2,53,name,15,INK,True)
+    rows=[
+        ('初始命中','同一窗口 W','同一窗口 W'),
+        ('窗口内分发','卡片收到 DOWN','卡片收到 DOWN'),
+        ('后续 MOVE','面板接管','另一处理者接管'),
+        ('面板展开量','开始变化','保持原值')]
+    for j,(stage,a,b) in enumerate(rows,1):
+        f.part(j)
+        y=96+(j-1)*85
+        f.text(f.x,y-14,stage,14,SUB,True,halo=True)
+        for k,label in enumerate([a,b]):
+            x=6+(w+gap)*k
+            if j>1:f.arrow(x+w/2,y-42,x+w/2,y,c=BLUE if j<=3 else GREEN if not k else OCHRE)
+            f.box(x,y,w,43,label,tone='s' if j<3 else 'g' if not k else 'o',size=14)
+        if j==3:
+            f.rect(2,y-5,f.w-4,53,'none',OCHRE,5,1.4,'5 4')
+    f.part(5)
+    f.note(5,416,'首处分歧在手势归属　·　先查接管规则','o')
+    return 459,[
+        '先确认两次 DOWN 送到哪一个窗口。图中假设都是 W，实际可能在此处已不同。',
+        '两次都由同一张卡片先处理。只比较 DOWN，仍不能判断谁处理后续 MOVE。',
+        '本例两次卡片都可能收到 CANCEL，但接管方不同。记录取消之后是谁继续处理事件。',
+        '面板在 B 中没有收到同样的状态更新。眼下缺少的是输入与策略证据。',
+        '若两次面板展开量都已改变，再对照节点属性、图层事务和首个反映位移的显示帧。']

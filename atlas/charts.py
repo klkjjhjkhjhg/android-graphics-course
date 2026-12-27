@@ -16,7 +16,7 @@ WINDOWS = {
     '0806':(8,10,'三帧都在队中'),
     '1010':(3,12,'返回后还有 9 ms'),
     '1204':(16,24,'A 的显示时间相差 8 ms'),
-    '1309':(4,13,'等待窗口消费'),
+    '1309':(13,22,'等待窗口消费 9 ms'),
     '1405':(4,12,'未运行共 8 ms'),
     '1407':(10,12,'晚 2 ms'),
 }
@@ -29,7 +29,8 @@ def timeline(key, rows, narrow):
     x0=12 if narrow else 128
     right=f.w-13
     width=right-x0
-    def pos(t): return x0+width*t/end
+    origin=10 if key=='1309' else 0
+    def pos(t): return x0+width*(t-origin)/(end-origin)
     start, stop, why=WINDOWS[key]
     x1,x2=pos(start),pos(stop)
     f.line(x1,26,x1,19,x2,19,x2,26,c=OCHRE,sw=1.6)
@@ -37,8 +38,10 @@ def timeline(key, rows, narrow):
     f.text(center,14,why,14,OCHRE,True)
     y=56
     # Mark start and end of the interval explicitly. Omit neighbouring ticks if tight.
-    ticks={0,end,start,stop}
-    for t in (end/2,end/4,3*end/4):
+    ticks={origin,end,start,stop}
+    if key=='1309':ticks.add(30)
+    for fraction in (() if key=='1309' else (.5,.25,.75)):
+        t=origin+(end-origin)*fraction
         if min(abs(pos(t)-pos(t2)) for t2 in ticks)>43:
             ticks.add(t)
     for tick in sorted(ticks):
@@ -51,7 +54,7 @@ def timeline(key, rows, narrow):
     for j,row in enumerate(rows[1:],1):
         title, spans=row.split('|')
         f.part(j)
-        prev=0
+        prev=origin
         notes=[]
         if narrow:
             f.text(x0,y+18,title+'   ·   ms',13.5,INK,True,'start')
@@ -81,11 +84,16 @@ def timeline(key, rows, narrow):
                     xx=left+4+8*n
                     f.line(xx,y+23,xx+5,y+16,c='#dfb48f',sw=1)
             short=label if length(label,13.5)+6<=size else ''
+            if key=='1309' and j==4 and narrow:short='到呈现'
             if short and size>length(short,13)+5:
                 f.text(left+size/2,y+17,short,13,ink,True)
             notes.append((f'{a}–{b} {label}',ink))
         for boundary in (x1,x2):
             f.line(boundary,y-3,boundary,y+29,c=OCHRE,sw=1.5,dash='3 2')
+        if key=='1309' and j==3:
+            f.dot(pos(23),y,3.4,OCHRE)
+            f.line(pos(23),y-2,pos(23),y-11,c=OCHRE)
+            f.tag(pos(23),y-16,'23 ms 回执',OCHRE,13)
         y+=44
         cursor=x0
         for s,col in notes:
@@ -97,6 +105,8 @@ def timeline(key, rows, narrow):
             f.text(cursor+12,y,s,13.4,SUB,anchor='start')
             cursor+=size
         desc.append(title+'　'+'，'.join(s.replace(' ',' ms ',1) for s,_ in notes))
+        if key=='1309' and j==3:
+            desc[-1]+='。应用在 23 ms 发出回执，这个时刻已包含在本段。'
         f.part()
         y+=12
     if key=='0205':
