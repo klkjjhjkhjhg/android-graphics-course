@@ -313,8 +313,8 @@
       "0604"
     ],
     "source": [
-      "LearnOpenGL · 视差映射",
-      "https://learnopengl.com/Advanced-Lighting/Parallax-Mapping"
+      "CVPR 2020 · 分层深度图与遮挡区域补全",
+      "https://shihmengli.github.io/3D-Photo-Inpainting/"
     ],
     "bridge": "看同一图层投影到不同区域的例子。把前景和远景分别投影后，哪些位置已经没有有效输入？"
   },

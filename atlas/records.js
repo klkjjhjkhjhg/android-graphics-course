@@ -142,9 +142,10 @@ const journal=(()=>{
  })
  addEventListener('hashchange',()=>floating?.remove())
  const tally=list=>list.filter(done).length+' / '+list.length
- function overview(){
-   return `<div class="counts">${[unitIds,unitIds.flatMap(x=>sub(x.slice(1))),chapterIds].map((list,i)=>`<a href="#records">${['Android 八讲','八讲概念','深度章节'][i]}<b>${tally(list)}</b></a>`).join('')}</div>
-   <div class="statsline">统计已理解和已掌握 · 三层独立标记，浏览不计进度　<a href="#records">我的记录与同步 →</a></div>`
+ function overview(inCenter=false){
+   const groups=[['全景十讲',pageIds.filter(k=>k.startsWith('T'))],['领域专题',pageIds.filter(k=>!k.startsWith('T'))],['Android 八讲',unitIds],['八讲概念',unitIds.flatMap(x=>sub(x.slice(1)))],['深度章节',chapterIds]]
+   return `<div class="counts">${groups.map(([name,list],index)=>`<a href="#records" data-record-group="${index}">${name}<b>${tally(list)}</b></a>`).join('')}</div>
+   <div class="statsline">统计已理解和已掌握 · 各项独立标记，浏览不计进度　<a href="#records" data-record-group="5">${inCenter?'查看笔记与同步':'我的记录与同步'} →</a></div>`
  }
  function center(root){
    const list=ids.map(id=>{
@@ -154,13 +155,13 @@ const journal=(()=>{
      const url=id.startsWith('m')?chapter(id):theoryHref(m,readingTime(),i||0)
      return {id,title,url}
    })
-   root.innerHTML=`<h1>我的学习地图</h1>${overview()}
+   root.innerHTML=`<h1>我的学习地图</h1>${overview(true)}
     <p>主动选择状态会保存续学位置。只想留书签可点「记到这里」。复习完全由你安排。</p>
     <div class="legendLevels">${states.map((v,i)=>`<span class="level l${i}">${v}</span>`).join('')}</div>
-    <details><summary>全景十讲　${tally(reading.series("T"))}</summary>${reading.outline()}</details>
-    <details><summary>领域专题与进度</summary>${reading.directoryList()}</details>
+    <details class="tour-records"><summary>全景十讲　${tally(reading.series("T"))}</summary>${reading.outline()}</details>
+    <details class="topic-records"><summary>领域专题与进度</summary>${reading.directoryList()}</details>
     <p>下方 Android 八讲每讲的 1、2、3 分别对应三个核心概念，点击可回到正文。</p><div class="tilemap">${units.map(([name],i)=>`<div><a href="${theoryHref(i+1,readingTime())}">${i+1} · ${name} ${badge('u'+(i+1))}</a><div>${sub(i+1).map((id,j)=>`<a title="${units[i][4][j][0]}" href="${theoryHref(i+1,readingTime(),j+1)}" class="level l${state(id)}">${j+1}</a>`).join('')}</div>概念 ${tally(sub(i+1))}</div>`).join('')}</div>
-    <details><summary>展开深度地图 · 17 个模块，173 章</summary>${modules.map(([folder,name,chapters],i)=>`<p>M${i+1}　${escape(name)}　${tally(Object.keys(chapters))}</p><div class="legendLevels">${Object.keys(chapters).map(id=>`<a href="${chapter(id)}" class="level l${state(id)}" title="${escape(chapters[id])} · ${states[state(id)]}">${id.slice(-2)}</a>`).join('')}</div>`).join('')}</details>
+    <details class="chapter-records"><summary>展开深度地图 · 17 个模块，173 章</summary>${modules.map(([folder,name,chapters],i)=>`<p>M${i+1}　${escape(name)}　${tally(Object.keys(chapters))}</p><div class="legendLevels">${Object.keys(chapters).map(id=>`<a href="${chapter(id)}" class="level l${state(id)}" title="${escape(chapters[id])} · ${states[state(id)]}">${id.slice(-2)}</a>`).join('')}</div>`).join('')}</details>
    <div id="privateSync"></div>
     <h2>课程记录 · ${ids.filter(hasNote).length} 份笔记</h2>
     <div class="filterbar"><select aria-label="筛选记录"><option value="">全部记录</option><option value="notes">有笔记</option><option value="issues">有遗留问题</option>${states.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select><input type="search" aria-label="查找笔记" placeholder="查找课程、笔记、批注"></div><div id="bookList"></div>`
@@ -178,6 +179,14 @@ const journal=(()=>{
    query.oninput=filter.onchange=display
    display()
    privateSync(root.querySelector('#privateSync'))
+   const panels=['.tour-records','.topic-records','.tilemap','.tilemap','.chapter-records','#privateSync']
+   for(const a of root.querySelectorAll('[data-record-group]'))a.onclick=ev=>{
+     ev.preventDefault()
+     const panel=root.querySelector(panels[+a.dataset.recordGroup])
+     if(panel.matches('details'))panel.open=true
+     panel.scrollIntoView({block:'start'})
+     panel.querySelector('summary,a')?.focus({preventScroll:true})
+   }
  }
  function privateSync(el){
    const repo='klkjjhjkhjhg/android-graphics-notes'

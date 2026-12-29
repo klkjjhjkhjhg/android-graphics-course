@@ -53,7 +53,7 @@ function studio(page,n,t){
  const j=cases[last]?last:0
  const id=resumeStudy()
  const chapterId=journal.pointer('chapter')
- app.innerHTML=`<header><nav><a class="brand" href="#"><i></i>Android 图形架构</a><a href="#records">我的记录</a><a href="#atlas">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header><main class="studio"></main><footer><a href="#lesson/${read('last')||'0/0'}">继续图解导读</a><a href="${base}labs/index.html">Perfetto 实验室</a><a href="${base}courses/catalog.html#glossary">术语表</a>记录保存在本机，可手动同步</footer>`
+ app.innerHTML=`<header><nav><a class="brand" href="#"><i></i>Android 图形架构</a><a href="#records">我的记录</a><a href="#atlas">地图</a><a href="#sequence">学习路径</a><a href="#library">章节检索</a></nav></header><main class="studio"></main><footer><a href="#lesson/${read('last')||'0/0'}">继续图解导读</a><a href="${base}labs/index.html">Perfetto 实验室</a><a href="${base}courses/catalog.html#glossary">术语表</a>记录保存在本机，可手动同步</footer>`
  const root=app.querySelector('main')
  if(page==='records')journal.center(root)
  else if(page==='theory')theoryReader(root,units[+n-1]?+n:1,+t===30?30:15)
@@ -72,7 +72,7 @@ function studio(page,n,t){
  root.innerHTML=`<div class="atlas-top"><h1>Android 图形架构与渲染技术</h1><a href="${resumeTheory()}">进入 Android 八讲 →</a></div>${reading.entry()}${fieldMap.board()}
  ${theoryHome()}
  <h2>学后复核 · 三个现场</h2>${cases.map((c,i)=>`<div class="case"><div><small>0${i+1}　${c.name}</small><h3>${c.title}</h3></div><div class="actions">${start(i,15)}${start(i,30)}</div></div>`).join('')}
- <div class="actions"><a href="${studyURL(id,base)}">${journal.pointer('study')?'继续':'开始'}精读 · ${id.toUpperCase()} →</a>${label(chapterId||'')?`<a href="${chapter(chapterId)}">模块续读 · ${chapterId.toUpperCase()}</a>`:''}<a href="#paths">全部路径</a></div>`
+ <div class="actions"><a href="${studyURL(id,base)}">${journal.pointer('study')?'继续':'开始'}精读 · ${id.toUpperCase()} →</a>${label(chapterId||'')?`<a href="${chapter(chapterId)}">模块续读 · ${chapterId.toUpperCase()}</a>`:''}<a href="#paths">短导读与精读</a></div>`
  }
  document.title=root.querySelector('h1').textContent+' · Android 图形架构'
 }

@@ -47,10 +47,10 @@ function render(){
  const destination=next==null?'#paths':url(next,r)
 
  app.innerHTML=`<header><nav><a class="brand" href="#"><i></i> Android 图形架构</a>
- <a href="#records">我的记录</a><a href="#atlas">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header>
+ <a href="#records">我的记录</a><a href="#atlas">地图</a><a href="#sequence">学习路径</a><a href="#library">章节检索</a></nav></header>
  <main>${page==='library'?`<section class="wide"><small>全景十讲 · 118 节专题 · 173 章</small><h1>专题与章节检索</h1>${resources}
  <input type="search" placeholder="搜索专题或章节，如 Render Pass、模糊、M16" aria-label="搜索全景、专题或章节"><div id="results"></div></section>`:
- page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>选择学习路径</h1>${reading.entry()}${returnTheory()}<p><a href="#atlas">先看技术栈与图像生命周期 →</a>　也可按领域和阅读优先级查阅章节。</p>${resources}<p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
+ page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>短导读与精读</h1>${reading.entry()}${returnTheory()}<p><a href="#atlas">先看技术栈与图像生命周期 →</a>　也可按领域和阅读优先级查阅章节。</p>${resources}<p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
  ${paths.map(([title,ids],j)=>`<article><small>0${j+1} / 已学 ${ids.filter(finished).length} · 共 ${ids.length} 节</small><h2>${title}</h2><p>${ids.map(id=>id>=6?moduleName(id-6):['通信','Binder','触摸','缓冲','帧时间','归因'][id]).join(' → ')}</p><a class="action" href="${url(ids.find(id=>!finished(id))??ids[0],j)}">进入路径 →</a></article>`).join('')}</section>`:
  `<aside>${returnTheory()}<br><a href="#paths">切换路径 ⇄</a><h2>${k<0?'模块导读':name}</h2>
  ${k<0?'<a href="#library">查看全部模块 →</a>':`<progress max="${list.length}" value="${count}"></progress><small>已学 ${count} / ${list.length} 节</small>

@@ -6,7 +6,7 @@
 .annotate{font-size:14px;margin-top:8px}
 .level{display:inline-block;font:500 13px/1.7 "Microsoft YaHei",sans-serif;padding:2px 8px;border-radius:5px;white-space:nowrap;vertical-align:middle;letter-spacing:0}
 .l0{background:#e3eaec;color:#3d5660}.l1{background:#fff2c4;color:#795210}.l2{background:#d9eaff;color:#134c87}.l3{background:#ffded1;color:#852f12}.l4{background:#c1f1de;color:#04543e}
-.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 6px}
+.counts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0 6px}
 .counts a,.tilemap>div{padding:15px;border:1px solid #d9dfe6;border-radius:10px;background:white}
 .counts b{display:block;font:700 24px/1.5 Consolas,monospace;color:#102d3d}
 .statsline{font-size:14px;color:#465e68}
@@ -26,6 +26,7 @@
 .notebook blockquote{border-left:3px solid #cf9244;padding:10px;background:#fff6e4;margin:12px 0;white-space:pre-wrap}
 .notebook .bookbuttons{position:sticky;bottom:-22px;background:white;padding:12px 0;margin:0}
 .quoteButton{position:fixed;z-index:15;bottom:32px;right:5vw;padding:12px 18px;font-size:16px;color:white;background:#31587f;border:2px solid white;border-radius:8px}
+@media(max-width:870px){.counts{grid-template-columns:repeat(auto-fit,minmax(133px,1fr))}}
 @media(max-width:740px){
 .tilemap{grid-template-columns:repeat(2,1fr)}
 .tilemap>div,.counts a{padding:9px;font-size:13px}

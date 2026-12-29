@@ -55,12 +55,12 @@ const fieldMap=(()=>{
  }
  function display(root,v,a){
    const view=Object.hasOwn(views,v)?v:'stack',chosen=Object.hasOwn(areas,a)?a:''
-   root.innerHTML='<div class="atlas-top"><h1>图形技术地图</h1><a href="#">回到学习首页</a></div>'+board(view,chosen)+'<div id="field-index"></div>'
+   root.innerHTML='<div class="atlas-top"><h1>图形技术地图</h1><div class="atlas-entry"><a href="#sequence">全景十讲与关系图 →</a><a href="#">回到学习首页</a></div></div>'+board(view,chosen)+'<div id="field-index"></div>'
    if(!chosen)return
    const [title,question,,key]=areas[chosen]
    const list=entries.filter(e=>e.area===chosen).sort((a,b)=>a.level-b.level)
    const box=root.querySelector('#field-index')
-   box.innerHTML=`<small>领域 ${chosen}　/　${list.length} 章</small><h2>${title}</h2><p>${question}　<a href="${chapter(chapterId(key))}">从推荐章开始 →</a></p>
+   box.innerHTML=`<small>领域 ${chosen}　·　${reading.series(chosen).length} 节专题　·　${list.length} 章深读</small><h2>${title}</h2><p>${question}　<a href="${chapter(chapterId(key))}">查阅推荐深度章 →</a></p>
    <div class="actions">${reading.series('T').filter(k=>pages[k].area===chosen).map(k=>`<a href="${reading.url(k)}">${k}　${pages[k].title} →</a>`).join('')}</div>
    ${reading.areaIndex(chosen)}
    <div class="field-filter">${['全部',...levels].map((n,i)=>`<button data-rank="${i-1}" aria-pressed="${i===0}">${i?'P'+(i-1)+' ':''}${n}</button>`).join('')}</div><div class="ranked"></div>`

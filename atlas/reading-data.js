@@ -30,7 +30,36 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "接口告诉你双方约定了什么。要进一步知道显示硬件内部如何扫描、如何分配硬件资源，还需要设备侧证据。",
      "1009"
     ]
-   ]
+   ],
+   "diagram": {
+    "form": "join",
+    "title": "为什么卡片能透出视频，却读不到视频？",
+    "intro": "假设视频独立成层，前景卡片按普通透明度混合。顺着输入找它们第一次相遇的位置。",
+    "why": "两层在合成端才相遇。要在卡片里做实时折射，先查哪一端能合法取得视频像素。",
+    "nodes": [
+     {
+      "ref": "A01",
+      "name": "视频图层",
+      "signal": "视频流 → 图像 V",
+      "detail": "视频独立更新。卡片进程没有因此拿到 V。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"19\" y=\"5\" width=\"106\" height=\"66\" rx=\"5\" fill=\"#f0f3f6\" stroke=\"#43566a\" stroke-width=\"1.2\"/><circle cx=\"94\" cy=\"23\" r=\"10\" fill=\"#dbac68\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M20 55 L44 29 L66 51 L84 38 L124 60 V67 H20 Z\" stroke=\"#276754\" stroke-width=\"1\" stroke-linejoin=\"round\" fill=\"#99c2b1\"/></svg>"
+     },
+     {
+      "ref": "A06",
+      "name": "卡片图层",
+      "signal": "文字与圆角 → 图像 P",
+      "detail": "生产者画出带透明度的 P。位置和裁剪可以单独提交。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"19\" y=\"5\" width=\"106\" height=\"66\" rx=\"5\" fill=\"#f0f3f6\" stroke=\"#43566a\" stroke-width=\"1.2\" stroke-dasharray=\"4 3\"/><rect x=\"30\" y=\"32\" width=\"84\" height=\"27\" rx=\"5\" fill=\"#deeafa\" stroke=\"#355f8c\" stroke-width=\"1.4\"/><circle cx=\"44\" cy=\"45\" r=\"6\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M57 42 99 42\" stroke=\"#355f8c\" stroke-width=\"3\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M57 49 86 49\" stroke=\"#355f8c\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/></svg>"
+     },
+     {
+      "ref": "F03",
+      "name": "合成输出",
+      "signal": "V 与 P → 屏幕",
+      "detail": "合成端按层级混合。具体分工由当前图层条件和设备能力决定。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"19\" y=\"5\" width=\"106\" height=\"66\" rx=\"5\" fill=\"#f0f3f6\" stroke=\"#43566a\" stroke-width=\"1.2\"/><circle cx=\"94\" cy=\"23\" r=\"10\" fill=\"#dbac68\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M20 55 L44 29 L66 51 L84 38 L124 60 V67 H20 Z\" stroke=\"#276754\" stroke-width=\"1\" stroke-linejoin=\"round\" fill=\"#99c2b1\"/><rect x=\"30\" y=\"32\" width=\"84\" height=\"27\" rx=\"5\" fill=\"#deeafabe\" stroke=\"#355f8c\" stroke-width=\"1.4\"/><circle cx=\"44\" cy=\"45\" r=\"6\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M57 42 99 42\" stroke=\"#355f8c\" stroke-width=\"3\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M57 49 86 49\" stroke=\"#355f8c\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/></svg>"
+     }
+    ]
+   }
   },
   "T02": {
    "id": "T02",
@@ -61,7 +90,43 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "把卡片和视频同时换图。两层旧图的释放与本次显示的反馈分别关联，哪一份能证明 B 可以重写？",
      "1004"
     ]
-   ]
+   ],
+   "diagram": {
+    "form": "flow",
+    "title": "B 已经交出，为什么还不能重写？",
+    "intro": "只跟踪缓冲 B 的这一次使用。假设这次提交被采用，旧内容随后由下一张图替换。",
+    "why": "槽位归还解决谁可以再次拿到 B。释放依赖决定下一次写能否开始。两个时刻可以分开。",
+    "nodes": [
+     {
+      "ref": "E06",
+      "name": "提交 B",
+      "signal": "生产者 → 队列",
+      "detail": "内容附带就绪依赖，交出时设备可能还没写完。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"3\" y=\"23\" width=\"34\" height=\"32\" rx=\"4\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><text x=\"20\" y=\"44.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">B</text><path d=\"M38 39 65 39\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(65 39) rotate(0)\" fill=\"#355f8c\"/><rect x=\"67\" y=\"18\" width=\"21\" height=\"42\" rx=\"3\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"91\" y=\"18\" width=\"21\" height=\"42\" rx=\"3\" fill=\"#fff\" stroke=\"#b3c0cd\" stroke-width=\"1\"/><rect x=\"115\" y=\"18\" width=\"21\" height=\"42\" rx=\"3\" fill=\"#fff\" stroke=\"#b3c0cd\" stroke-width=\"1\"/><text x=\"78\" y=\"45\" fill=\"#276754\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">B</text></svg>"
+     },
+     {
+      "ref": "E07",
+      "name": "交付 B",
+      "signal": "BLAST → SF",
+      "detail": "事务关联缓冲和依赖。先收到引用，读前再满足条件。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"9\" y=\"8\" width=\"68\" height=\"61\" rx=\"5\" fill=\"#f0f3f6\" stroke=\"#43566a\" stroke-width=\"1\"/><rect x=\"16\" y=\"14\" width=\"54\" height=\"22\" rx=\"4\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><text x=\"43\" y=\"30.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">B</text><text x=\"43\" y=\"56\" fill=\"#355f8c\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">fence</text><path d=\"M78 39 101 39\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(101 39) rotate(0)\" fill=\"#355f8c\"/><rect x=\"102\" y=\"19\" width=\"39\" height=\"40\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"121.5\" y=\"44.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">SF</text></svg>"
+     },
+     {
+      "ref": "E10",
+      "name": "用完 B",
+      "signal": "消费者 → 释放反馈",
+      "detail": "找到 B 这次使用对应的释放依赖，别用整屏呈现时刻替代。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"5\" y=\"9\" width=\"38\" height=\"26\" rx=\"4\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><text x=\"24\" y=\"27.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">B</text><path d=\"M44 22 82 22\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(82 22) rotate(0)\" fill=\"#355f8c\"/><rect x=\"83\" y=\"9\" width=\"54\" height=\"26\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"110\" y=\"27.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">读取</text><path d=\"M109 35 109 55 75 55\" stroke=\"#904916\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(75 55) rotate(180)\" fill=\"#904916\"/><text x=\"39\" y=\"60\" fill=\"#904916\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">release</text></svg>"
+     },
+     {
+      "ref": "E08",
+      "name": "再写 B",
+      "signal": "归还 → 重新取得",
+      "detail": "生产者再次拿到槽位后，下一次写入还要满足释放依赖。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"6\" y=\"25\" width=\"64\" height=\"24\" rx=\"3\" fill=\"#fbecd9\" stroke=\"#904916\" stroke-width=\"1\"/><path d=\"M70 7 70 60\" stroke=\"#904916\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\" stroke-dasharray=\"3 2\"/><rect x=\"75\" y=\"25\" width=\"63\" height=\"24\" rx=\"3\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><text x=\"38\" y=\"42\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">等信号</text><text x=\"107\" y=\"42\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">写 B</text><path d=\"M6 60 139 60\" stroke=\"#43566a\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(139 60) rotate(0)\" fill=\"#43566a\"/></svg>"
+     }
+    ]
+   }
   },
   "T03": {
    "id": "T03",
@@ -92,7 +157,36 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "对照验证与呈现两个出口。某些情况下能够省掉一轮协商，仍需检查这次究竟返回了哪类结果。",
      "1003"
     ]
-   ]
+   ],
+   "diagram": {
+    "form": "compare",
+    "title": "卡片宽高各放大两倍，谁的工作变多？",
+    "intro": "假设没有裁剪。屏幕覆盖面积增至四倍。先找这次放大发生在哪里，再选观察量。",
+    "why": "同样的屏幕覆盖，可能来自重画，也可能来自合成端缩放。对照缓冲尺寸、绘制覆盖和显示矩形。",
+    "nodes": [
+     {
+      "ref": "C04",
+      "name": "重画网格",
+      "signal": "同一网格 → 四倍覆盖",
+      "detail": "顶点数可以不变。若片段都参与着色，片段工作可能显著增加。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"4\" y=\"24\" width=\"28\" height=\"28\" rx=\"0\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><path d=\"M4 24 32 52\" stroke=\"#355f8c\" stroke-width=\"1.3\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"4\" cy=\"24\" r=\"2.4\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"4\" cy=\"52\" r=\"2.4\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"32\" cy=\"24\" r=\"2.4\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"32\" cy=\"52\" r=\"2.4\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><rect x=\"77\" y=\"10\" width=\"56\" height=\"56\" rx=\"0\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><path d=\"M77 10 133 66\" stroke=\"#355f8c\" stroke-width=\"1.3\" stroke-linejoin=\"round\" fill=\"none\"/><circle cx=\"77\" cy=\"10\" r=\"2.4\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"77\" cy=\"66\" r=\"2.4\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"133\" cy=\"10\" r=\"2.4\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"133\" cy=\"66\" r=\"2.4\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M39 38 69 38\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(69 38) rotate(0)\" fill=\"#355f8c\"/></svg>"
+     },
+     {
+      "ref": "C08",
+      "name": "纹理放大",
+      "signal": "相同纹理 → 更多输出位置",
+      "detail": "更多片段可能重复读到同一纹理区域。外存读取未必按面积增长。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"3\" y=\"16\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"14\" y=\"16\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"25\" y=\"16\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"36\" y=\"16\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"3\" y=\"27\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"14\" y=\"27\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#639f8b\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"25\" y=\"27\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"36\" y=\"27\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"3\" y=\"38\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"14\" y=\"38\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"25\" y=\"38\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"36\" y=\"38\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"3\" y=\"49\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"14\" y=\"49\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"25\" y=\"49\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"36\" y=\"49\" width=\"11\" height=\"11\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"77\" y=\"6\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"85\" y=\"6\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"93\" y=\"6\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"101\" y=\"6\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"109\" y=\"6\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"117\" y=\"6\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"125\" y=\"6\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"133\" y=\"6\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"77\" y=\"14\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"85\" y=\"14\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"93\" y=\"14\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"101\" y=\"14\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"109\" y=\"14\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"117\" y=\"14\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"125\" y=\"14\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"133\" y=\"14\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"77\" y=\"22\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"85\" y=\"22\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"93\" y=\"22\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#639f8b\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"101\" y=\"22\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#639f8b\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"109\" y=\"22\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"117\" y=\"22\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"125\" y=\"22\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"133\" y=\"22\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"77\" y=\"30\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"85\" y=\"30\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"93\" y=\"30\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#639f8b\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"101\" y=\"30\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#639f8b\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"109\" y=\"30\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"117\" y=\"30\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"125\" y=\"30\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"133\" y=\"30\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"77\" y=\"38\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"85\" y=\"38\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"93\" y=\"38\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"101\" y=\"38\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"109\" y=\"38\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"117\" y=\"38\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"125\" y=\"38\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"133\" y=\"38\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"77\" y=\"46\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"85\" y=\"46\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"93\" y=\"46\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"101\" y=\"46\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"109\" y=\"46\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"117\" y=\"46\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"125\" y=\"46\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"133\" y=\"46\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"77\" y=\"54\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"85\" y=\"54\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"93\" y=\"54\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"101\" y=\"54\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"109\" y=\"54\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"117\" y=\"54\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"125\" y=\"54\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"133\" y=\"54\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"77\" y=\"62\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"85\" y=\"62\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"93\" y=\"62\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"101\" y=\"62\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"109\" y=\"62\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"117\" y=\"62\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"125\" y=\"62\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><rect x=\"133\" y=\"62\" width=\"8\" height=\"8\" rx=\"0\" fill=\"#e0f1e9\" stroke=\"#fff\" stroke-width=\"0.9\"/><path d=\"M50 38 72 38\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(72 38) rotate(0)\" fill=\"#276754\"/></svg>"
+     },
+     {
+      "ref": "F07",
+      "name": "沿用图像",
+      "signal": "原缓冲 → 放大显示矩形",
+      "detail": "独立图层若能在合成阶段缩放，生产者可以不重画。再查实际合成类型。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"4\" y=\"27\" width=\"38\" height=\"22\" rx=\"3\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><circle cx=\"10.08\" cy=\"38\" r=\"2.47\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M15.78 34.92 34.78 34.92\" stroke=\"#355f8c\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M15.78 41.08 27.94 41.08\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M46 38 61 38\" stroke=\"#904916\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(61 38) rotate(0)\" fill=\"#904916\"/><rect x=\"64\" y=\"16\" width=\"76\" height=\"44\" rx=\"3\" fill=\"#fbecd9\" stroke=\"#904916\" stroke-width=\"1\"/><circle cx=\"76.16\" cy=\"38\" r=\"4.94\" fill=\"#904916\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M87.56 31.84 125.56 31.84\" stroke=\"#904916\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M87.56 44.16 111.88 44.16\" stroke=\"#904916\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/></svg>"
+     }
+    ]
+   }
   },
   "T04": {
    "id": "T04",
@@ -123,7 +217,43 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "分别检查应用自建、框架绘制与系统合成。把每条证据附上调用路径，保留尚未确定的部分。",
      "1604"
     ]
-   ]
+   ],
+   "diagram": {
+    "form": "flow",
+    "title": "只改位移，画过的内容能保留到哪一步？",
+    "intro": "假设卡片是窗口内的 RenderNode，其他内容不动，仍需生成一张新的窗口图像。",
+    "why": "复用指令能省掉重新记录的工作。是否复用像素，要另查缓存、目标图像与受影响的区域。",
+    "nodes": [
+     {
+      "ref": "A03",
+      "name": "保留记录",
+      "signal": "指令不变",
+      "detail": "节点的位移属性变了，原有绘制指令仍可复用。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"10\" y=\"6\" width=\"124\" height=\"64\" rx=\"4\" fill=\"#f0f3f6\" stroke=\"#43566a\" stroke-width=\"1\"/><rect x=\"18\" y=\"12\" width=\"108\" height=\"22\" rx=\"3\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"72\" y=\"28\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">DrawRect</text><text x=\"72\" y=\"56\" fill=\"#904916\" text-anchor=\"middle\" font-size=\"16\" font-weight=\"600\">x  +  24</text></svg>"
+     },
+     {
+      "ref": "A04",
+      "name": "同步状态",
+      "signal": "UI → 渲染线程",
+      "detail": "更新传给渲染侧。UI 线程获准继续时，设备未必已经画完。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><text x=\"17\" y=\"24\" fill=\"#43566a\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">UI</text><path d=\"M34 19 139 19\" stroke=\"#b3c0cd\" stroke-width=\"1.3\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"39\" y=\"11\" width=\"39\" height=\"16\" rx=\"3\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"17\" y=\"61\" fill=\"#43566a\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">RT</text><path d=\"M34 56 139 56\" stroke=\"#b3c0cd\" stroke-width=\"1.3\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"77\" y=\"48\" width=\"57\" height=\"16\" rx=\"3\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><path d=\"M78 27 78 47\" stroke=\"#904916\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(78 47) rotate(90)\" fill=\"#904916\"/></svg>"
+     },
+     {
+      "ref": "A05",
+      "name": "回放绘制",
+      "signal": "节点 → 画布",
+      "detail": "新位置和原指令一起决定输出。留意旧位置露出的背景。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"17\" y=\"6\" width=\"110\" height=\"64\" rx=\"3\" fill=\"#fff\" stroke=\"#43566a\" stroke-width=\"1\"/><rect x=\"26\" y=\"17\" width=\"54\" height=\"32\" rx=\"3\" fill=\"#f0f3f6\" stroke=\"#b3c0cd\" stroke-width=\"1\" stroke-dasharray=\"4 3\"/><rect x=\"64\" y=\"30\" width=\"54\" height=\"32\" rx=\"3\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><circle cx=\"72.64\" cy=\"46\" r=\"3.5100000000000002\" fill=\"#276754\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M80.74 41.52 107.74 41.52\" stroke=\"#276754\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M80.74 50.48 98.02 50.48\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M46 23 87 23\" stroke=\"#904916\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(87 23) rotate(0)\" fill=\"#904916\"/></svg>"
+     },
+     {
+      "ref": "D13",
+      "name": "交还图像",
+      "signal": "窗口 → 消费端",
+      "detail": "确认实际后端和窗口提交。由就绪依赖保护后续读取。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"6\" y=\"7\" width=\"69\" height=\"62\" rx=\"3\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><rect x=\"22\" y=\"31\" width=\"46\" height=\"29\" rx=\"3\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><circle cx=\"29.36\" cy=\"45.5\" r=\"2.99\" fill=\"#276754\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M36.26 41.44 59.26 41.44\" stroke=\"#276754\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M36.26 49.56 50.98 49.56\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M76 38 98 38\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(98 38) rotate(0)\" fill=\"#355f8c\"/><rect x=\"99\" y=\"18\" width=\"42\" height=\"40\" rx=\"4\" fill=\"#f0f3f6\" stroke=\"#566574\" stroke-width=\"1\"/><text x=\"120\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">队列</text></svg>"
+     }
+    ]
+   }
   },
   "T05": {
    "id": "T05",
@@ -154,7 +284,36 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "分开考虑能否复用分配和能否复用内容。即使缓冲大小不变，输入变化仍可能要求整张图重算。",
      "0614"
     ]
-   ]
+   ],
+   "diagram": {
+    "form": "compare",
+    "title": "同一种模糊，能有几种执行方式？",
+    "intro": "已有一张可合法采样的背景 S，输出到另一张窗口图像 W。用可分离的 3 × 3 核，保持边缘处理一致。T 表示临时图。",
+    "why": "讨论“多了一个 pass”时，分别数算法阶段、渲染实例、计算调度和临时图。命令边界还不能告诉你外存访问了几次。",
+    "nodes": [
+     {
+      "ref": "B08",
+      "name": "随当前绘制",
+      "signal": "S → 片元取九点 → W",
+      "detail": "把滤波放进已有绘制。可以不新增渲染实例，当前绘制仍会发生。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><circle cx=\"25\" cy=\"23\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"25\" cy=\"38\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"25\" cy=\"53\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"40\" cy=\"23\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"40\" cy=\"38\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"40\" cy=\"53\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"55\" cy=\"23\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"55\" cy=\"38\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"55\" cy=\"53\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M68 38 100 38\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(100 38) rotate(0)\" fill=\"#355f8c\"/><rect x=\"104\" y=\"16\" width=\"36\" height=\"44\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"122\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">W</text></svg>"
+     },
+     {
+      "ref": "B09",
+      "name": "拆成两次绘制",
+      "signal": "S → 横向写 T → 纵向写 W",
+      "detail": "横向和纵向各取三点。存下中间结果 T，确保后一次绘制能读到它。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><circle cx=\"8\" cy=\"38\" r=\"3.7\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"88\" cy=\"26\" r=\"3.7\" fill=\"#276754\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"18\" cy=\"38\" r=\"3.7\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"88\" cy=\"38\" r=\"3.7\" fill=\"#276754\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"28\" cy=\"38\" r=\"3.7\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"88\" cy=\"50\" r=\"3.7\" fill=\"#276754\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M33 38 47 38\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(47 38) rotate(0)\" fill=\"#355f8c\"/><rect x=\"48\" y=\"21\" width=\"26\" height=\"34\" rx=\"4\" fill=\"#fbecd9\" stroke=\"#904916\" stroke-width=\"1\"/><text x=\"61\" y=\"42.76\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">T</text><path d=\"M75 38 83 38\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(83 38) rotate(0)\" fill=\"#276754\"/><path d=\"M93 38 103 38\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(103 38) rotate(0)\" fill=\"#276754\"/><rect x=\"104\" y=\"16\" width=\"36\" height=\"44\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"122\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">W</text></svg>"
+     },
+     {
+      "ref": "B03",
+      "name": "先做计算",
+      "signal": "S → 计算调度写 T → 绘制到 W",
+      "detail": "计算着色器写入允许存储访问的 T。绘制前建立依赖，确保采样看到结果。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"3\" y=\"21\" width=\"10\" height=\"10\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"3\" y=\"33\" width=\"10\" height=\"10\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"3\" y=\"45\" width=\"10\" height=\"10\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"15\" y=\"21\" width=\"10\" height=\"10\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"15\" y=\"33\" width=\"10\" height=\"10\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"15\" y=\"45\" width=\"10\" height=\"10\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"27\" y=\"21\" width=\"10\" height=\"10\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"27\" y=\"33\" width=\"10\" height=\"10\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"27\" y=\"45\" width=\"10\" height=\"10\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><path d=\"M40 38 58 38\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(58 38) rotate(0)\" fill=\"#276754\"/><rect x=\"59\" y=\"21\" width=\"26\" height=\"34\" rx=\"4\" fill=\"#fbecd9\" stroke=\"#904916\" stroke-width=\"1\"/><text x=\"72\" y=\"42.76\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">T</text><path d=\"M86 38 103 38\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(103 38) rotate(0)\" fill=\"#355f8c\"/><rect x=\"104\" y=\"16\" width=\"36\" height=\"44\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"122\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">W</text></svg>"
+     }
+    ]
+   }
   },
   "T06": {
    "id": "T06",
@@ -185,7 +344,43 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "如果某台手机缺少预期的呈现模式，分别检查设备、队列族和具体表面。沿查询、启用、使用三个阶段标注证据。",
      "1605"
     ]
-   ]
+   ],
+   "diagram": {
+    "form": "flow",
+    "title": "从窗口图像怎样查到上游写入？",
+    "intro": "这是一份教学抓帧，编号用于串联四节专题。箭头表示依赖方向。先顺着读一遍，再从窗口 W 逆向核对。",
+    "why": "只匹配图像句柄还不够。写入、屏障和读取必须对上同一层和 mip。呈现请求还需要另一套同步证据。",
+    "nodes": [
+     {
+      "ref": "D01",
+      "name": "绘制 17",
+      "signal": "写 A，层 2",
+      "detail": "颜色附件使用 mip 0。存下结果，留给后面的绘制。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"18\" y=\"5\" width=\"76\" height=\"45\" rx=\"3\" fill=\"#f0f3f6\" stroke=\"#43566a\" stroke-width=\"1\"/><rect x=\"34\" y=\"14\" width=\"76\" height=\"45\" rx=\"3\" fill=\"#f0f3f6\" stroke=\"#43566a\" stroke-width=\"1\"/><rect x=\"50\" y=\"23\" width=\"76\" height=\"45\" rx=\"3\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"58\" y=\"34\" width=\"59\" height=\"24\" rx=\"3\" fill=\"#fff\" stroke=\"#276754\" stroke-width=\"1\"/><circle cx=\"67.44\" cy=\"46\" r=\"3.835\" fill=\"#276754\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M76.29 42.64 105.79 42.64\" stroke=\"#276754\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M76.29 49.36 95.17 49.36\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/></svg>"
+     },
+     {
+      "ref": "D09",
+      "name": "图像屏障",
+      "signal": "颜色写 → 采样读",
+      "detail": "同一队列，范围覆盖 A 的层 2、mip 0。转到着色器只读布局。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"4\" y=\"15\" width=\"44\" height=\"46\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"26\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">写</text><path d=\"M48 38 67 38\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(67 38) rotate(0)\" fill=\"#355f8c\"/><rect x=\"68\" y=\"7\" width=\"8\" height=\"62\" rx=\"3\" fill=\"#fbecd9\" stroke=\"#904916\" stroke-width=\"1\"/><path d=\"M77 38 96 38\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(96 38) rotate(0)\" fill=\"#276754\"/><rect x=\"97\" y=\"15\" width=\"43\" height=\"46\" rx=\"4\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><text x=\"118.5\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">读</text></svg>"
+     },
+     {
+      "ref": "D07",
+      "name": "绘制 24",
+      "signal": "读 A → 写 W",
+      "detail": "沿 set 1 的 binding 3 找到视图 V。核对数组元素 0 和 V 暴露的范围。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"4\" y=\"7\" width=\"43\" height=\"24\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"25.5\" y=\"24.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">V</text><path d=\"M26 31 26 39 117 39 117 48\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(117 48) rotate(90)\" fill=\"#276754\"/><rect x=\"4\" y=\"49\" width=\"41\" height=\"24\" rx=\"4\" fill=\"#f0f3f6\" stroke=\"#566574\" stroke-width=\"1\"/><text x=\"24.5\" y=\"66.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">0</text><rect x=\"49\" y=\"49\" width=\"41\" height=\"24\" rx=\"4\" fill=\"#f0f3f6\" stroke=\"#566574\" stroke-width=\"1\"/><text x=\"69.5\" y=\"66.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">1</text><rect x=\"94\" y=\"49\" width=\"41\" height=\"24\" rx=\"4\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><text x=\"114.5\" y=\"66.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">2</text></svg>"
+     },
+     {
+      "ref": "D10",
+      "name": "请求呈现",
+      "signal": "图像 1 → 等 S1",
+      "detail": "本轮 W 是交换链图像 1。转成呈现布局，提交发出 S1，呈现等待它。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"4\" y=\"15\" width=\"47\" height=\"46\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"27.5\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">W</text><path d=\"M52 38 101 38\" stroke=\"#904916\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(101 38) rotate(0)\" fill=\"#904916\"/><text x=\"76\" y=\"29\" fill=\"#904916\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">S1</text><rect x=\"102\" y=\"12\" width=\"39\" height=\"52\" rx=\"4\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><text x=\"121.5\" y=\"32.76\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\" textLength=\"28\" lengthAdjust=\"spacingAndGlyphs\">呈现</text><text x=\"121.5\" y=\"53\" fill=\"#276754\" text-anchor=\"middle\" font-size=\"14\">请求</text></svg>"
+     }
+    ]
+   }
   },
   "T07": {
    "id": "T07",
@@ -216,7 +411,36 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "用示意时间推演。图像已入队，写完信号却晚于读取目标。把“交出去”和“可以读”各标一条竖线。",
      "1407"
     ]
-   ]
+   ],
+   "diagram": {
+    "form": "compare",
+    "title": "两边各有一个对象，要算两份内存吗？",
+    "intro": "以 1080 × 2400 的单平面 RGBA8 图像为例。两个进程都在使用它，根据哪一项判断占用？",
+    "why": "多个对象可以共用一份分配。算容量时对分配去重，算带宽时看实际传输了多少数据。",
+    "nodes": [
+     {
+      "ref": "E05",
+      "name": "看引用",
+      "signal": "两个本地句柄 → 同一共享对象",
+      "detail": "若两端导入同一个 DMA-BUF，不能按句柄个数重复累加像素存储。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"6\" y=\"8\" width=\"47\" height=\"24\" rx=\"4\" fill=\"#f0f3f6\" stroke=\"#566574\" stroke-width=\"1\"/><text x=\"29.5\" y=\"25.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">fd</text><path d=\"M54 20 91 38\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(91 38) rotate(25.9423)\" fill=\"#355f8c\"/><rect x=\"6\" y=\"45\" width=\"47\" height=\"24\" rx=\"4\" fill=\"#f0f3f6\" stroke=\"#566574\" stroke-width=\"1\"/><text x=\"29.5\" y=\"62.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">fd</text><path d=\"M54 57 91 38\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(91 38) rotate(-27.1811)\" fill=\"#355f8c\"/><rect x=\"92\" y=\"12\" width=\"45\" height=\"52\" rx=\"3\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><text x=\"114\" y=\"44\" fill=\"#276754\" text-anchor=\"middle\" font-size=\"16\" font-weight=\"600\">B</text></svg>"
+     },
+     {
+      "ref": "I02",
+      "name": "看分配",
+      "signal": "两张独立图 → 两份容量",
+      "detail": "忽略对齐与压缩，一张逻辑大小为 10.368 MB，两张独立同尺寸图为 20.736 MB。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"14\" y=\"7\" width=\"49\" height=\"62\" rx=\"4\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><text x=\"38.5\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">B0</text><rect x=\"80\" y=\"7\" width=\"49\" height=\"62\" rx=\"4\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><text x=\"104.5\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">B1</text></svg>"
+     },
+     {
+      "ref": "E12",
+      "name": "看搬运",
+      "signal": "共享原图 → 设备读取",
+      "detail": "跨进程少做一次像素复制，显示或采样仍要读图。还要查有无格式转换产生的副本。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"6\" y=\"12\" width=\"48\" height=\"52\" rx=\"4\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><text x=\"30\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">B</text><path d=\"M55 35 92 20\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(92 20) rotate(-22.0679)\" fill=\"#355f8c\"/><path d=\"M55 41 92 56\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(92 56) rotate(22.0679)\" fill=\"#355f8c\"/><rect x=\"93\" y=\"7\" width=\"47\" height=\"25\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"116.5\" y=\"24.26\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">GPU</text><rect x=\"93\" y=\"44\" width=\"47\" height=\"25\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"116.5\" y=\"61.26\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">显示</text></svg>"
+     }
+    ]
+   }
   },
   "T08": {
    "id": "T08",
@@ -247,7 +471,36 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "从申请切换到模式生效还有时间差。要解释某一帧的节奏，应查当时真实生效的模式。",
      "1005"
     ]
-   ]
+   ],
+   "diagram": {
+    "form": "flow",
+    "title": "同一段 HDR 视频，外接屏为什么更暗？",
+    "intro": "先固定同一帧，保留视频与 SDR 卡片。沿着输入、合成和显示三处检查两块屏各自的条件。",
+    "why": "仅有一张截图不足以定位变化。优先比较两路输出实际使用的颜色解释、映射与显示模式。",
+    "nodes": [
+     {
+      "ref": "F09",
+      "name": "核对输入",
+      "signal": "码值 → 颜色含义",
+      "detail": "确认色域、传递函数和范围。相同位深可以承载不同的颜色含义。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><text x=\"33\" y=\"43\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"16\" font-weight=\"600\">码值</text><path d=\"M54 38 75 38\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(75 38) rotate(0)\" fill=\"#355f8c\"/><rect x=\"78\" y=\"16\" width=\"16\" height=\"44\" rx=\"3\" fill=\"#af5341\" stroke=\"none\" stroke-width=\"1\"/><rect x=\"96\" y=\"16\" width=\"16\" height=\"44\" rx=\"3\" fill=\"#276754\" stroke=\"none\" stroke-width=\"1\"/><rect x=\"114\" y=\"16\" width=\"16\" height=\"44\" rx=\"3\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/></svg>"
+     },
+     {
+      "ref": "F14",
+      "name": "分开两个输出",
+      "signal": "内屏与外屏",
+      "detail": "同一图层树可以得到不同的裁剪、合成路径和目标能力。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"4\" y=\"25\" width=\"42\" height=\"26\" rx=\"3\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><circle cx=\"10.72\" cy=\"38\" r=\"2.73\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M17.02 34.36 38.02 34.36\" stroke=\"#355f8c\" stroke-width=\"2\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M17.02 41.64 30.46 41.64\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M46 38 68 24\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(68 24) rotate(-32.4712)\" fill=\"#355f8c\"/><path d=\"M46 38 86 51\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(86 51) rotate(18.0042)\" fill=\"#355f8c\"/><rect x=\"69\" y=\"4\" width=\"23\" height=\"37\" rx=\"4\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"87\" y=\"43\" width=\"52\" height=\"29\" rx=\"3\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/></svg>"
+     },
+     {
+      "ref": "F10",
+      "name": "对齐亮度基准",
+      "signal": "SDR 白与 HDR 峰值",
+      "detail": "以白色卡片为参照，比较两路的目标亮度与高光映射。还要核实面板实际状态。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"5\" y=\"42\" width=\"32\" height=\"25\" rx=\"1\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><rect x=\"5\" y=\"27\" width=\"32\" height=\"15\" rx=\"1\" fill=\"#fbecd9\" stroke=\"#904916\" stroke-width=\"1\"/><rect x=\"43\" y=\"42\" width=\"32\" height=\"25\" rx=\"1\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><rect x=\"43\" y=\"5\" width=\"32\" height=\"37\" rx=\"1\" fill=\"#fbecd9\" stroke=\"#904916\" stroke-width=\"1\"/><path d=\"M3 42 87 42\" stroke=\"#1c2d40\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\" stroke-dasharray=\"3 2\"/><text x=\"113\" y=\"47\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">SDR 白</text></svg>"
+     }
+    ]
+   }
   },
   "T09": {
    "id": "T09",
@@ -278,7 +531,36 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "在同一观察窗口里拆开线程实际运行、可运行等待与阻塞。找不到证据的区间先保留未知。",
      "1405"
     ]
-   ]
+   ],
+   "diagram": {
+    "form": "flow",
+    "title": "半宽半高的中间图，能让这一帧快四倍吗？",
+    "intro": "从 1080 × 2400 的 RGBA8 目标开始，假定每次都完整写一遍再读一遍。缩小两轴后只计算这张临时图 T。",
+    "why": "只证明了这一项逻辑读写降至四分之一。即使外存流量下降，显示节奏也可能不变。",
+    "nodes": [
+     {
+      "ref": "I06",
+      "name": "估逻辑数据量",
+      "signal": "20.736 → 5.184 MB",
+      "detail": "一次写与一次读合计。其他图层、采样次数和最终输出尚未计入。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"12\" y=\"8\" width=\"60\" height=\"60\" rx=\"1\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><path d=\"M42 8 42 68\" stroke=\"#355f8c\" stroke-width=\"1.3\" stroke-linejoin=\"round\" fill=\"none\" stroke-dasharray=\"3 2\"/><path d=\"M12 38 72 38\" stroke=\"#355f8c\" stroke-width=\"1.3\" stroke-linejoin=\"round\" fill=\"none\" stroke-dasharray=\"3 2\"/><rect x=\"12\" y=\"8\" width=\"30\" height=\"30\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><path d=\"M75 38 99 38\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(99 38) rotate(0)\" fill=\"#276754\"/><rect x=\"102\" y=\"23\" width=\"30\" height=\"30\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/></svg>"
+     },
+     {
+      "ref": "C13",
+      "name": "查设备读数",
+      "signal": "拍数 → 字节率",
+      "detail": "核对单位、核心聚合和采样区间。纹理读取计数器不包括全部写入。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"10\" y=\"50\" width=\"10\" height=\"16\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"24\" y=\"34\" width=\"10\" height=\"32\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"38\" y=\"23\" width=\"10\" height=\"43\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"52\" y=\"39\" width=\"10\" height=\"27\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"66\" y=\"32\" width=\"10\" height=\"34\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"80\" y=\"12\" width=\"10\" height=\"54\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"94\" y=\"23\" width=\"10\" height=\"43\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"108\" y=\"40\" width=\"10\" height=\"26\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><rect x=\"122\" y=\"35\" width=\"10\" height=\"31\" rx=\"1\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><path d=\"M5 66 138 66\" stroke=\"#43566a\" stroke-width=\"1.3\" stroke-linejoin=\"round\" fill=\"none\"/></svg>"
+     },
+     {
+      "ref": "I10",
+      "name": "查关键路径",
+      "signal": "GPU 工作 → 显示帧",
+      "detail": "用抓帧确认 T 的尺寸和读写者，用运行时轨迹复查完成余量或错过的显示机会。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><path d=\"M5 19 138 19\" stroke=\"#b3c0cd\" stroke-width=\"1.3\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"6\" y=\"12\" width=\"39\" height=\"14\" rx=\"3\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><path d=\"M5 38 138 38\" stroke=\"#b3c0cd\" stroke-width=\"1.3\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"32\" y=\"31\" width=\"54\" height=\"14\" rx=\"3\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><path d=\"M5 57 138 57\" stroke=\"#b3c0cd\" stroke-width=\"1.3\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"95\" y=\"50\" width=\"24\" height=\"14\" rx=\"3\" fill=\"#fbecd9\" stroke=\"#904916\" stroke-width=\"1\"/><path d=\"M126 3 126 72\" stroke=\"#904916\" stroke-width=\"1.3\" stroke-linejoin=\"round\" fill=\"none\" stroke-dasharray=\"3 2\"/></svg>"
+     }
+    ]
+   }
   },
   "T10": {
    "id": "T10",
@@ -309,7 +591,36 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "下图演示一个容易误判的情形。面板与壁纸先合成到 T，状态栏由设备另行加入。若独立视频也这样晚加入，画 T 时就没有这张视频作为输入，图中路径无法证明能做跨层模糊。还需要找到一条允许取样视频的路径，并检查受保护内容的限制。",
      "0905"
     ]
-   ]
+   ],
+   "diagram": {
+    "form": "compare",
+    "title": "玻璃卡片上，哪些变化必须跟着视频走？",
+    "intro": "保持卡片、光源和观察方向不动，只让背景中的一条细线向右平移。分别观察三种变化。",
+    "why": "前两种做法需要随背景更新的输入。独立生成的高光可以沿用。若系统只给出前景图层，先解决背景来源。",
+    "nodes": [
+     {
+      "ref": "H01",
+      "name": "背景柔化",
+      "signal": "邻域取样 → 边缘扩散",
+      "detail": "柔化后的边缘随细线移动，卡片文字仍清晰。检查滤波发生在文字加入之前还是之后。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"4\" y=\"4\" width=\"136\" height=\"68\" rx=\"4\" fill=\"#f0f3f6\" stroke=\"#b3c0cd\" stroke-width=\"1\"/><path d=\"M25 5 25 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M48 5 48 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M72 5 72 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M96 5 96 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M119 5 119 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"32\" y=\"14\" width=\"80\" height=\"48\" rx=\"12\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><path d=\"M48 15 48 61\" stroke=\"#d4e5e5\" stroke-width=\"15\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M48 15 48 61\" stroke=\"#cadddf\" stroke-width=\"11\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M48 15 48 61\" stroke=\"#b7d0d9\" stroke-width=\"7\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M48 15 48 61\" stroke=\"#afcad6\" stroke-width=\"3\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M72 15 72 61\" stroke=\"#d4e5e5\" stroke-width=\"15\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M72 15 72 61\" stroke=\"#cadddf\" stroke-width=\"11\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M72 15 72 61\" stroke=\"#b7d0d9\" stroke-width=\"7\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M72 15 72 61\" stroke=\"#afcad6\" stroke-width=\"3\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M96 15 96 61\" stroke=\"#d4e5e5\" stroke-width=\"15\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M96 15 96 61\" stroke=\"#cadddf\" stroke-width=\"11\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M96 15 96 61\" stroke=\"#b7d0d9\" stroke-width=\"7\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M96 15 96 61\" stroke=\"#afcad6\" stroke-width=\"3\" stroke-linejoin=\"round\" fill=\"none\"/></svg>"
+     },
+     {
+      "ref": "H02",
+      "name": "局部折射",
+      "signal": "坐标偏移 → 线条弯折",
+      "detail": "弯曲位置由位移场决定，读到的颜色仍来自背景。位移场本身可以不变。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"4\" y=\"4\" width=\"136\" height=\"68\" rx=\"4\" fill=\"#f0f3f6\" stroke=\"#b3c0cd\" stroke-width=\"1\"/><path d=\"M25 5 25 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M48 5 48 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M72 5 72 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M96 5 96 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M119 5 119 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"32\" y=\"14\" width=\"80\" height=\"48\" rx=\"12\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><path d=\"M48 14 C37 20 37 56 48 62\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M72 14 C72 20 72 56 72 62\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M96 14 C107 20 107 56 96 62\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/></svg>"
+     },
+     {
+      "ref": "H04",
+      "name": "边缘高光",
+      "signal": "局部法线与光照 → 亮带",
+      "detail": "若高光只用形状、视角和光照计算，就能在没有视频纹理时生成。",
+      "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><rect x=\"4\" y=\"4\" width=\"136\" height=\"68\" rx=\"4\" fill=\"#f0f3f6\" stroke=\"#b3c0cd\" stroke-width=\"1\"/><path d=\"M25 5 25 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M48 5 48 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M72 5 72 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M96 5 96 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M119 5 119 71\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"32\" y=\"14\" width=\"80\" height=\"48\" rx=\"12\" fill=\"#e0f1e9\" stroke=\"#276754\" stroke-width=\"1\"/><path d=\"M48 14 48 62\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M72 14 72 62\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M96 14 96 62\" stroke=\"#355f8c\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M33 28 Q33 15 47 15 H84\" stroke=\"#904916\" stroke-width=\"5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M34 28 Q34 16 47 16 H84\" stroke=\"#fff\" stroke-width=\"2.5\" stroke-linejoin=\"round\" fill=\"none\"/></svg>"
+     }
+    ]
+   }
   },
   "A01": {
    "id": "A01",
@@ -330,7 +641,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/architecture"
    ],
    "bridge": "沿下图找到从绘制节点到窗口缓冲的边界。只有最后交给合成系统的图像和图层状态，才是下一阶段可直接安排的输入。",
-   "area": "A"
+   "area": "A",
+   "connection": "T01"
   },
   "A02": {
    "id": "A02",
@@ -372,7 +684,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/reference/android/graphics/RenderNode"
    ],
    "bridge": "沿两次修改、一次同步的例子找暂存与生效时刻。属性在调用方已可读，并不能证明渲染端已按它生产新图。",
-   "area": "A"
+   "area": "A",
+   "connection": "T04"
   },
   "A04": {
    "id": "A04",
@@ -394,7 +707,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "Android 16 · DrawFrameTask.cpp 阅读顺序\ndrawFrame → postAndWait → run\nrun → syncFrameState\n分别查 unblockUiThread 和 draw 的条件",
    "bridge": "下图把两个判断展开成分支。先追通知在哪个位置发出，再核对是否出现实际绘制。",
-   "area": "A"
+   "area": "A",
+   "connection": "T04"
   },
   "A05": {
    "id": "A05",
@@ -415,7 +729,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://skia.org/docs/user/api/skcanvas_overview/"
    ],
    "bridge": "下面按返回时持有什么、何时可读来比较三种画布。先关心输出类型，再决定需要怎样等待。",
-   "area": "A"
+   "area": "A",
+   "connection": "T04"
   },
   "A06": {
    "id": "A06",
@@ -436,7 +751,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/reference/android/view/SurfaceControl"
    ],
    "bridge": "看下图中同一图层连续两次更新。对照 buffer 标识与位置变化，判断是哪一条路径在起作用。",
-   "area": "A"
+   "area": "A",
+   "connection": "T01"
   },
   "A07": {
    "id": "A07",
@@ -603,7 +919,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "local_size = (8, 8, 1)\ndispatch(ceil(100/8), ceil(70/8), 1)\n无组内屏障时，可跳过 x ≥ 100 或 y ≥ 70 的写入",
    "bridge": "把这个调度放在窗口渲染之前。工作组数只能估算任务规模，还需看每次调用访问多少输入、需要额外写出几张图。",
-   "area": "B"
+   "area": "B",
+   "connection": "T05"
   },
   "B04": {
    "id": "B04",
@@ -691,7 +1008,7 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "lead": "在一次 Vulkan 渲染实例中，多条绘制可以围绕一组附件工作。传统 VkRenderPass 描述附件、子通道及其依赖。动态渲染用 vkCmdBeginRendering 等命令在录制时给出附件信息，也有明确的渲染作用域。讨论效果时先区分算法阶段、API 作用域和硬件执行。",
    "figure": "一段渲染范围里可以有多条绘制",
    "caption": "图示为一次动态渲染实例。没有单独创建 VkRenderPass 对象，也能在一个作用域中记录两条绘制。",
-   "deep": "同位置的像素输入在传统子通道中可通过输入附件传递，满足条件时实现可能利用片上局部性。需要读周围多个坐标的模糊则不能直接等同于这种同位置读取。还可以把滤波写成计算调度，再交给图形管线合成。要确认实际做法，依次找输出、读写资源、命令边界。",
+   "deep": "同位置的像素输入在传统子通道中可通过输入附件传递，满足条件时实现可能利用片上局部性。需要读周围多个坐标的模糊则不能直接等同于这种同位置读取。还可以把滤波写成计算调度，再交给图形管线合成。要确认实际做法，依次找输出、读写资源、命令边界。 例如 3 × 3 的可分离模糊，九个位置可在一次绘制内取完，也可横向和纵向各取三点。后者要传递中间结果，节省的采样未必抵得过额外读写。",
    "question": "同事问“特效是不是用 pass 做的”，先核实哪两件事？",
    "answer": "先确认他关心的是多了一张离屏图、一次渲染范围，还是计算调度。再找现有绘制能否直接取得需要的数据。例如乘一个色调可能融入当前着色器，读取另一图层背景还需要合法输入。",
    "refs": [
@@ -704,7 +1021,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "vkCmdBeginRendering(... color = A ...)\n  vkCmdDraw(...)    // 底色\n  vkCmdDraw(...)    // 图标\nvkCmdEndRendering(...)\n示意省略管线绑定、资源转换和同步。",
    "bridge": "沿图对照三类中间图。发现离屏结果只能说明有中间目标，无法确定用的是传统子通道、动态渲染还是其他 API。还需查录制命令。",
-   "area": "B"
+   "area": "B",
+   "connection": "T05"
   },
   "B09": {
    "id": "B09",
@@ -724,7 +1042,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/samples/latest/samples/performance/render_passes/README.html"
    ],
    "bridge": "把整组淡出放回下图。先找只在本次回放期间使用的临时层，再与能长期复用的图层缓存对照。",
-   "area": "B"
+   "area": "B",
+   "connection": "T05"
   },
   "B10": {
    "id": "B10",
@@ -925,7 +1244,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "从一个矩形的绘制操作开始，哪些变化会增减几何，哪些只改变像素工作？分别找顶点输入、覆盖范围和着色阶段。",
    "code": "教学对照 · 同设备、同场景、相近频率\n细分减半前后分别记录 100 万、80 万个周期\n等待占比由 10% 升到 12%\n等待周期约为 10 万 → 9.6 万\n只看占比会上升，绝对等待周期反而下降。",
-   "area": "C"
+   "area": "C",
+   "connection": "T03"
   },
   "C05": {
    "id": "C05",
@@ -1005,7 +1325,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/spec/latest/chapters/samplers.html"
    ],
    "bridge": "读图时把每像素采样次数与覆盖多少像素拆开。前者不变，仅缩小覆盖区域也可能让总纹理工作量下降。",
-   "area": "C"
+   "area": "C",
+   "connection": "T03"
   },
   "C09": {
    "id": "C09",
@@ -1106,7 +1427,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "教学数据 · 仅适用于指定口径\n50 000 × 16 B × 8 = 6 400 000 B\n6 400 000 B ÷ 0.010 s = 640 000 000 B/s",
    "bridge": "回到一次纹理效果，先区分复杂度、覆盖和中间读写。外部纹理读取率只回答其中一部分，无法代表设备的全部内存流量。",
-   "area": "C"
+   "area": "C",
+   "connection": "T09"
   },
   "C14": {
    "id": "C14",
@@ -1148,7 +1470,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "教学抓帧 · 命令序号和对象名均为假设值\nDraw 17 → 写图像 A 的数组层 2、mip 0，保存颜色\n屏障 → 让这部分写入可供后续片元采样\nDraw 24 → 经视图 V 采样 A，写窗口图像 W\n本轮 W 是交换链图像 1，呈现等待 S1",
    "bridge": "将两次绘制放到框架、绘制库和驱动之间。抓帧能看到设备命令，通常需要调试标记或对照实验才能确认它来自哪个界面对象。",
-   "area": "D"
+   "area": "D",
+   "connection": "T06"
   },
   "D02": {
    "id": "D02",
@@ -1276,7 +1599,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "教学抓帧 · 从窗口图像 W 反查输入\nDraw 24 → set 1 = S\nS.binding[3], element 0 → view V, sampler K\nV → image A, baseArrayLayer 2, layerCount 1\nV → baseMipLevel 0, levelCount 1\n该层最近一次颜色写入 → Draw 17",
    "bridge": "若描述符指向外部输入，图像身份一致也不能保证内容帧相同。沿图查外部图最近一次更新与读取依赖。",
-   "area": "D"
+   "area": "D",
+   "connection": "T06"
   },
   "D08": {
    "id": "D08",
@@ -1320,7 +1644,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "VkImageMemoryBarrier2 字段示意 · 省略枚举前缀、后缀和其他参数\nimage = A\nsubresourceRange = {COLOR, mip 0, 1 级, 层 2, 1 层}\nsrcStageMask  = COLOR_ATTACHMENT_OUTPUT\nsrcAccessMask = COLOR_ATTACHMENT_WRITE\ndstStageMask  = FRAGMENT_SHADER\ndstAccessMask = SHADER_SAMPLED_READ\noldLayout = COLOR_ATTACHMENT_OPTIMAL\nnewLayout = SHADER_READ_ONLY_OPTIMAL",
    "bridge": "对照图像进入窗口队列后的依赖。队列内屏障保护设备工作之间的访问，跨组件移交还要看具体缓冲附带的就绪和释放信号。",
-   "area": "D"
+   "area": "D",
+   "connection": "T06"
   },
   "D10": {
    "id": "D10",
@@ -1342,7 +1667,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "四轮提交示例 · 各列索引独立读取\n轮次       1   2   3   4\n帧槽       0   1   0   1\n图像       2   0   1   2\n呈现等待   S2  S0  S1  S2\n教学抓帧对应第 3 轮。Draw 24 写 W（图像 1），\n转成呈现布局，提交发出 S1，呈现等待 S1。",
    "bridge": "用同样的方法沿帧槽和图像索引读两行资源。帧槽允许复用后，检查仍然属于呈现侧的对象有没有被提前重用。",
-   "area": "D"
+   "area": "D",
+   "connection": "T06"
   },
   "D11": {
    "id": "D11",
@@ -1408,7 +1734,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "源码阅读示例 · 只列关键调用与值的去向\nfinishFrame → flush → submit\nmGetSemaphoreFdKHR → drawResult.presentFence\nswapBuffers → presentCurrentBuffer\nqueueBuffer → 消费端取得写入依赖",
    "bridge": "对照源码中的提交、导出同步和窗口入队。注意变量名中带 present，仍要按该信号实际保护的读写解释它。",
-   "area": "D"
+   "area": "D",
+   "connection": "T04"
   },
   "D14": {
    "id": "D14",
@@ -1535,7 +1862,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.kernel.org/driver-api/dma-buf.html"
    ],
    "bridge": "下图追的是同一同步依赖的多份描述符。用相同的“本地编号与内核对象”思路观察它，然后区分传递的是依赖还是存储。",
-   "area": "E"
+   "area": "E",
+   "connection": "T07"
   },
   "E06": {
    "id": "E06",
@@ -1556,7 +1884,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/arch-bq-gralloc"
    ],
    "bridge": "下图把取消分支放回真实操作名。再想一次，若卡在取槽，是没有可选槽，还是拿到槽后等待旧内容释放？",
-   "area": "E"
+   "area": "E",
+   "connection": "T02"
   },
   "E07": {
    "id": "E07",
@@ -1578,7 +1907,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "Android 16 · BLASTBufferQueue.cpp\n198   createBufferQueue\n553   acquireNextBufferLocked\n653   setBuffer 关联图层、缓冲、fence 与帧号\n460   由回调回到 releaseBufferCallback",
    "bridge": "沿下图找回调方向。如果本地队列已被取空，缓冲仍可能在 SurfaceFlinger 一侧等待事务或呈现。",
-   "area": "E"
+   "area": "E",
+   "connection": "T02"
   },
   "E08": {
    "id": "E08",
@@ -1599,7 +1929,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/sync"
    ],
    "bridge": "下图把取消、释放与分配销毁拆开。试着指出哪些事件只改变引用数量，哪些事件才决定新写入的最早时刻。",
-   "area": "E"
+   "area": "E",
+   "connection": "T02"
   },
   "E09": {
    "id": "E09",
@@ -1641,7 +1972,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/implement-hwc"
    ],
    "bridge": "沿图核对 acquire 的持有者、release 保护的旧图和 present 对应的屏幕。看到名为 fence 的字段，还应查返回接口及其使用方式。",
-   "area": "E"
+   "area": "E",
+   "connection": "T02"
   },
   "E11": {
    "id": "E11",
@@ -1683,7 +2015,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/ndk/reference/group/a-hardware-buffer"
    ],
    "bridge": "下图显示不同进程如何引用同一分配。把读者后续生成的新目标单独画出来，就能说清楚共享覆盖了哪一段。",
-   "area": "E"
+   "area": "E",
+   "connection": "T07"
   },
   "E13": {
    "id": "E13",
@@ -1788,7 +2121,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/hwc"
    ],
    "bridge": "下图用状态栏举例。沿着两条线走到 HWC，一条是单独交给设备的状态栏，另一条是面板与背景合成的客户端目标。把状态栏换回视频，还得重新验证层级、格式和区域限制。",
-   "area": "F"
+   "area": "F",
+   "connection": "T01"
   },
   "F04": {
    "id": "F04",
@@ -1872,7 +2206,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/layers-displays"
    ],
    "bridge": "下图把缓冲、窗口和显示坐标分开。对照图里的方向变化，核实是否有一项旋转被重复应用。",
-   "area": "F"
+   "area": "F",
+   "connection": "T03"
   },
   "F08": {
    "id": "F08",
@@ -1914,7 +2249,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/display/color-mgmt"
    ],
    "bridge": "下图把“只换标签”和“转换像素再更新标签”并列。先判断手头的问题是源标记错误，还是正确标记后仍缺少必要转换。",
-   "area": "F"
+   "area": "F",
+   "connection": "T08"
   },
   "F10": {
    "id": "F10",
@@ -1935,7 +2271,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/display/mixed-sdr-hdr"
    ],
    "bridge": "在下图分开核查源标签、SDR 相对白与终端亮度。排查变暗时记录亮度设置、画面面积、内容元数据和合成分工，避免把所有变化归到解码端。",
-   "area": "F"
+   "area": "F",
+   "connection": "T08"
   },
   "F11": {
    "id": "F11",
@@ -2019,7 +2356,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/display/multi_display"
    ],
    "bridge": "下图沿同一份 HDR 内容分出两条路线。比较的是每条输出链的实际能力和配置，不能只看视频元数据。",
-   "area": "F"
+   "area": "F",
+   "connection": "T08"
   },
   "F15": {
    "id": "F15",
@@ -2250,7 +2588,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/display/window-blurs"
    ],
    "bridge": "从下图比较处理自身和跨窗口的入口。若滤波输入已经包含前景文字，就得改变先后顺序或把文字另行合成。",
-   "area": "H"
+   "area": "H",
+   "connection": "T10"
   },
   "H02": {
    "id": "H02",
@@ -2271,7 +2610,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/reference/android/graphics/RuntimeShader"
    ],
    "bridge": "下图追踪外部纹理的更新。移动视频中的直线若总落后一帧，先确认偏移场读取的是哪一帧背景，再检查折射公式。",
-   "area": "H"
+   "area": "H",
+   "connection": "T10"
   },
   "H03": {
    "id": "H03",
@@ -2313,7 +2653,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://google.github.io/filament/main/filament.html"
    ],
    "bridge": "在下图的管线准备中区分几何和材质参数。固定覆盖区域只改变光向时，比较输入纹理、着色状态和目标是否变化。",
-   "area": "H"
+   "area": "H",
+   "connection": "T10"
   },
   "H05": {
    "id": "H05",
@@ -2456,8 +2797,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "0604"
    ],
    "source": [
-    "LearnOpenGL · 视差映射",
-    "https://learnopengl.com/Advanced-Lighting/Parallax-Mapping"
+    "CVPR 2020 · 分层深度图与遮挡区域补全",
+    "https://shihmengli.github.io/3D-Photo-Inpainting/"
    ],
    "bridge": "看同一图层投影到不同区域的例子。把前景和远景分别投影后，哪些位置已经没有有效输入？",
    "area": "H"
@@ -2607,7 +2948,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/arch-bq-gralloc"
    ],
    "bridge": "下图展示行跨度如何改变结果。只有当实际布局允许这样计算时，才把可见宽度替换成分配跨度。",
-   "area": "I"
+   "area": "I",
+   "connection": "T07"
   },
   "I03": {
    "id": "I03",
@@ -2691,7 +3033,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/samples/latest/samples/performance/render_passes/README.html"
    ],
    "bridge": "下图区分临时结果和可复用的缓存。给每张图标注生成频率和读取频率，才能决定该把哪些项加到同一帧。",
-   "area": "I"
+   "area": "I",
+   "connection": "T09"
   },
   "I07": {
    "id": "I07",
@@ -2775,7 +3118,8 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://perfetto.dev/docs/data-sources/frametimeline"
    ],
    "bridge": "下图直接来自课程实验室的公开记录。对照 212540 和 212562 两次显示，先把目标层对准，再区分内容迟到与显示提交迟到。",
-   "area": "I"
+   "area": "I",
+   "connection": "T09"
   }
  },
  {
