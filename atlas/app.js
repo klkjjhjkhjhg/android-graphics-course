@@ -50,14 +50,14 @@ function render(){
  <a href="#records">我的记录</a><a href="#atlas">地图</a><a href="#sequence">学习路径</a><a href="#library">章节检索</a></nav></header>
  <main>${page==='library'?`<section class="wide"><small>全景十讲 · 118 节专题 · 173 章</small><h1>专题与章节检索</h1>${resources}
  <input type="search" placeholder="搜索专题或章节，如 Render Pass、模糊、M16" aria-label="搜索全景、专题或章节"><div id="results"></div></section>`:
- page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>短导读与精读</h1>${reading.entry()}${returnTheory()}<p><a href="#atlas">先看技术栈与图像生命周期 →</a>　也可按领域和阅读优先级查阅章节。</p>${resources}<p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
+ page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>短导读与精读</h1>${reading.entry()}${returnTheory()}<p><a href="#atlas">先看技术栈与图像生命周期 →</a>　也可按领域查阅章节。</p>${resources}<p>先学全景，再按手头的问题选一条专题。源码选读。相同导读的进度共用。</p>
  ${paths.map(([title,ids],j)=>`<article><small>0${j+1} / 已学 ${ids.filter(finished).length} · 共 ${ids.length} 节</small><h2>${title}</h2><p>${ids.map(id=>id>=6?moduleName(id-6):['通信','Binder','触摸','缓冲','帧时间','归因'][id]).join(' → ')}</p><a class="action" href="${url(ids.find(id=>!finished(id))??ids[0],j)}">进入路径 →</a></article>`).join('')}</section>`:
  `<aside>${returnTheory()}<br><a href="#paths">切换路径 ⇄</a><h2>${k<0?'模块导读':name}</h2>
  ${k<0?'<a href="#library">查看全部模块 →</a>':`<progress max="${list.length}" value="${count}"></progress><small>已学 ${count} / ${list.length} 节</small>
  ${list.map((id,j)=>`<a class="step ${i===id?'active':''}" href="${url(id,r)}"><b>${finished(id)?'✓':num(j+1)}</b>${lessons[id][0]}</a>`).join('')}`}
  <p>深读 ${completed} / 173 章 · 本机保存</p><a href="${base}labs/index.html">Perfetto 实验室 ↗</a>
  ${label(deep||'')?`<a class="resume" href="${chapter(deep)}">续读 · ${deep.toUpperCase()} ↗<br>${label(deep)}</a>`:''}</aside>
- <section><small>${!page&&read('last')?'继续学习 / ':''}${i<6?'全景 '+num(i+1):'M'+num(i-5)+' · '+moduleName(i-6)}　/　约 3 分钟</small>
+ <section><small>${!page&&read('last')?'继续学习 / ':''}${i<6?'全景 '+num(i+1):'M'+num(i-5)+' · '+moduleName(i-6)}</small>
  <h1>${title}</h1>
  ${typeof art==='string'?'<div class="drawing"></div>':`<figure><figcaption>FIG. ${num(i+1)}　${i===0?'<span id="overview-title">'+art[0]+'</span><button id="switch">看通信机制 ⇄</button>' :art[0]}</figcaption><div class="plot" ${i===0?'hidden':''}>${network(i===0)}<div class="network-note">${art[1]}</div></div>${i===0?landscape():''}</figure>`}
  ${i===0?'<details class="extra"><summary>Intent、广播、ContentProvider 和 socket 在哪里？</summary><p>Intent 描述要做的事。启动组件、发广播时，框架常通过 Binder 请系统服务协调。ContentProvider 封装数据访问，跨进程时可通过 Binder 调用并返回文件描述符。它们属于上层接口。</p><p>在传输层，本地 socket 适合持续双向通信，InputChannel 就使用成对的本地套接字。共享内存适合让多方访问同一块数据，还要另外约定何时可读写。图中输入系统按职责单列，不代表它必然独占一个进程。</p></details>':''}

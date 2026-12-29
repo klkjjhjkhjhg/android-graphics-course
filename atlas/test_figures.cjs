@@ -46,7 +46,7 @@ const inspect=require('./inspect_figures.cjs')
      await view(width)
      for(let n=1;n<=8;n++){
        await p.goto(home+'index.html#theory/'+n+'/30')
-       await p.waitForFunction(n=>document.querySelector('.spine a[aria-current=true]')?.hash==='#theory/'+n+'/30',n)
+       await p.waitForFunction(n=>document.querySelector('.spine a[aria-current=true]')?.hash==='#theory/'+n,n)
        assert.equal(await collect(),7)
        if(n===1){
          const fig=p.locator('.drawing').first()

@@ -63,7 +63,7 @@ const home=pathToFileURL(resolve(__dirname,'../index.html')).href
  await sync(b)
  await b.fill('.filterbar input','读写和采样范围')
  await b.locator('.bookrow a').click()
- await b.waitForURL(u=>u.hash==='#read/T06/30/fig-T06')
+ await b.waitForURL(u=>u.hash==='#read/T06/fig-T06')
  await b.waitForSelector('.overview-graph')
  assert.equal(await b.evaluate(()=>journal.state('T06')),0)
  await a.goto(home+'#theory/3/15')

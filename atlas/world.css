@@ -48,3 +48,4 @@
  .why-grid a{flex-direction:column}
  .ranked .chapter{gap:7px}
 }
+@media(max-width:720px){.chapter .rankInfo{white-space:normal;max-width:5.4em;overflow-wrap:anywhere;line-height:1.35}.chapter>span{min-width:0;overflow-wrap:anywhere}.chapter>small{flex-shrink:0}}

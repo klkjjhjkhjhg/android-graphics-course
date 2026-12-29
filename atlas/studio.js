@@ -41,37 +41,48 @@ const cases=[
  ]}
 ]
 let clockHandle
-const practiceHref=(j,len)=>'#session/'+j+'/'+len
-const stateKey=(j,len)=>'practice.'+j+'.'+len
-function stateOf(j,len){
- try{return JSON.parse(read(stateKey(j,len)))||{i:0,k:-1,a:{},notes:{}}}catch{return {i:0,k:-1,a:{},notes:{}}}
+const practiceHref=j=>'#session/'+j
+const stateKey=j=>'practice.'+j+'.unified'
+function stateOf(j){
+ // Preserve both legacy drafts. Prefer the last visited set when both exist.
+ try{
+   const current=read(stateKey(j))
+   if(current)return JSON.parse(current)
+   const short=read('practice.'+j+'.15'),full=read('practice.'+j+'.30')
+   if(short&&(!full||read('practice')===j+'/15')){
+     const former=JSON.parse(short)
+     if(former.done){former.i=3;former.done=false}
+     return former
+   }
+   if(full)return JSON.parse(full)
+ }catch{}
+ return {i:0,k:-1,a:{},notes:{}}
 }
 function studio(page,n,t){
  clearInterval(clockHandle)
- const current=read('practice')||'0/15'
- const [last,len]=current.split('/').map(Number)
+ const last=Number((read('practice')||'0').split('/')[0])
  const j=cases[last]?last:0
  const id=resumeStudy()
  const chapterId=journal.pointer('chapter')
  app.innerHTML=`<header><nav><a class="brand" href="#"><i></i>Android 图形架构</a><a href="#records">我的记录</a><a href="#atlas">地图</a><a href="#sequence">学习路径</a><a href="#library">章节检索</a></nav></header><main class="studio"></main><footer><a href="#lesson/${read('last')||'0/0'}">继续图解导读</a><a href="${base}labs/index.html">Perfetto 实验室</a><a href="${base}courses/catalog.html#glossary">术语表</a>记录保存在本机，可手动同步</footer>`
  const root=app.querySelector('main')
  if(page==='records')journal.center(root)
- else if(page==='theory')theoryReader(root,units[+n-1]?+n:1,+t===30?30:15)
- else if(page==='session')practice(root,cases[+n]?+n:j,+t===30?30:15)
- else if(page==='read')reading.lesson(root,n,+t===30?30:15)
+ else if(page==='theory')theoryReader(root,units[+n-1]?+n:1)
+ else if(page==='session')practice(root,cases[+n]?+n:j)
+ else if(page==='read')reading.lesson(root,n)
  else if(page==='sequence')reading.syllabus(root)
  else if(page==='atlas')fieldMap.display(root,n,t)
  else if(page==='map')atlasMap(root,+n||1,+t||0)
  else {
 
- const start=(idx,d)=>{
- const s=stateOf(idx,d)
+ const start=idx=>{
+ const s=stateOf(idx)
  const verb=s.done?'回顾':s.a[0]!=null||s.k>=0||s.i?'继续':'开始'
- return `<a class="action" href="${practiceHref(idx,d)}">${verb} ${d} 分钟${verb==='继续'?' · 第 '+(s.i+1)+' 步':''} →</a>`
+ return `<a class="action" href="${practiceHref(idx)}">${verb}复核${verb==='继续'?' · 第 '+(s.i+1)+' 步':''} →</a>`
  }
  root.innerHTML=`<div class="atlas-top"><h1>Android 图形架构与渲染技术</h1><a href="${resumeTheory()}">进入 Android 八讲 →</a></div>${reading.entry()}${fieldMap.board()}
  ${theoryHome()}
- <h2>学后复核 · 三个现场</h2>${cases.map((c,i)=>`<div class="case"><div><small>0${i+1}　${c.name}</small><h3>${c.title}</h3></div><div class="actions">${start(i,15)}${start(i,30)}</div></div>`).join('')}
+ <h2>学后复核 · 三个现场</h2>${cases.map((c,i)=>`<div class="case"><div><small>0${i+1}　${c.name}</small><h3>${c.title}</h3></div><div class="actions">${start(i)}</div></div>`).join('')}
  <div class="actions"><a href="${studyURL(id,base)}">${journal.pointer('study')?'继续':'开始'}精读 · ${id.toUpperCase()} →</a>${label(chapterId||'')?`<a href="${chapter(chapterId)}">模块续读 · ${chapterId.toUpperCase()}</a>`:''}<a href="#paths">短导读与精读</a></div>`
  }
  document.title=root.querySelector('h1').textContent+' · Android 图形架构'
@@ -89,8 +100,8 @@ function atlasMap(root,m,lens){
  ${frameAtlas.board({mode:'map',idx,lens:focus})}
  <div id="location" class="map-detail"><div><small>${selected[0]}　/　${labels[focus]}</small><h2>${selected[focus+1]}</h2>
  ${labels.map((v,i)=>i===focus?'':`<p><b>${v}</b>　${selected[i+1]}</p>`).join('')}
- <div class="map-return"><a href="#session/${exercise>=0?exercise:idx<3?0:idx<5?1:2}/15">练一次会诊 →</a>
- ${read('practice')?'<a href="#session/'+read('practice').replace(/[^0-9/]/g,'')+'">返回上次会诊</a>':''}
+ <div class="map-return"><a href="#session/${exercise>=0?exercise:idx<3?0:idx<5?1:2}">练一次会诊 →</a>
+ ${read('practice')?'<a href="#session/'+Number(read('practice').split('/')[0])+'">返回上次会诊</a>':''}
  ${journal.pointer('study')?'<a href="'+studyURL(resumeStudy(),base)+'">继续精读 →</a>':''}
  <a href="#top" data-top>↑ 回到图中</a></div></div>
  <div><div class="actions">${selected[5].map(k=>`<a href="#map/${k}/${focus}" aria-current="${cur===k}">M${num(k)}</a>`).join('')}</div>
@@ -103,22 +114,22 @@ function atlasMap(root,m,lens){
    root.querySelector('#location').scrollIntoView({block:'start'})
  })
 }
-function practice(root,j,len){
- const c=cases[j],s=stateOf(j,len),total=len===15?3:5
- const persist=()=>{save('practice',j+'/'+len);save(stateKey(j,len),JSON.stringify(s))}
+function practice(root,j){
+ const c=cases[j],s=stateOf(j),total=c.rows.length
+ const persist=()=>{save('practice',String(j));save(stateKey(j),JSON.stringify(s))}
  let browsing=true
  const paint=()=>{
  clearInterval(clockHandle)
  if(!browsing)persist()
  const [q,opts,correct,feedback]=c.rows[s.i],answered=s.a[s.i]!=null
- root.innerHTML=`<small>${c.name}　/　${len} 分钟　·　第 ${s.i+1} / ${total} 步　·　建议 ${[3,7,5,8,7][s.i]} 分钟</small><h1>${c.title}</h1>
- <div class="actions"><a href="#map/${c.m}">定位到架构地图</a> <a href="${practiceHref(j,len===15?30:15)}">切换到独立的 ${len===15?30:15} 分钟任务</a></div>
+ root.innerHTML=`<small>${c.name}　/　第 ${s.i+1} / ${total} 步</small><h1>${c.title}</h1>
+ <div class="actions"><a href="#map/${c.m}">定位到架构地图</a></div>
  ${s.i<2?'<div class="player"></div>':''}
  <h2>${q}</h2>
  ${opts?opts.map((v,i)=>`<button class="option" aria-pressed="${s.a[s.i]===i}">${v}</button>`).join(''):`<textarea rows="3" aria-label="我的交接" placeholder="先口述或写下判断，再对照答案。"></textarea><button class="option">查看参考回答</button>`}
  ${answered?`<div class="feedback">${opts?s.a[s.i]===correct?'判断正确。':'再看证据。':''}${feedback}</div>`:''}
  <div class="actions">${s.i?'<button id="back">← 上一步</button>':''}${answered&&!s.done?`<button class="action" id="forward">${s.i+1===total?'完成本轮':'下一步 →'}</button>`:''}
- ${s.done?`<b>本轮已完成 ✓</b><button id="again">重新练习</button>${len===15&&!read(stateKey(j,30))?'<button id="extend">加练 15 分钟 →</button>':''}<a href="${practiceHref((j+1)%3,len)}">下一现场 →</a>`:''}</div>
+ ${s.done?`<b>本轮已完成 ✓</b><button id="again">重新练习</button><a href="${practiceHref((j+1)%3)}">下一现场 →</a>`:''}</div>
  ${c.sample?`<a href="${base}labs/index.html#lab-frames">核对公开样本与查询 ↗</a>`:''}
  <p>${returnTheory()}　<a href="#">返回学习台</a>　<small>笔记仅保存在本浏览器</small></p>`
  if(s.i<2)animate(root.querySelector('.player'),c,s,persist)
@@ -128,8 +139,6 @@ function practice(root,j,len){
  const bind=(id,fn)=>{const b=root.querySelector('#'+id);if(b)b.onclick=()=>{fn();paint();scrollTo(0,0)}}
  bind('back',()=>{s.i--;s.done=false})
  bind('forward',()=>{if(s.i+1<total)s.i++;else s.done=true})
- const extend=root.querySelector('#extend')
- if(extend)extend.onclick=()=>{save(stateKey(j,30),JSON.stringify({...s,i:3,done:false}));location.hash=practiceHref(j,30)}
  bind('again',()=>{s.k=-1;s.i=0;s.done=false;s.a={}})
  }
  paint();browsing=false

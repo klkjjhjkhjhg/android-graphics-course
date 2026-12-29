@@ -61,10 +61,8 @@ const journal=(()=>{
  }
  function edit(id,anchor){
    const original=note(id)
-   const [route,article,depth]=location.hash.slice(1).split('/')
-   const minutes=pageIds.includes(id)&&route==='read'&&article===id?(depth==='30'?30:15):original.minutes
    const annotations=(original.annotations||[]).map(x=>({...x}))
-   if(anchor)annotations.unshift({...anchor,minutes,body:''})
+   if(anchor)annotations.unshift({...anchor,body:''})
    const d=document.createElement('dialog')
    d.className='notebook'
    d.innerHTML=`<h2>学习笔记 · ${escape(id.toUpperCase())}</h2><p>仅写笔记不会改变学习进度。保存到本机后可在「我的记录」手动同步。</p>
@@ -95,7 +93,6 @@ const journal=(()=>{
    d.querySelector('.keep').onclick=()=>{
      if(JSON.stringify(note(id))!==JSON.stringify(original)){alert('记录已在其他标签页更新。请先复制草稿，再重新打开笔记。');return}
      const value={annotations:annotations.filter(a=>a.body.trim())}
-     if([15,30].includes(minutes))value.minutes=minutes
      d.querySelectorAll('label textarea').forEach((el,i)=>value[i]=el.value)
      if(commit({[id+'@note']:value})){refresh();d.close();if(location.hash==='#records')render()}
    }
@@ -152,7 +149,7 @@ const journal=(()=>{
      if(pageIds.includes(id))return {id,title:pages[id].title,url:reading.reopen(id,note(id))}
      const [m,i]=id.slice(1).split('.').map(Number)
      const title=id.startsWith('m')?label(id):i?units[m-1][4][i-1][0]:units[m-1][1]
-     const url=id.startsWith('m')?chapter(id):theoryHref(m,readingTime(),i||0)
+     const url=id.startsWith('m')?chapter(id):theoryHref(m,i||0)
      return {id,title,url}
    })
    root.innerHTML=`<h1>我的学习地图</h1>${overview(true)}
@@ -160,7 +157,7 @@ const journal=(()=>{
     <div class="legendLevels">${states.map((v,i)=>`<span class="level l${i}">${v}</span>`).join('')}</div>
     <details class="tour-records"><summary>全景十讲　${tally(reading.series("T"))}</summary>${reading.outline()}</details>
     <details class="topic-records"><summary>领域专题与进度</summary>${reading.directoryList()}</details>
-    <p>下方 Android 八讲每讲的 1、2、3 分别对应三个核心概念，点击可回到正文。</p><div class="tilemap">${units.map(([name],i)=>`<div><a href="${theoryHref(i+1,readingTime())}">${i+1} · ${name} ${badge('u'+(i+1))}</a><div>${sub(i+1).map((id,j)=>`<a title="${units[i][4][j][0]}" href="${theoryHref(i+1,readingTime(),j+1)}" class="level l${state(id)}">${j+1}</a>`).join('')}</div>概念 ${tally(sub(i+1))}</div>`).join('')}</div>
+    <p>下方 Android 八讲每讲的 1、2、3 分别对应三个核心概念，点击可回到正文。</p><div class="tilemap">${units.map(([name],i)=>`<div><a href="${theoryHref(i+1)}">${i+1} · ${name} ${badge('u'+(i+1))}</a><div>${sub(i+1).map((id,j)=>`<a title="${units[i][4][j][0]}" href="${theoryHref(i+1,j+1)}" class="level l${state(id)}">${j+1}</a>`).join('')}</div>概念 ${tally(sub(i+1))}</div>`).join('')}</div>
     <details class="chapter-records"><summary>展开深度地图 · 17 个模块，173 章</summary>${modules.map(([folder,name,chapters],i)=>`<p>M${i+1}　${escape(name)}　${tally(Object.keys(chapters))}</p><div class="legendLevels">${Object.keys(chapters).map(id=>`<a href="${chapter(id)}" class="level l${state(id)}" title="${escape(chapters[id])} · ${states[state(id)]}">${id.slice(-2)}</a>`).join('')}</div>`).join('')}</details>
    <div id="privateSync"></div>
     <h2>课程记录 · ${ids.filter(hasNote).length} 份笔记</h2>

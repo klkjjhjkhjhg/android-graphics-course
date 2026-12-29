@@ -4,9 +4,9 @@
 
 [三种知识地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#atlas) · [课程设计与学习深度](CURRICULUM.md) · Android 框架、现代渲染、移动 GPU、图形 API、资源同步与显示。重点训练读调用链、识别硬件边界和解释抓帧证据的能力。
 
-第一次打开请从[全景十讲](https://klkjjhjkhjhg.github.io/android-graphics-course/#sequence)开始。15 分钟版沿三张图学机制，30 分钟版再增加三组图解。两种时长共用状态、笔记和主动书签。之后可以从任意领域查图，或继续 Android 框架八讲。
+第一次打开请从[全景十讲](https://klkjjhjkhjhg.github.io/android-graphics-course/#sequence)开始。每讲沿同一问题对照实现，图下可回查原章与依据。之后可以从任意领域查图，或继续 Android 框架八讲。
 
-学习 Android 框架，建议从[一帧的架构地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#map/8/0)或[第一讲](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/15)开始。八讲用同一次下拉解释输入、渲染、缓冲交接和显示。每讲可以用 15 分钟读主线，或用 30 分钟多看三个原理。课后再做会诊或查看模块导读和深度章节。浏览不计进度。
+学习 Android 框架，建议从[一帧的架构地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#map/8/0)或[第一讲](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1)开始。八讲用同一次下拉解释输入、渲染、缓冲交接和显示。每讲沿三个概念解释主图与对照图。课后再做会诊或查看模块导读和深度章节。浏览不计进度。
 
 [旧版 17 节交互总览](legacy.html) · [模块与术语表](courses/catalog.html)
 
@@ -16,7 +16,7 @@
 
 ## 课程改版
 
-[教学目标与知识范围](CURRICULUM.md) · [阶段进度、发布与验收](ROADMAP.md)。课程将统一阅读路径，围绕同一个场景解释机制的起因、实现差异与验证方法。下文以当前已发布功能为准。
+[教学目标与知识范围](CURRICULUM.md) · [阶段进度、发布与验收](ROADMAP.md)。课程统一阅读路径，围绕同一个场景解释机制的起因、实现差异与验证方法。下文以当前已发布功能为准。
 
 ## 深度课程 · 模块直达
 
@@ -42,7 +42,7 @@
 
 ## 个人学习记录
 
-打开[我的记录](https://klkjjhjkhjhg.github.io/android-graphics-course/#records)查看全景十讲、Android 八讲、24 个概念、173 章的独立统计。只计入“已理解”和“已掌握”。旧版显式完成的讲次与章节沿用“已理解”。浏览、滚动、写笔记均不改变学习状态。选择非初始状态会记录所在位置，也可以单独点“记到这里”。复习由学习者自行安排。
+打开[我的记录](https://klkjjhjkhjhg.github.io/android-graphics-course/#records)查看全景十讲、118 节专题、Android 八讲、24 个概念、173 章的独立统计。只计入“已理解”和“已掌握”。旧版显式完成的讲次与章节沿用“已理解”。浏览、滚动、写笔记均不改变学习状态。选择非初始状态会记录所在位置，也可以单独点“记到这里”。复习由学习者自行安排。
 
 在概念、讲次或深度章节打开笔记，选中文字可添加摘录批注，图下可按图号批注。记录保存在当前浏览器。共享电脑和同源页面可访问本地存储，不要写入凭据或敏感工作资料。只有仓库所有者能用自己的细粒度令牌手动同步到指定私有仓库。只授权该仓库 Contents 读写。令牌不写入本地存储。同步按状态、位置、笔记分别合并，冲突须手动选择。草稿、会诊和短导读记录只保留本地。同步文件上限 950000 字节，私有仓库会保留提交历史。
 
@@ -50,13 +50,13 @@
 
 ## 八讲理论主线
 
-从[15 分钟主线](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/15)或[30 分钟深入版](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1/30)开始。全景 → 输入 → 界面 → 线程 → 渲染 → 缓冲 → 显示 → 串联。每讲三个概念，深入版在每个概念后展开一张补充图及讲解。时长为阅读建议。主页按手动设置的书签或状态续学，两种时长共用位置。每讲末尾可选做复核。
+从[一次下拉](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1)开始。全景 → 输入 → 界面 → 线程 → 渲染 → 缓冲 → 显示 → 串联。每讲三个概念，每个概念通过两张图比较机制。主页按手动设置的书签或状态续学，历史双时长链接与旧记录可继续使用。每讲末尾可选做复核。
 
 在 `atlas/overview.txt` 维护十讲内容与图号对，构建时生成 `atlas/reading-data.js`。在 `atlas/theory.txt` 维护讲次衔接、概念和引用章号。构建脚本从章节提取图、机制说明和复核答案到 `atlas/theory-data.js`。更新章节或图示样式后重新构建。
 
-## 学后复核 · 15 或 30 分钟的学习任务
+## 学后复核
 
-[架构地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#map) 可切换职责、通信、数据、同步，点击节点查阅模块。首页可选 [SystemUI 等待](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/0/15)、[Vulkan 同步](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/1/15) 或 [双图层会诊](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/2/15)。前两项为示意，第三项引用实验室公开记录。每项先预测、播放或单步查看证据、复述。30 分钟版增加变式判断和交接。用时为建议值。进度与笔记存储在当前浏览器，不上传。
+[架构地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#map) 可切换职责、通信、数据、同步，点击节点查阅模块。首页可选 [SystemUI 等待](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/0)、[Vulkan 同步](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/1) 或 [双图层会诊](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/2)。前两项为示意，第三项引用实验室公开记录。每项先预测、播放或单步查看证据、复述。接着比较变式并交接证据。进度与笔记存储在当前浏览器，不上传。
 
 ## 读图与复查
 
@@ -66,7 +66,7 @@
 
 ## 维护课程
 
-- `atlas/world.js` 为每章指定主要领域和 P0–P3 阅读优先级，按原始章号排列，保持链接与记录稳定。
+- `atlas/world.js` 为每章指定主要领域，按原始章号排列，保持链接与记录稳定。
 - 在 `atlas/studio.js` 维护地图与案例，在 `atlas/routes.js` 维护精读顺序。精读使用 `?study=35`，普通章节保留原链接。
 - 已安装 Playwright 和 Chromium 时运行 `node atlas/test_studio.cjs`，检查两种屏宽上的任务、地图与精读跳转。
 

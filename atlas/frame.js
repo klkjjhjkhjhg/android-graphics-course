@@ -89,7 +89,7 @@ const frameAtlas=(()=>{
    return '<g class="rail" transform="translate(0 '+y+')">'+result+'</g>'
  }
 
- function svg({lens=0,idx=-1,n=0,d=15,mode='map',portrait}){
+ function svg({lens=0,idx=-1,n=0,mode='map',portrait}){
   const study=mode==='theory',nav=mode==='map'
   const w=portrait?344:936,h=portrait?490:345
   const top=lens===1?95:0,bottom=lens===2?150:lens===3?125:0
@@ -109,7 +109,7 @@ const frameAtlas=(()=>{
    const on=study?lessonsAt[i]===n:nav&&idx===(i===7?4:i)
    const data=i===7||i===3
    const mi=handoffs[i===7?4:i][5][0]
-   const href=study?theoryHref(lessonsAt[i],d):nav?'#map/'+mi+'/'+lens:url([18,8,9,11,13,14,15,13][i],[1,1,1,2,2,2,2,2][i])
+   const href=study?theoryHref(lessonsAt[i]):nav?'#map/'+mi+'/'+lens:url([18,8,9,11,13,14,15,13][i],[1,1,1,2,2,2,2,2][i])
    const desc=lines[lens]
    const more=study?'查看第 '+lessonsAt[i]+' 讲':nav?'定位模块':'查看导读'
    return '<a class="machine'+(on?' chosen':'')+(data?' pixel':'')+'" href="'+href+'" aria-label="'+title+'，'+desc+'。'+more+'"'+(on?' aria-current="true"':'')+'><g transform="translate('+x+' '+y+')">'+

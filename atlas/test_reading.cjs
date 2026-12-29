@@ -11,7 +11,7 @@ const dir=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   p.setDefaultTimeout(5000)
   const read=async(k,d,piece='')=>{
     await p.goto(dir+'index.html#read/'+k+'/'+d+piece)
-    await p.waitForFunction(([k,d])=>document.querySelector('[data-record="'+k+'"]')&&document.querySelector('.pathline')?.textContent.includes(d+' 分钟'),[k,d])
+    await p.waitForFunction(([k,d])=>document.querySelector('[data-record="'+k+'"]')&&document.querySelector('.extension')&&!document.querySelector('.depth'),[k,d])
     const problems=await p.evaluate(()=>{
      const issues=[]
      if(document.documentElement.scrollWidth>innerWidth+1)issues.push('document overflow')
@@ -33,11 +33,11 @@ const dir=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
    await p.setViewportSize({width,height:840})
    for(const k of ids)for(const d of [15,30]){
      await read(k,d)
-     assert.equal(await p.locator('.drawing').count(),d/5)
+     assert.equal(await p.locator('.drawing').count(),6)
    }
   }
   assert.equal(await p.evaluate(()=>localStorage.length),0)
-  // Every end diagram is readable without a click. Its links keep the selected depth.
+  // Every end diagram is readable without a click. Its links keep the canonical path.
   for(const width of [320,360,600,820,1280]){
    await p.setViewportSize({width,height:840})
    await p.goto(dir+'index.html#sequence')
@@ -68,17 +68,17 @@ const dir=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
        })
      })
      assert.ok(links.length>=3)
-     for(const href of links)assert.match(href,new RegExp('^#read/[A-I][0-9]{2}/'+d+'$'))
+     for(const href of links)assert.match(href,new RegExp('^#read/[A-I][0-9]{2}$'))
    }
   }
   const bridges=await p.evaluate(()=>Object.values(pages).filter(e=>e.connection).map(e=>[e.connection,e.id]))
   assert.equal(bridges.length,33)
   for(const [lecture,id] of bridges){
     await p.goto(dir+'index.html#read/'+lecture+'/30/4')
-    await p.locator('.diagram-node[href="#read/'+id+'/30"]').click()
+    await p.locator('.diagram-node[href="#read/'+id+'"]').click()
     await p.waitForSelector('[data-record="'+id+'"]')
     await p.locator('.backlinks>a').click()
-    await p.waitForURL(u=>u.hash==='#read/'+lecture+'/30/4')
+    await p.waitForURL(u=>u.hash==='#read/'+lecture+'/4')
     await p.waitForSelector('[data-record="'+lecture+'"]')
   }
   await p.goto(dir+'index.html#records')
@@ -94,22 +94,22 @@ const dir=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   await p.click('.keep')
   await p.goto(dir+'index.html')
   await p.locator('.read-start .action').first().click()
-  await p.waitForURL(u=>u.hash==='#read/T06/15/4')
+  await p.waitForURL(u=>u.hash==='#read/T06/4')
   await p.goto(dir+'index.html#records')
   await p.locator('.filterbar input').fill('窗口回溯示例')
   await p.locator('.bookrow a').click()
-  await p.waitForURL(u=>u.hash==='#read/T06/30/fig-T06')
+  await p.waitForURL(u=>u.hash==='#read/T06/fig-T06')
   await p.waitForFunction(()=>document.querySelector('.synthesis')?.getBoundingClientRect().top<innerHeight/2)
   assert.deepEqual(await p.evaluate(()=>[journal.state('T06'),journal.pointer('course')]),[0,'T06/30/4'])
   await read('T02',15,'/2')
   await p.locator('[data-part-pin="2"]').click()
-  assert.deepEqual(await p.evaluate(()=>[journal.state('T02'),journal.pointer('course')]),[0,'T02/15/2'])
+  assert.deepEqual(await p.evaluate(()=>[journal.state('T02'),journal.pointer('course')]),[0,'T02/30/2'])
   await p.locator('.annotate').first().click()
   await p.locator('.clips textarea').fill('图层与内容的关系')
   await p.click('.keep')
   await p.goto(dir+'index.html')
-  await p.locator('.read-start .secondary').first().click()
-  await p.waitForURL(url=>url.hash==='#read/T02/30/2')
+  await p.locator('.read-start .action').first().click()
+  await p.waitForURL(url=>url.hash==='#read/T02/2')
   assert.equal(await p.locator('[data-record] select').inputValue(),'0')
   await p.click('.finish-read')
   await p.waitForSelector('[data-record="T03"]')
@@ -120,6 +120,6 @@ const dir=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   await p.locator('.bookrow a').click()
   await p.waitForSelector('[data-record="T02"]')
   assert.deepEqual(warnings,[])
-  console.log('10 overview lectures, both lengths, 5 widths, 10 summary diagrams, 33 round trips, notes and manual resume OK')
+  console.log('10 overview lectures, both historical URLs, 5 widths, 10 summary diagrams, 33 round trips, notes and manual resume OK')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

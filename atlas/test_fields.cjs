@@ -17,7 +17,7 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
    assert.equal(await p.evaluate(()=>Object.keys(extraArt).filter(k=>/^[A-I]/.test(k)).length),0)
    const step=async(k,d)=>{
      await change('#read/'+k+'/'+d)
-     await p.waitForFunction(([k,d])=>document.querySelector('[data-record="'+k+'"]')&&document.querySelector('.pathline')?.textContent.includes(d+' 分钟'),[k,d])
+     await p.waitForFunction(([k,d])=>document.querySelector('[data-record="'+k+'"]')&&document.querySelector('.extension')&&!document.querySelector('.depth'),[k,d])
    }
    for(const width of [320,360,600,820,1280]){
      await p.setViewportSize({width,height:840})
@@ -45,8 +45,8 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
        },k)
        if(width===320||width===1280){
          await step(k,15)
-         assert.equal(await p.locator('.drawing').count(),1)
-         assert.equal(await p.locator('pre.capture').count(),0)
+         assert.equal(await p.locator('.drawing').count(),2)
+         assert.equal(await p.locator('pre.capture').count(),await p.evaluate(k=>Number(!!pages[k].code),k))
          assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),k+' overflow')
        }
      }
@@ -86,7 +86,7 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
    for(const [term,id,anchor] of [['srcStageMask','D09','code'],['baseArrayLayer','D07','code'],['vkGetDeviceQueue','D04','detail']]){
      await change('#library')
      await p.locator('input[type=search]').fill(term)
-     await p.locator('#results [href="#read/'+id+'/30/'+anchor+'"]').click()
+     await p.locator('#results [href="#read/'+id+'/'+anchor+'"]').click()
      await p.waitForSelector('[data-record="'+id+'"]')
      const el=p.locator(anchor==='code'?'.capture':'.extension p:first-of-type').first()
      assert.ok((await el.innerText()).includes(term))
@@ -94,11 +94,11 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
    }
    await change('#library')
    await p.locator('input[type=search]').fill('不能只比较整张图像的句柄')
-   await p.locator('#results [href="#read/D07/15/review"]').click()
+   await p.locator('#results [href="#read/D07/review"]').click()
    await p.waitForSelector('.review details[open]')
    await change('#library')
    await p.locator('input[type=search]').fill('vkCmdBeginRendering')
-   await p.locator('#results [href^="#read/B08/"]').first().click()
+   await p.locator('#results [href^="#read/B08"]').first().click()
    await p.waitForSelector('[data-record="B08"]')
    assert.equal(await p.evaluate(()=>localStorage.length),0)
    await step('D09',30)
@@ -108,7 +108,7 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
    await p.locator('.clips textarea').fill('写后读的依赖')
    await p.locator('.keep').click()
    await p.goto(home+'courses/index.html')
-   await p.locator('.read-start .secondary').click()
+   await p.locator('.read-start .action').click()
    await p.waitForSelector('[data-record="D09"]')
    assert.equal(await p.locator('.drawing').count(),2)
    await p.locator('.finish-read').click()
@@ -120,7 +120,7 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
    await p.click('.bookrow a')
    await p.waitForSelector('[data-record="D09"]')
    assert.equal(await p.locator('.drawing').count(),2)
-   assert.equal(new URL(p.url()).hash,'#read/D09/30/fig-M08-C07')
+   assert.equal(new URL(p.url()).hash,'#read/D09/fig-M08-C07')
    await p.waitForFunction(()=>{const box=document.querySelector('.extension .drawing').getBoundingClientRect();return box.top<innerHeight && box.bottom>0})
    assert.equal(await p.evaluate(()=>journal.pointer('course')),'D10/30/0')
    if(errors.length)throw Error(errors.length+' issues\n'+errors.slice(0,25).join('\n'))

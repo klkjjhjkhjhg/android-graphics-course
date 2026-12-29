@@ -21,7 +21,7 @@ for(let width of [360,1280]){
  await check()
  for(let n=1;n<=8;n++)for(let d of [15,30]){
    await p.goto(home+'#theory/'+n+'/'+d)
-   await p.waitForFunction(([n,d])=>document.querySelector('.spine a[aria-current=true]')?.hash==='#theory/'+n+'/'+d&&document.querySelectorAll('.drawing').length===d/5,[n,d])
+   await p.waitForFunction(([n,d])=>document.querySelector('.spine a[aria-current=true]')?.hash==='#theory/'+n&&document.querySelectorAll('.drawing').length===6,[n,d])
    await check()
    if(await p.evaluate(()=>[...document.querySelectorAll('.drawing')].some(x=>{
      const canvas=x.shadowRoot.querySelector('.canvas')
@@ -31,23 +31,24 @@ for(let width of [360,1280]){
  }
  await p.goto(home+'#theory/3/15')
  await p.click('.outline a:nth-of-type(2)')
- await p.waitForFunction(()=>location.hash==='#theory/3/15/2')
+ await p.waitForFunction(()=>location.hash==='#theory/3/2')
  if(await p.evaluate(()=>localStorage.length))throw Error('browsing wrote progress')
  await p.locator('[data-record="c3.2"] [data-pin]').click()
  if(await p.evaluate(()=>journal.state('c3.2')!==0))throw Error('pin changed progress')
  await p.goto(home)
  await p.waitForSelector('.hero')
  await p.locator('.hero a').last().click()
- await p.waitForFunction(()=>location.hash==='#theory/3/30/2'&&document.querySelector('.concept:nth-of-type(2)')&&Math.abs(document.querySelectorAll('.concept')[1].getBoundingClientRect().top)<24)
+ await p.waitForFunction(()=>location.hash==='#theory/3/2'&&document.querySelector('.concept:nth-of-type(2)')&&Math.abs(document.querySelectorAll('.concept')[1].getBoundingClientRect().top)<24)
  await p.click('.pause')
- await p.waitForSelector('.hero a[href="#theory/4/15"]')
+ await p.waitForSelector('.hero a[href="#theory/4"]')
  console.log(width,'16 theory paths, resume and handoff ok')
- for(let j=0;j<3;j++)for(let d of [15,30]){
+ for(let j=0;j<3;j++){
+ const d=j===0?15:30
  await p.goto(home+'#session/'+j+'/'+d)
  await p.waitForSelector('#play')
  await p.click('#play');await p.click('#play');await p.click('#step');await p.click('#prev');await p.click('#all')
  await check()
- for(let i=0;i<(d===15?3:5);i++){
+ for(let i=0;i<5;i++){
  if(await p.locator('textarea').count()){
  await p.fill('textarea','note'+i);await p.reload()
  if(await p.inputValue('textarea')!=='note'+i)throw Error('note')
