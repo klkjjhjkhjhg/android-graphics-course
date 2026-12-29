@@ -1,6 +1,7 @@
 """Bundle first-pass lectures with existing reference figures for offline use."""
 import json
 from hashlib import sha256
+import android_art  # framework, buffers and display
 import field_art  # register the domain illustrations
 from pathlib import Path
 from diagrams import draw
