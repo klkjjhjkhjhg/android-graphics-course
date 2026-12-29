@@ -82,6 +82,7 @@ const reading=(()=>{
    <a href="${destination}">${next?'只浏览下一节':'返回本领域'}</a>${prev?`<a href="${url(prev,d)}">← 上一节</a>`:''}</div></div>
    </div></div>`
    root.querySelectorAll('.drawing').forEach(mount)
+   estimate.connect(root,id)
    journal.connect(root,()=>['course',id+'/'+d+'/0'])
    finish(root,id,next||id,d)
  }
