@@ -49,7 +49,7 @@ function render(){
  app.innerHTML=`<header><nav><a class="brand" href="#"><i></i> Android 图形架构</a>
  <a href="#records">我的记录</a><a href="#atlas">地图</a><a href="#paths">学习路径</a><a href="#library">章节检索</a></nav></header>
  <main>${page==='library'?`<section class="wide"><small>REFERENCE / 173</small><h1>深度章节</h1>${resources}
- <input type="search" placeholder="搜索章节，如 Binder、模糊、M16" aria-label="搜索章节"><div id="results"></div></section>`:
+ <input type="search" placeholder="搜索专题或章节，如 Render Pass、模糊、M16" aria-label="搜索章节"><div id="results"></div></section>`:
  page==='paths'?`<section class="wide"><small>STUDY ROUTES</small><h1>选择学习路径</h1>${reading.entry()}${returnTheory()}<p><a href="#atlas">先看技术栈与图像生命周期 →</a>　也可按领域和阅读优先级查阅章节。</p>${resources}<p>先学全景，再按手头的问题选一条专题。每节约 3 分钟，源码选读。相同导读的进度共用。</p>
  ${paths.map(([title,ids],j)=>`<article><small>0${j+1} / 已学 ${ids.filter(finished).length} · 共 ${ids.length} 节</small><h2>${title}</h2><p>${ids.map(id=>id>=6?moduleName(id-6):['通信','Binder','触摸','缓冲','帧时间','归因'][id]).join(' → ')}</p><a class="action" href="${url(ids.find(id=>!finished(id))??ids[0],j)}">进入路径 →</a></article>`).join('')}</section>`:
  `<aside>${returnTheory()}<br><a href="#paths">切换路径 ⇄</a><h2>${k<0?'模块导读':name}</h2>
@@ -82,7 +82,7 @@ function render(){
  const input=app.querySelector('input')
  function filter(){
  const q=input.value.trim().toLowerCase()
- app.querySelector('#results').innerHTML=modules.map(([,title,all],j)=>{
+ app.querySelector('#results').innerHTML=reading.search(q)+modules.map(([,title,all],j)=>{
  const ids=Object.keys(all).filter(id=>(id+' '+title+' '+all[id]).toLowerCase().includes(q))
  return ids.length?`<article><a class="guide" href="${url(j+6,paths.findIndex(([,ids])=>ids.includes(j+6)))}">先看图解 →</a><h2>M${num(j+1)}　${title}</h2>${ids.map(link).join('')}</article>`:''
  }).join('')||'<p>没有匹配章节，请换个关键词。</p>'
@@ -104,9 +104,8 @@ function render(){
 }
 window.onhashchange=event=>{
  render()
- if(location.hash.startsWith('#atlas/')&&document.querySelector('#field-index:not(:empty)')){
-   document.querySelector('#field-index').scrollIntoView()
- }else if(location.hash.startsWith('#map/') && event.oldURL.includes('#map')){
+ if(location.hash.startsWith('#atlas/')&&document.querySelector('#field-index:not(:empty)'))return
+ if(location.hash.startsWith('#map/') && event.oldURL.includes('#map')){
    const old=event.oldURL.split('#map')[1].split('/')
    const now=location.hash.split('/')
    const jump=Number(old[1]||1)!==Number(now[1])&&Number(old[2]||0)===Number(now[2])

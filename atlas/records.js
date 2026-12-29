@@ -119,7 +119,7 @@ const journal=(()=>{
    const box=sel.getRangeAt(0)
    const node=box.commonAncestorContainer
    const source=(node.nodeType===1?node:node.parentElement)?.closest('.concept,section.chapter,.prose')
-   const id=(source?.matches('.prose')?source.closest('main'):source)?.querySelector('[data-record]')?.dataset.record
+   const id=(source?.matches('.prose')?source.closest('main'):source)?.querySelector('[data-record]')?.dataset.record||source?.closest('.reading')?.closest('main')?.querySelector('[data-record]')?.dataset.record
    if(!id)return
    const quote=sel.toString().slice(0,2000)
    floating=document.createElement('button')
@@ -147,6 +147,7 @@ const journal=(()=>{
     <p>主动选择状态会保存续学位置。只想留书签可点「记到这里」。复习完全由你安排。</p>
     <div class="legendLevels">${states.map((v,i)=>`<span class="level l${i}">${v}</span>`).join('')}</div>
     <details><summary>全景十讲　${tally(reading.series("T"))}</summary>${reading.outline()}</details>
+    <details><summary>领域专题与进度</summary>${reading.directoryList()}</details>
     <p>下方 Android 八讲每讲的 1、2、3 分别对应三个核心概念，点击可回到正文。</p><div class="tilemap">${units.map(([name],i)=>`<div><a href="${theoryHref(i+1,readingTime())}">${i+1} · ${name} ${badge('u'+(i+1))}</a><div>${sub(i+1).map((id,j)=>`<a title="${units[i][4][j][0]}" href="${theoryHref(i+1,readingTime(),j+1)}" class="level l${state(id)}">${j+1}</a>`).join('')}</div>概念 ${tally(sub(i+1))}</div>`).join('')}</div>
     <details><summary>展开深度地图 · 17 个模块，173 章</summary>${modules.map(([folder,name,chapters],i)=>`<p>M${i+1}　${escape(name)}　${tally(Object.keys(chapters))}</p><div class="legendLevels">${Object.keys(chapters).map(id=>`<a href="${chapter(id)}" class="level l${state(id)}" title="${escape(chapters[id])} · ${states[state(id)]}">${id.slice(-2)}</a>`).join('')}</div>`).join('')}</details>
    <div id="privateSync"></div>

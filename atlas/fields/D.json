@@ -1,0 +1,454 @@
+[
+  {
+    "id": "D01",
+    "title": "图形 API 与一次 GPU 抓帧",
+    "lead": "面板上有两张圆角卡片，一次 GPU 抓帧里却很难找到名为“画卡片”的命令。框架处理界面状态，Skia 等绘制库把图形操作组织成几何、纹理与绘制状态，图形 API 负责描述资源和设备工作。相邻的操作可能被合批，一个滤镜也可能被拆成多次绘制。",
+    "figure": "沿一次 GPU 绘制向上查来源",
+    "nodes": [
+      "一次绘制命令",
+      "输出附件",
+      "目标图像",
+      "对应界面区域"
+    ],
+    "verbs": [
+      "查绑定",
+      "定位视图和图像",
+      "比较变化"
+    ],
+    "caption": "从抓帧里的结果反查绘制来源。离屏目标需要沿后续读取者继续追，才能接回窗口。",
+    "deep": "在 Android GPU Inspector（AGI）的单帧记录里选中一次 vkCmdDraw，结合 Pipeline 和 State 查看当前管线、裁剪和附件，比较前后绘制结果。如果变化只落在一张临时纹理上，再查哪些命令读取了它。要确认命令来自哪个上层效果，可以控制只有一张卡片变化并重新抓帧。抓帧说明本次记录的工作结构，实时耗时还需另查运行时轨迹。",
+    "question": "卡片从两张变成三张，绘制命令数没变，说明第三张没画吗？",
+    "answer": "不能这样判断。新增几何可能并入已有批次，也可能只改变了一个实例参数。核对绘制范围、参数和目标图像的变化。",
+    "refs": [
+      "0601",
+      "0608",
+      "0509"
+    ],
+    "source": [
+      "Android Developers · AGI 单帧分析",
+      "https://developer.android.com/agi/frame-trace/frame-profiler"
+    ],
+    "code": "抓帧阅读示例 · 序号与对象名为假设值\nDraw 17 → 颜色附件 T，出现卡片轮廓\nDraw 24 → 采样 T，写窗口图像 W\n沿 W 回查 T，保留两个命令编号",
+    "bridge": "将两次绘制放到框架、绘制库和驱动之间。抓帧能看到设备命令，通常需要调试标记或对照实验才能确认它来自哪个界面对象。"
+  },
+  {
+    "id": "D02",
+    "title": "OpenGL ES 的当前状态",
+    "lead": "同一段绘制代码先画小纹理，再画完整窗口。切回窗口后画面只覆盖左下角，原因可能是视口仍然只有小纹理那么大。OpenGL ES（GLES）命令依赖当前上下文保存的状态。EGL 将上下文和绘图表面关联到线程，帧缓冲绑定与视口大小则由不同的 GL 调用改变。",
+    "figure": "切回窗口时还要检查视口",
+    "nodes": [
+      "当前 EGL 上下文",
+      "离屏帧缓冲 FBO",
+      "默认帧缓冲",
+      "窗口绘制"
+    ],
+    "verbs": [
+      "绑定离屏目标",
+      "重新绑定 0",
+      "恢复视口后画"
+    ],
+    "caption": "假定 EGL 的绘图表面是窗口。绑定默认帧缓冲后，上一轮设置的 GL 视口仍需单独处理。",
+    "deep": "阅读 GLES 代码时，从目标 draw 向前找最后一次生效的 framebuffer、viewport、scissor 和 program 设置。示例把 256 × 256 的离屏目标切换到 1080 × 2400 的窗口。如果视口仍为 256 × 256，覆盖全裁剪空间的矩形也只能映射到那块区域。修正视口后若边缘仍缺失，再查裁剪测试是否开启及其矩形，最后确认交换的是同一个 EGLSurface。",
+    "question": "把离屏纹理换成更大尺寸，能保证下一次绘制覆盖整张图吗？",
+    "answer": "还要核对视口变换、裁剪、几何覆盖和实际绑定目标。纹理尺寸只确定了可用存储的范围。",
+    "refs": [
+      "0611",
+      "0615"
+    ],
+    "source": [
+      "AOSP · EGLSurface 与 OpenGL ES",
+      "https://source.android.com/docs/core/graphics/arch-egl-opengl"
+    ],
+    "code": "调用示意 · 省略上下文创建、附件与绘制参数\nglBindFramebuffer(GL_FRAMEBUFFER, offscreen)\nglViewport(0, 0, 256, 256)\ndrawCard()\nglBindFramebuffer(GL_FRAMEBUFFER, 0)\nglViewport(0, 0, 1080, 2400)\ndrawWindow()",
+    "bridge": "在图里找 EGL 窗口表面。绑定自建 FBO 期间的绘制不会自动出现在窗口表面，检查结果有没有被用于后续的窗口绘制。"
+  },
+  {
+    "id": "D03",
+    "title": "Vulkan 的显式管理模型",
+    "lead": "把背景先写到图像 A，再把 A 当作纹理画进图像 B，涉及两种不同的访问。使用 Vulkan 时，调用方需要声明图像用途、组织命令、表达写入到读取的依赖，并保证对象在设备使用期间有效。这里的调用方可能是应用自建的渲染器，也可能是 Skia 的后端。",
+    "figure": "两次绘制之间必须交代清楚的事",
+    "nodes": [
+      "创建图像 A",
+      "向 A 写颜色",
+      "A 可供采样",
+      "绘制到 B"
+    ],
+    "verbs": [
+      "声明附件用途",
+      "同步并转换布局",
+      "片元读取 A"
+    ],
+    "caption": "假定 A 同时支持颜色附件和采样用途，两次绘制在同一队列的不同渲染实例中，内容需要保留。",
+    "deep": "查一个两阶段模糊效果，先看图像创建时是否同时包含 COLOR_ATTACHMENT 和 SAMPLED 用途，再核对第一次绘制确实保存了结果。随后在命令流里找到这张图像的布局变化和读写依赖，最后用第二次绘制绑定的图像视图确认它读的是 A。若只看两个 draw 的先后，很容易忽略前一个阶段产生的像素能否被后一个阶段看见。",
+    "question": "两次绘制都录在同一个命令缓冲里，可以省掉对 A 的同步分析吗？",
+    "answer": "仍然要证明写入与采样之间存在正确的执行和内存依赖。它可以通过不同机制建立，记录顺序本身不能给出这份证明。",
+    "refs": [
+      "0607",
+      "0608",
+      "0617"
+    ],
+    "source": [
+      "Khronos · Vulkan Fundamentals",
+      "https://docs.vulkan.org/spec/latest/chapters/fundamentals.html"
+    ],
+    "code": "同队列伪代码 · 省略资源绑定和各次绘制参数\nrender(target=A, store=STORE)\nmakeSampledAfterColorWrite(A)\nrender(target=B, sample=A)",
+    "bridge": "回到 Skia 的路径，区分应用提供的绘制操作和底层后端组织的资源状态。调用方未写显式屏障，不能说明后端没有处理依赖。"
+  },
+  {
+    "id": "D04",
+    "title": "实例、物理设备、逻辑设备和队列",
+    "lead": "设备能运行 Vulkan，为什么某个窗口仍用不了期望的呈现模式？先把询问对象分开。实例提供枚举入口，物理设备报告可用能力，逻辑设备承载本次启用的功能与队列。一个队列族说明一组队列支持哪些操作，呈现能力还需结合目标表面检查。",
+    "figure": "从枚举候选设备到获取队列",
+    "nodes": [
+      "VkInstance",
+      "物理设备",
+      "队列族与功能",
+      "VkDevice",
+      "VkQueue"
+    ],
+    "verbs": [
+      "枚举",
+      "核查支持",
+      "选择并请求",
+      "取得队列"
+    ],
+    "caption": "图中是选择过程。VkSurfaceKHR 表示呈现目标，需在选择呈现队列时一起核对。",
+    "deep": "看创建代码时圈出 vkCreateDevice 请求的队列族、队列数、扩展以及功能结构链。再看 vkGetDeviceQueue 传入的族索引和族内队列索引，区分两者。假设只向族 2 请求一条普通队列，族内索引应为 0。即使选定队列能呈现到窗口，也要另查该表面的格式、颜色空间和呈现模式，再决定交换链参数。",
+    "question": "日志里的 queueFamilyIndex 为 2，说明应用用了三条队列吗？",
+    "answer": "2 只是族编号。创建时请求的 queueCount 和实际提交时使用的队列句柄才能说明队列数量与使用情况。",
+    "refs": [
+      "1605",
+      "0613"
+    ],
+    "source": [
+      "Khronos · 设备与队列",
+      "https://docs.vulkan.org/spec/latest/chapters/devsandqueues.html"
+    ],
+    "code": "创建记录示例 · 省略其他字段\nqueueFamilyIndex = 2\nqueueCount = 1\nvkCreateDevice(physicalDevice, …)\nvkGetDeviceQueue(device, 2, 0, …)",
+    "bridge": "再多看一层 Android 窗口约束。队列族能够呈现，只说明有这项能力。具体模式仍要针对当前表面查询。"
+  },
+  {
+    "id": "D05",
+    "title": "命令缓冲、队列与复用时机",
+    "lead": "CPU 已经返回，下一帧能否立即重录同一个命令缓冲？Vulkan 将录制、提交和设备执行分开。vkEndCommandBuffer 结束录制，队列提交后命令缓冲会进入待完成状态。在设备仍持有这批工作期间，应用不能重置或重录它。",
+    "figure": "一次可重用主命令缓冲的状态变化",
+    "nodes": [
+      "初始",
+      "录制中",
+      "可执行",
+      "待完成",
+      "可执行"
+    ],
+    "verbs": [
+      "开始录制",
+      "结束录制",
+      "提交队列",
+      "执行完成"
+    ],
+    "caption": "这里没有使用一次性提交标志。带 ONE_TIME_SUBMIT 的命令缓冲执行完成后进入失效状态，重录前需要重置。",
+    "deep": "抓帧时记下提交包含的主命令缓冲句柄，若有 vkCmdExecuteCommands，再展开引用的次级命令缓冲。复用前确认所有相关提交都已完成。示例只提交一次，等对应 fence 成功后再单独重置。命令池必须允许逐个重置。若改为重置整个池，池内其他命令缓冲也不能仍在执行。多线程录制还要协调对命令池的并发访问。",
+    "question": "一个提交的 fence 已满足，能否重置这个线程使用的整个命令池？",
+    "answer": "先核对池中所有命令缓冲的在途提交。一份提交的 fence 只覆盖其同步范围内的工作。",
+    "refs": [
+      "1602",
+      "0205"
+    ],
+    "source": [
+      "Khronos · 命令缓冲生命周期",
+      "https://docs.vulkan.org/spec/latest/chapters/cmdbuffers.html"
+    ],
+    "code": "调用示意 · 省略参数，假设返回成功且仅一次提交\nvkBeginCommandBuffer(C, …)\nrecordDraws(C)\nvkEndCommandBuffer(C)\nvkQueueSubmit(Q, …, F)\nvkWaitForFences(device, …, F, …)\nvkResetCommandBuffer(C, 0)",
+    "bridge": "图中的帧槽可以容纳本帧专用的命令缓冲。等它空闲所依据的完成信号，与取得哪一张交换链图像要分开读。"
+  },
+  {
+    "id": "D06",
+    "title": "管线状态与动态裁剪",
+    "lead": "同一种卡片材质画两次，第二次只露出右半边。两次 draw 可以绑定同一个图形管线，在它们之间改动动态 scissor。图形管线描述着色器和一组图形状态，哪些值在创建时固定、哪些值在录制时设置，由采用的管线配置和支持的特性决定。",
+    "figure": "一条管线怎样画出两个裁剪范围",
+    "nodes": [
+      "管线 P",
+      "裁剪框 A",
+      "绘制左区",
+      "裁剪框 B",
+      "绘制右区"
+    ],
+    "verbs": [
+      "设动态裁剪",
+      "执行绘制",
+      "更换裁剪",
+      "再次绘制"
+    ],
+    "caption": "假定视口覆盖整张图，管线 P 使用动态裁剪，A 和 B 分别覆盖左右两区。",
+    "deep": "在 AGI 里对照两次 draw 的 Pipeline 和 State，先核对管线句柄、着色器和混合状态，再回到命令序列找 vkCmdSetScissor。若裁剪值静态写在管线创建参数里，排查方向就转为管线切换。如果动态值中间被另一条静态管线覆盖，重新使用动态管线前要按状态有效期规则核查是否需要重设。比较命令时也要把目标附件纳入记录。",
+    "question": "两次绘制使用同样的顶点和片元着色器，能断定它们共享同一条管线吗？",
+    "answer": "还要检查混合、深度模板、采样数、附件格式和动态状态等条件。着色器相同只说明部分配置相同。",
+    "refs": [
+      "0607",
+      "0608"
+    ],
+    "source": [
+      "Khronos · 动态管线状态",
+      "https://docs.vulkan.org/guide/latest/dynamic_state.html"
+    ],
+    "code": "调用示意 · 省略其他已设置的绘制状态与参数\nvkCmdBindPipeline(C, GRAPHICS, P)\nvkCmdSetScissor(C, 0, 1, &left)\nvkCmdDraw(C, …)\nvkCmdSetScissor(C, 0, 1, &right)\nvkCmdDraw(C, …)",
+    "bridge": "下图从矩形操作追到管线。遇到两次绘制共用同一管线时，再找中间是否更新了动态状态或描述符。"
+  },
+  {
+    "id": "D07",
+    "title": "沿描述符找到真正的输入图像",
+    "lead": "卡片出现了上一帧的模糊背景。先查片元着色器预期从哪个资源槽读取，再从这次 draw 的有效绑定找到实际输入。传统描述符集模型中，管线布局规定各组资源的接口，描述符集填入实际资源。图像视图还会限定着色器能看到的层和 mip 范围。",
+    "figure": "从着色器的资源槽反查到图像子资源",
+    "nodes": [
+      "set 1, binding 3",
+      "描述符集 S",
+      "图像视图 V",
+      "图像 A 的第 2 层"
+    ],
+    "verbs": [
+      "定位绑定集",
+      "读第 3 号绑定",
+      "解析视图范围"
+    ],
+    "caption": "本例使用组合图像采样器，绑定号为 3，描述符数组下标为 0。采样器规定如何取样，视图规定可见范围。",
+    "deep": "从片元着色器定位 set 和 binding，在 draw 当时的状态里核对 set 1 绑定的句柄，再看第 3 号绑定指向的 imageView 与 sampler。若视图绑定到错误的数组层，即使 VkImage 句柄相同也会取错内容。若视图正确，继续查该区域最后一次写入与同步。描述符中声明的 imageLayout 说明访问时的预期布局，单改该字段不会执行布局转换。",
+    "question": "图像句柄一致、颜色却像另一张图，应先核对什么？",
+    "answer": "先对照视图覆盖的数组层、mip 范围与格式，再核对着色器坐标、采样器和上一次写入。不能只比较整张图像的句柄。",
+    "refs": [
+      "0605",
+      "0614",
+      "0810"
+    ],
+    "source": [
+      "Khronos · 描述符集与资源绑定",
+      "https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html"
+    ],
+    "code": "抓帧状态示例 · 对象名和下标为假设值\nDraw 24 → set 1 = S\nS.binding[3], element 0 → view V, sampler K\nV → image A, baseArrayLayer 2, layerCount 1\nV → baseMipLevel 0, levelCount 1",
+    "bridge": "若描述符指向外部输入，图像身份一致也不能保证内容帧相同。沿图查外部图最近一次更新与读取依赖。"
+  },
+  {
+    "id": "D08",
+    "title": "图像对象与设备内存",
+    "lead": "加了两张中间图，图像对象计数增加了两个，系统内存曲线却没明显跳变。普通非稀疏图像可以绑定到已有内存块的不同区间。VkImage 描述格式、尺寸和用途，VkDeviceMemory 表示分配，绑定操作把两者关联起来。资源数量与新分配次数因此可能不同。",
+    "figure": "两张互不重叠的图像可以共用一个内存块",
+    "nodes": [
+      "图像 A、B",
+      "两份内存要求",
+      "兼容的 8 MiB 块",
+      "分区绑定"
+    ],
+    "verbs": [
+      "分别查询",
+      "选内存类型",
+      "按偏移绑定"
+    ],
+    "caption": "假设两张图都允许子分配，查询所得大小各 3 MiB，对齐要求为 1 MiB。偏移 0 和 3 MiB 满足要求，余下 2 MiB。",
+    "deep": "读分配器时找 size、alignment、memoryTypeBits，确认所选内存类型对两张图都有效。再按实际偏移画出区间，检查是否要求专用分配、是否仍有在途访问，以及释放后分配器有没有把大块留在池中。示例的 3 MiB 来自假设的查询结果。实际图像可能有对齐、平铺和元数据开销，仅凭宽度乘高度乘像素字节数无法复原分配大小。",
+    "question": "销毁图像 A 后，系统统计会立即下降 3 MiB 吗？",
+    "answer": "如果 B 仍使用这块分配，分配器通常只能回收 A 所在的区间供以后使用。进一步区分资源绑定量、内存块分配量与实际驻留量。",
+    "refs": [
+      "0614",
+      "0811",
+      "0909"
+    ],
+    "source": [
+      "Khronos · Vulkan 内存分配与子分配",
+      "https://docs.vulkan.org/guide/latest/memory_allocation.html"
+    ],
+    "code": "分配示例 · 单位 MiB，区间左闭右开\nVkDeviceMemory M = 8\nA → M [0, 3)\nB → M [3, 6)\n可用 → M [6, 8)",
+    "bridge": "把本例和资源池放在一起看。分配器允许复用一段空闲存储，并不代表画面内容也符合下一次读者的要求。"
+  },
+  {
+    "id": "D09",
+    "title": "屏障、信号量与提交完成",
+    "lead": "第一轮绘制把背景写入颜色附件 A，下一轮在片元着色器中采样 A。关键的写入发生在颜色附件输出阶段。片元着色器算出颜色后，还可能经过混合再写入附件。用屏障（Barrier）描述队列内依赖。跨队列协作可用信号量（Semaphore），主机还可以用栅栏（Fence）观察提交完成。",
+    "figure": "一次从颜色写入到片元采样的依赖",
+    "nodes": [
+      "颜色附件输出",
+      "A 的写入结果",
+      "A 的采样布局",
+      "片元着色器"
+    ],
+    "verbs": [
+      "写入",
+      "屏障与布局转换",
+      "采样读取"
+    ],
+    "caption": "同一队列、相同子资源、前次结果已保存。本例在两次动态渲染实例之间使用同步 2 的图像屏障。",
+    "deep": "从抓帧核对屏障的 image、subresourceRange、旧新布局和两端的 stage、access。屏障需要覆盖实际读取的层和 mip。若另一队列负责消费，还需使用信号量等机制跨队列建立依赖。独占资源跨队列族转移时还要检查所有权。一个覆盖整批工作的提交 fence 只给出这批工作已完成的证据，无法告诉主机每次写入各自在何时完成。",
+    "question": "把来源阶段写成 FRAGMENT_SHADER，来源访问却是 COLOR_ATTACHMENT_WRITE，哪里有问题？",
+    "answer": "来源阶段没覆盖颜色附件输出写入。这里使用 COLOR_ATTACHMENT_OUTPUT 与颜色附件写访问配对，消费端选择实际采样阶段和采样读访问。",
+    "refs": [
+      "0807",
+      "1407",
+      "1602"
+    ],
+    "source": [
+      "Khronos · 同步示例与图像依赖",
+      "https://docs.vulkan.org/guide/latest/synchronization_examples.html"
+    ],
+    "code": "VkImageMemoryBarrier2 字段示意 · 省略枚举前缀、后缀和其他参数\nsrcStageMask  = COLOR_ATTACHMENT_OUTPUT\nsrcAccessMask = COLOR_ATTACHMENT_WRITE\ndstStageMask  = FRAGMENT_SHADER\ndstAccessMask = SHADER_SAMPLED_READ\noldLayout = COLOR_ATTACHMENT_OPTIMAL\nnewLayout = SHADER_READ_ONLY_OPTIMAL",
+    "bridge": "对照图像进入窗口队列后的依赖。队列内屏障保护设备工作之间的访问，跨组件移交还要看具体缓冲附带的就绪和释放信号。"
+  },
+  {
+    "id": "D10",
+    "title": "窗口系统集成与交换链复用",
+    "lead": "Vulkan 通过窗口系统集成（WSI）把交换链图像交给呈现系统。渲染器有两个在途帧槽，交换链却可以有三张图。第 0 个帧槽本轮取得图像 2，下次可能用图像 1。帧槽管理调用方资源，图像索引由获取操作返回。判断同步对象何时能复用，要先看它保护的是哪次使用。",
+    "figure": "第三次提交复用槽 0，却取得图像 1",
+    "nodes": [
+      "槽 0 可复用",
+      "取得图像 1",
+      "绘制到图像 1",
+      "提交呈现请求"
+    ],
+    "verbs": [
+      "获取图像",
+      "等待获取信号",
+      "呈现等待 S1"
+    ],
+    "caption": "示例使用二值信号量，令呈现等待的 S 按图像索引分配。命令资源和提交 fence 仍按帧槽管理。",
+    "deep": "对照 vkAcquireNextImageKHR 输出的 imageIndex、队列提交中发信号的对象，以及 vkQueuePresentKHR 的等待列表。绘制提交的 fence 已满足，仍不足以证明呈现操作已消费对应信号量。使用按图像分配的方案时，下一次获取同一图像并等待其获取同步后，才有依据复用这个信号量。若交换链重建，还需单独验证旧交换链资源的最后使用者。",
+    "question": "第四轮取得图像 2，为什么不能只等帧槽 1 对应的提交 fence 再复用 S2？",
+    "answer": "槽 1 的 fence 保护其提交工作。S2 上一轮与图像 2 的呈现等待相关，要重新取得图像 2 并满足对应的获取同步，或者使用能证明该次呈现等待已经完成的机制。",
+    "refs": [
+      "1602",
+      "0613",
+      "0620"
+    ],
+    "source": [
+      "Khronos · 交换链呈现信号量的复用",
+      "https://docs.vulkan.org/guide/latest/swapchain_semaphore_reuse.html"
+    ],
+    "code": "四轮提交示例 · 各列索引独立读取\n轮次       1   2   3   4\n帧槽       0   1   0   1\n图像       2   0   1   2\n呈现等待   S2  S0  S1  S2",
+    "bridge": "用同样的方法沿帧槽和图像索引读两行资源。帧槽允许复用后，检查仍然属于呈现侧的对象有没有被提前重用。"
+  },
+  {
+    "id": "D11",
+    "title": "Android 的 Vulkan 加载器与驱动",
+    "lead": "性能样本集中在 libvulkan.so，能归因到 GPU 驱动吗？先看这是谁的代码。Android 平台加载器提供 Vulkan 入口，负责发现驱动、分派函数，还承担窗口系统集成的大量工作。启用的 Vulkan Layer 也可以拦截调用，用于校验或记录。",
+    "figure": "沿设备命令查调用经过的模块",
+    "nodes": [
+      "调用方",
+      "加载器入口",
+      "可选的 Layer",
+      "设备驱动"
+    ],
+    "verbs": [
+      "调用导出符号",
+      "按对象分派",
+      "继续转发"
+    ],
+    "caption": "这是通过导出入口调用设备命令的一种情况。获取函数指针可改变可见调用栈，窗口接口还有平台实现。",
+    "deep": "以 Android 16 的交换链为例，先定位 libvulkan 的 AcquireNextImageKHR，区分等待窗口 dequeueBuffer 和调用驱动 AcquireImageANDROID 的位置。呈现时再看设备端的 QueueSignalReleaseImageANDROID 与窗口 queueBuffer。记录抓帧层的配置，区分线程实际运行和等待，不能用包含子调用的总时间代替驱动执行时间。",
+    "question": "发现 vkAcquireNextImageKHR 耗时 6 ms，就可以说驱动执行了 6 ms 吗？",
+    "answer": "还需看内部调用与线程状态。可能在等窗口缓冲，也可能有加载器、工具层或设备端调用的开销。分别定位后再计算对应区间。",
+    "refs": [
+      "0613",
+      "1605",
+      "1405"
+    ],
+    "source": [
+      "AOSP · Vulkan 加载器与驱动",
+      "https://source.android.com/docs/core/graphics/implement-vulkan"
+    ],
+    "code": "Android 16 源码阅读 · swapchain.cpp，普通非共享路径节选位置\n2220  AcquireNextImageKHR\n2262  window → dequeueBuffer\n2358  driver → AcquireImageANDROID\n2508  dispatch → QueueSignalReleaseImageANDROID\n2551  window → queueBuffer",
+    "bridge": "沿图中通往窗口的两条调用路径确认入口。即使最终都向原生窗口排队，管理图像和处理同步的实现仍可能不同。"
+  },
+  {
+    "id": "D12",
+    "title": "ANGLE 让 GLES 抓帧出现 Vulkan 命令",
+    "lead": "程序明明在调用 OpenGL ES，抓帧却显示 vkCmdDraw。ANGLE 可以接收 GLES 调用，把当前状态、资源和绘制操作翻译到所选后端。当后端为 Vulkan 时，抓到的就是翻译后的命令。尤其要区分正常运行时选用的实现和分析工具为了采集所引入的实现。",
+    "figure": "AGI 的 OpenGL on ANGLE 采集路径",
+    "nodes": [
+      "应用 GLES 调用",
+      "采集用 ANGLE",
+      "Vulkan 命令",
+      "AGI 单帧记录"
+    ],
+    "verbs": [
+      "进入翻译层",
+      "组织后端工作",
+      "记录"
+    ],
+    "caption": "图中描述 AGI 的一种采集模式。一次 draw 前的大量状态设置可以在翻译时汇合，不能按函数条数逐项配对。",
+    "deep": "先查看本次捕获选择的是 Vulkan 还是 OpenGL on ANGLE。后一种模式会使用专门的 ANGLE 构建。读记录时，可用目标纹理和裁剪变化定位命令，再用原程序相同的场景对照。要判断量产路径，需另外核对未抓帧时目标进程加载的 EGL 实现和实际调用栈。采集模式改变了后端时，命令组织和耗时也可能改变。",
+    "question": "AGI 里出现 Vulkan 管线，能证明正式版本已经从 GLES 迁到了 Vulkan 吗？",
+    "answer": "检查采集设置和正常运行的接口入口。若捕获经过 ANGLE，它只能证实本次翻译结果，正式版本仍可能使用原来的 GLES 入口和另一套驱动实现。",
+    "refs": [
+      "1601",
+      "0610",
+      "0513"
+    ],
+    "source": [
+      "Android Developers · AGI 采集方式与面板",
+      "https://developer.android.com/agi/frame-trace/frame-profiler"
+    ],
+    "code": "两份记录的比较示例 · 非实测\n正常运行 → GLES 入口，底层实现待核实\n抓帧设置 → OpenGL on ANGLE\n单帧记录 → vkCmdDraw，注明经翻译",
+    "bridge": "下图给出从 GLES 经转换层到后端的可能路径。检查采集前后的层配置是否一致，再判断这份抓帧能代表什么。"
+  },
+  {
+    "id": "D13",
+    "title": "Skia 绘制结果怎样交给窗口",
+    "lead": "在 Android 16 的一条 HWUI Vulkan 路径里，应用没有直接调用 vkQueuePresentKHR。Skia 根据绘制任务组织设备工作，框架为这次输出准备完成依赖，将它连同原生窗口缓冲一起交回。看见变量 presentFence 时，需要根据它在哪一端产生、交给谁来解释语义。",
+    "figure": "沿写入依赖读一次 HWUI 窗口提交",
+    "nodes": [
+      "Skia 绘制目标",
+      "写完信号量",
+      "同步文件描述符",
+      "窗口队列",
+      "下游读取"
+    ],
+    "verbs": [
+      "安排完成信号",
+      "导出依赖",
+      "随缓冲交回",
+      "满足依赖后"
+    ],
+    "caption": "图示为 Android 16 Ganesh Vulkan 管线正常导出同步文件描述符的流程。获得描述符与信号满足可以发生在不同时刻。",
+    "deep": "读 finishFrame 时先看 flush 关联哪些信号量，再看 submit 和 mGetSemaphoreFdKHR。跟着 drawResult.presentFence 进入 swapBuffers，再到 VulkanSurface 的 presentCurrentBuffer 和 queueBuffer。这份依赖约束下游何时可以读图。若要回答屏幕呈现时刻，还需关联图层、显示帧与显示侧反馈。",
+    "question": "在 swapBuffers 看见 presentFence 已经传给窗口，能否断定图像此刻可以读？",
+    "answer": "还要看信号是否已满足，或消费侧的 GPU 等待是否已经执行。传递描述符只是把需要等待的条件交给下游。",
+    "refs": [
+      "0619",
+      "0807",
+      "1004"
+    ],
+    "source": [
+      "AOSP Android 16 · VulkanManager::finishFrame",
+      "https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/libs/hwui/renderthread/VulkanManager.cpp#716"
+    ],
+    "code": "源码阅读示例 · 只列关键调用与值的去向\nfinishFrame → flush → submit\nmGetSemaphoreFdKHR → drawResult.presentFence\nswapBuffers → presentCurrentBuffer\nqueueBuffer → 消费端取得写入依赖",
+    "bridge": "对照源码中的提交、导出同步和窗口入队。注意变量名中带 present，仍要按该信号实际保护的读写解释它。"
+  },
+  {
+    "id": "D14",
+    "title": "Vulkan、Metal 与 D3D12 的提交边界",
+    "lead": "一份引擎报告写着“一个 command buffer，三个 pass”。把它放回 Android 上，先区分谁在组织工作、谁在录制命令，以及什么时候提交到队列。引擎的逻辑阶段可以拆分或合并，API 的录制对象也可以容纳多段工作。要比较平台路径，先让统计对象一致。",
+    "figure": "从引擎的效果名称走到可比较的命令",
+    "nodes": [
+      "引擎效果",
+      "资源读写",
+      "API 录制对象",
+      "队列提交"
+    ],
+    "verbs": [
+      "展开逻辑阶段",
+      "检查后端翻译",
+      "查提交边界"
+    ],
+    "caption": "比较的是一份工作的组织与交付过程。不同接口对状态、资源同步和命令复用有各自的规则。",
+    "deep": "看 Metal 的常见录制流程，先在 MTLCommandBuffer 中用编码器描述工作。endEncoding 结束当前编码器，还可以继续编码其他阶段，commit 才提交该命令缓冲。D3D12 中可看到关闭命令列表后经队列 ExecuteCommandLists 执行。回到 Vulkan，则分别观察渲染实例、vkEndCommandBuffer 和队列提交。跨平台对照时，先选同一输出图像，再分别计数这些边界。",
+    "question": "引擎报告三个逻辑阶段，Metal 和 Vulkan 都只提交一次，能推断两者外存流量相同吗？",
+    "answer": "不能。还需核对中间图像尺寸、格式、保存与加载方式、采样次数以及设备实际执行。提交次数没有说明图像在哪些位置被读写。",
+    "refs": [
+      "0609",
+      "0613",
+      "0617"
+    ],
+    "source": [
+      "Apple · Metal 命令组织与提交",
+      "https://developer.apple.com/library/archive/documentation/Miscellaneous/Conceptual/MetalProgrammingGuide/Cmd-Submiss/Cmd-Submiss.html"
+    ],
+    "code": "角色对照示例 · 省略创建、资源与同步参数\nVulkan   vkEndCommandBuffer → vkQueueSubmit\nMetal    endEncoding → 可继续编码 → commit\nD3D12    Close → ExecuteCommandLists",
+    "bridge": "把三个 API 的提交边界同 Skia 的工作组织对齐。录制结束和真正提交之间，仍然可能有一层资源准备与调度。"
+  }
+]

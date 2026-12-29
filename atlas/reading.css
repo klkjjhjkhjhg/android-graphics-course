@@ -26,3 +26,37 @@
  .reading .concept h2{font-size:21px}
  .fig-actions a{font-size:13px}
 }
+
+.domains,.topic-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px}
+.domains a,.topic-links a{padding:10px 6px;border-bottom:1px solid var(--line);display:block;line-height:1.55}
+.domains span{display:block;font-size:14px;color:#445c70;margin-top:4px}
+.topic-links a{display:flex;align-items:baseline;gap:8px;font-size:15px}
+.topic-links a span:first-child{font:600 13px/1.6 monospace;letter-spacing:.02em;color:#4c6277}
+.topic-links a span:nth-child(2){margin-left:auto;white-space:nowrap}
+.topic-links a:hover,.domains a:hover,.topic-links a[aria-current=true]{background:#edf3fa;text-decoration:none}
+.topic-group{padding:8px 0 12px}
+.topic-group>div:first-child{display:flex;flex-wrap:wrap;gap:4px 15px;justify-content:space-between;padding:9px 12px;background:#edf2f6;align-items:center}
+.topic-group>div>span{white-space:nowrap;font-size:14px}
+.subject-list{margin:18px auto 30px}
+.subject-list h3{margin:0}
+.subject-list p{margin:6px 0 12px;font-size:15px;color:#445c70}
+.subject-read .outline .topic-links{display:block}
+.subject-read .outline .topic-links a{font-size:14px;display:block;margin:0 0 4px;padding:8px;line-height:1.5}
+.subject-read .outline .topic-links span{display:inline-block;margin-right:6px}
+.subject-read .outline .topic-links span:not(:first-child){display:none}
+.subject-read .prose .concept:first-of-type{margin-top:0}
+.subject-read .prose .extension h2{font-size:20px;margin:0 0 10px}
+.subject-read .prose h3{font-size:17px;margin:18px 0 0}
+.capture{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;line-height:1.72;font-size:14px;color:#223c52;background:#fff;border:1px solid #c8d6e3;border-left:3px solid #3c668f;padding:14px}
+.related-field,.go-deeper,.evidence a{display:block;margin:12px 0;font-size:15px}
+.evidence{padding-top:6px}
+.evidence details,.evidence summary{font-size:15px}
+@media(max-width:780px){
+ .domains,.topic-links{grid-template-columns:minmax(0,1fr);gap:0}
+ .subject-read .outline .topic-links a:not([aria-current=true]){display:none}
+}
+@media(max-width:470px){
+ .topic-links a{font-size:14px;padding:8px 2px;gap:4px}
+ .topic-group>div:first-child{padding:8px}
+ .capture{font-size:13px;padding:10px}
+}

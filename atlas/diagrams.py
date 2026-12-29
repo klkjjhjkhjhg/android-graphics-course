@@ -57,11 +57,13 @@ def draw(raw,caption,key,title=None):
     short=key.startswith('guide')
     title=title or TITLES[key][0]
     number='导读 '+key[5:] if short else f'图 {key[:2]}.{key[2:]}'
+    if len(key)==3 and key[0].isalpha():
+        number='专题 '+key
     kind,art,guide=render(raw,key,title)
     source=('公开样本 A' if key in ('1408','1507') else
-            '公式计算' if key=='0701' else
+            '公式计算' if key in {'0701','B03','B09','C06','C09','C13','I01','I02','I03','I04','I05','I06'} else
             '示例数据' if raw.startswith(('time ','track ','case ')) or key in {
-                '0111','0304','0305','0308','0312','0403','0506','0608','0615','0620','0621',
+                'C02','C03','C11','D01','D07','D08','D10','0111','0304','0305','0308','0312','0403','0506','0608','0615','0620','0621',
                 '0806','0811','0902','1104','1203','1206','1303','1305','1307','1308',
                 '1401','1402','1506','1605','1701','1702'} else '机制示意')
     assert len(guide)>=2
