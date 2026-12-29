@@ -61,6 +61,7 @@ const fieldMap=(()=>{
    const list=entries.filter(e=>e.area===chosen).sort((a,b)=>a.level-b.level)
    const box=root.querySelector('#field-index')
    box.innerHTML=`<small>领域 ${chosen}　/　${list.length} 章</small><h2>${title}</h2><p>${question}　<a href="${chapter(chapterId(key))}">从推荐章开始 →</a></p>
+   <div class="actions">${reading.series('T').filter(k=>pages[k].area===chosen).map(k=>`<a href="${reading.url(k)}">${k}　${pages[k].title} →</a>`).join('')}</div>
    <div class="field-filter">${['全部',...levels].map((n,i)=>`<button data-rank="${i-1}" aria-pressed="${i===0}">${i?'P'+(i-1)+' ':''}${n}</button>`).join('')}</div><div class="ranked"></div>`
    function filter(rank){
      box.querySelectorAll('[data-rank]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rank===rank))

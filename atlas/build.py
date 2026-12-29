@@ -7,6 +7,7 @@ from functools import lru_cache
 import json, re
 from diagrams import draw, render
 from trace_plot import tracks
+from reading import build_reading
 
 here=Path(__file__).resolve().parent
 root=here.parent
@@ -228,6 +229,7 @@ def build_theory():
         units.append([name,title,intro,summary,topics])
     assert len(units)==8 and len(diagrams)==48
     assert {int(key[:2]) for key in diagrams}==set(range(1,18))
+    build_reading(records,diagrams,output)
     styles=(here/'reader.css').read_text('utf8').replace(':root{',':host{')
     output('atlas/theory-data.js','const [units,concepts,figureCSS] = '+
            json.dumps([units,diagrams,styles],ensure_ascii=False,indent=1)+'\n')

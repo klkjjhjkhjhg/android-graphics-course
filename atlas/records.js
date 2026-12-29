@@ -10,7 +10,8 @@ const journal=(()=>{
  const chapterIds=modules.flatMap(m=>Object.keys(m[2]))
  const unitIds=Array.from({length:8},(_,i)=>'u'+(i+1))
  const sub=n=>[1,2,3].map(i=>'c'+n+'.'+i)
- const ids=[...unitIds,...unitIds.flatMap(x=>sub(x.slice(1))),...chapterIds]
+ const pageIds=typeof pages==='undefined'?[]:Object.keys(pages)
+ const ids=[...pageIds,...unitIds,...unitIds.flatMap(x=>sub(x.slice(1))),...chapterIds]
  let db
  try{db=load()}catch{db={records:{},base:{}}}
  function reloadJournal(){try{db=load();refresh()}catch{}}
@@ -67,7 +68,7 @@ const journal=(()=>{
    d.innerHTML=`<h2>学习笔记 · ${escape(id.toUpperCase())}</h2><p>仅写笔记不会改变学习进度。保存到本机后可在「我的记录」手动同步。</p>
    <div class="clips"></div>${fields.map((name,i)=>`<label>${name}<textarea rows="${i?2:4}" maxlength="20000"></textarea></label>`).join('')}
    <div class="bookbuttons"><button class="keep">保存笔记</button><button class="cancel">取消</button></div>`
-   const subject=id.startsWith('m')?modules[+id.slice(1,3)-1][2][id]:id.startsWith('u')?units[+id.slice(1)-1][1]:units[+id[1]-1][4][+id[3]-1][0]
+   const subject=pageIds.includes(id)?pages[id].title:id.startsWith('m')?modules[+id.slice(1,3)-1][2][id]:id.startsWith('u')?units[+id.slice(1)-1][1]:units[+id[1]-1][4][+id[3]-1][0]
    d.querySelector('h2').textContent=subject+' · 笔记'
    d.querySelectorAll('textarea').forEach((el,i)=>el.value=original[i]||'')
    const clips=d.querySelector('.clips')
@@ -131,11 +132,12 @@ const journal=(()=>{
  addEventListener('hashchange',()=>floating?.remove())
  const tally=list=>list.filter(done).length+' / '+list.length
  function overview(){
-   return `<div class="counts">${[unitIds,unitIds.flatMap(x=>sub(x.slice(1))),chapterIds].map((list,i)=>`<a href="#records">${['理论讲次','核心概念','深度章节'][i]}<b>${tally(list)}</b></a>`).join('')}</div>
+   return `<div class="counts">${[unitIds,unitIds.flatMap(x=>sub(x.slice(1))),chapterIds].map((list,i)=>`<a href="#records">${['Android 八讲','八讲概念','深度章节'][i]}<b>${tally(list)}</b></a>`).join('')}</div>
    <div class="statsline">统计已理解和已掌握 · 三层独立标记，浏览不计进度　<a href="#records">我的记录与同步 →</a></div>`
  }
  function center(root){
    const list=ids.map(id=>{
+     if(pageIds.includes(id))return {id,title:pages[id].title,url:reading.url(id)}
      const [m,i]=id.slice(1).split('.').map(Number)
      const title=id.startsWith('m')?label(id):i?units[m-1][4][i-1][0]:units[m-1][1]
      const url=id.startsWith('m')?chapter(id):theoryHref(m,readingTime(),i||0)
@@ -144,7 +146,8 @@ const journal=(()=>{
    root.innerHTML=`<h1>我的学习地图</h1>${overview()}
     <p>主动选择状态会保存续学位置。只想留书签可点「记到这里」。复习完全由你安排。</p>
     <div class="legendLevels">${states.map((v,i)=>`<span class="level l${i}">${v}</span>`).join('')}</div>
-    <p>下方每讲的 1、2、3 分别对应三个核心概念，点击可回到正文。</p><div class="tilemap">${units.map(([name],i)=>`<div><a href="${theoryHref(i+1,readingTime())}">${i+1} · ${name} ${badge('u'+(i+1))}</a><div>${sub(i+1).map((id,j)=>`<a title="${units[i][4][j][0]}" href="${theoryHref(i+1,readingTime(),j+1)}" class="level l${state(id)}">${j+1}</a>`).join('')}</div>概念 ${tally(sub(i+1))}</div>`).join('')}</div>
+    <details><summary>全景十讲　${tally(reading.series("T"))}</summary>${reading.outline()}</details>
+    <p>下方 Android 八讲每讲的 1、2、3 分别对应三个核心概念，点击可回到正文。</p><div class="tilemap">${units.map(([name],i)=>`<div><a href="${theoryHref(i+1,readingTime())}">${i+1} · ${name} ${badge('u'+(i+1))}</a><div>${sub(i+1).map((id,j)=>`<a title="${units[i][4][j][0]}" href="${theoryHref(i+1,readingTime(),j+1)}" class="level l${state(id)}">${j+1}</a>`).join('')}</div>概念 ${tally(sub(i+1))}</div>`).join('')}</div>
     <details><summary>展开深度地图 · 17 个模块，173 章</summary>${modules.map(([folder,name,chapters],i)=>`<p>M${i+1}　${escape(name)}　${tally(Object.keys(chapters))}</p><div class="legendLevels">${Object.keys(chapters).map(id=>`<a href="${chapter(id)}" class="level l${state(id)}" title="${escape(chapters[id])} · ${states[state(id)]}">${id.slice(-2)}</a>`).join('')}</div>`).join('')}</details>
    <div id="privateSync"></div>
     <h2>课程记录 · ${ids.filter(hasNote).length} 份笔记</h2>
@@ -170,7 +173,7 @@ const journal=(()=>{
    const last=db.synced?(pending?'本机有修改 · 上次同步 ':'上次同步 ')+new Date(db.synced).toLocaleString():'尚未同步'
    el.innerHTML=`<details><summary>私有仓库同步 · ${last}</summary>
    <p>仅限仓库所有者。先在 GitHub <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">创建细粒度令牌</a>，只选择 <a href="https://github.com/${repo}" target="_blank" rel="noopener noreferrer">android-graphics-notes</a>，Contents 设为读写。请勿将令牌写入笔记。</p>
-   <p>手动合并三层状态、书签和学习笔记。会诊草稿仅保存在本机。令牌仅本次使用。本机数据未加密，请在可信设备使用。清空笔记不会删除 Git 历史。</p>
+   <p>手动合并学习状态、书签和学习笔记。会诊草稿仅保存在本机。令牌仅本次使用。本机数据未加密，请在可信设备使用。清空笔记不会删除 Git 历史。</p>
    <input type="password" autocomplete="off" aria-label="一次性使用的细粒度令牌" placeholder="github_pat_…"><button>与私有仓库同步</button><p role="status"></p></details>`
    const b=el.querySelector('button'),msg=el.querySelector('[role=status]'),input=el.querySelector('input')
    function choose(k,a,b){
@@ -198,5 +201,5 @@ const journal=(()=>{
      finally{b.disabled=false}
    }
  }
- return {state,done,mark,connect,overview,center,picker,badge,annotate,pointer,sub,tally,refresh}
+ return {state,done,mark,pin:(k,v)=>commit({['resume@'+k]:v}),connect,overview,center,picker,badge,annotate,pointer,sub,tally,refresh}
 })()

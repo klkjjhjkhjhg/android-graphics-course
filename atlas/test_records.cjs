@@ -44,6 +44,15 @@ const home=pathToFileURL(resolve(__dirname,'../index.html')).href
      assert.equal(await page.evaluate(()=>localStorage.length),0)
    }
  }
+ await a.goto(home+'#read/T06/30')
+ await a.locator('[data-part-pin="2"]').click()
+ await a.locator('[data-notes]').click()
+ await a.locator('dialog label textarea').first().fill('交换链与图像')
+ await a.click('.keep')
+ await sync(a)
+ assert.equal(data.records['resume@course'].value,'T06/30/2')
+ assert.equal(data.records['T06@note'].value[0],'交换链与图像')
+ assert.equal(data.records['T06@status'],undefined)
  await a.goto(home+'#theory/3/15')
  await a.locator('.concept p').first().selectText()
  await a.click('.quoteButton')

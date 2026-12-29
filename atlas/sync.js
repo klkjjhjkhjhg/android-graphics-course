@@ -8,6 +8,7 @@ const remoteBook=(()=>{
    return Object.entries(records).every(([key,row])=>{
      if(!row||!Number.isSafeInteger(row.time))return false
      const v=row.value
+     if(key==='resume@course')return typeof v==='string'&&/^[A-IT]\d{2}\/(15|30)\/[0-3]$/.test(v)&&ids.includes(v.slice(0,3))
      if(key==='resume@theory')return /^[1-8]\/(15|30)\/[0-3]$/.test(v)&&typeof v==='string'
      if(key==='resume@chapter'||key==='resume@study')return ids.includes(v)&&v.startsWith('m')
      const [id,field]=key.split('@')
