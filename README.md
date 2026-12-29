@@ -14,6 +14,10 @@
 
 设计参考包括 [Android Basics 的分路径学习和测验](https://developer.android.com/courses/android-basics-compose/course) 与 [Mermaid 时序图技能的参与者和范围约定](https://www.skills.sh/naykel76/skills-and-guidelines/mermaid-diagram)。本站用本地 SVG 和 HTML 绘制。技术参考包括 [Binder](https://source.android.com/docs/core/architecture/ipc/binder-overview)、[图形架构](https://source.android.com/docs/core/graphics)、[同步框架](https://source.android.com/docs/core/graphics/sync) 和 [FrameTimeline](https://perfetto.dev/docs/data-sources/frametimeline)。
 
+## 课程改版
+
+[教学目标与知识范围](CURRICULUM.md) · [阶段进度、发布与验收](ROADMAP.md)。课程将统一阅读路径，围绕同一个场景解释机制的起因、实现差异与验证方法。下文以当前已发布功能为准。
+
 ## 深度课程 · 模块直达
 
 | 模块 | 标题 | 章数 | 页面 |
