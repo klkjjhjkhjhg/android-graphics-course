@@ -90,7 +90,7 @@
       "AOSP · Hardware Composer HAL",
       "https://source.android.com/docs/core/graphics/hwc"
     ],
-    "bridge": "在下图找出哪些图层先进入 GPU 绘制的客户端目标，哪些仍作为独立输入交给设备。避免给整帧只贴一个合成类型。"
+    "bridge": "下图用状态栏举例。沿着两条线走到 HWC，一条是单独交给设备的状态栏，另一条是面板与背景合成的客户端目标。把状态栏换回视频，还得重新验证层级、格式和区域限制。"
   },
   {
     "id": "F04",
@@ -121,7 +121,7 @@
       "AOSP · HWC 实现与回退",
       "https://source.android.com/docs/core/graphics/implement-hwc"
     ],
-    "bridge": "下图展示 presentOrValidate 的两个出口。区分“已经呈现”和“只完成验证”，避免把少一次显式调用理解为没有协商。"
+    "bridge": "下图展示 presentOrValidate 的两个出口。区分“呈现请求已成功提交”和“只完成验证”。前者仍需核对显示反馈，避免把少一次显式调用理解为没有协商。"
   },
   {
     "id": "F05",
@@ -276,7 +276,7 @@
   },
   {
     "id": "F10",
-    "title": "HDR 视频旁的 SDR 卡片为什么会变暗",
+    "title": "HDR 提高可用峰值后，怎样保持 SDR 白的亮度",
     "lead": "视频需要呈现更亮的高光，旁边的 SDR 卡片却希望白色看起来相对稳定。系统可能提高可用的显示亮度范围，同时调整 SDR 内容相对于该范围的比例。另一种情形是把超出输出能力的高光压进可显示范围。",
     "figure": "峰值改变后，怎样保持 SDR 白的亮度",
     "nodes": [

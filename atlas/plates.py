@@ -1440,7 +1440,7 @@ def validate(f,key):
     w=(f.w-32)/2
     left,right=5,f.w-w-5
     x1,x2=left+w/2,right+w/2
-    for i,(x,name) in enumerate([(x1,'已呈现'),(x2,'只完成验证')],1):
+    for i,(x,name) in enumerate([(x1,'已提交呈现请求'),(x2,'只完成验证')],1):
         f.part(i)
         f.arrow(x,51,x,94)
         f.box(x-w/2,94,w,44,name,tone='g' if i==1 else 'b')
@@ -1455,7 +1455,7 @@ def validate(f,key):
     f.arrow(x2,313,x2,353,c=GREEN)
     f.box(6,353,f.w-12,44,'收集呈现结果与相应释放信息',tone='g')
     return 407,[
-        '先检查实际返回阶段。设备已经执行呈现时，直接收集结果。',
+        '先检查实际返回阶段。呈现请求已提交时，直接收集结果。屏幕更新仍需单独核对。',
         '如果只做了验证，还要处理类型变化，必要时准备新的客户端目标，再执行呈现。',
         '两条路径最终都要核对呈现与释放信息。DEVICE 并不保证独占某个硬件平面。']
 

@@ -2,6 +2,7 @@
 from html import escape as esc
 from pathlib import Path
 import json
+from xml.etree import ElementTree
 from ink import Ink
 from charts import timeline, sequence, relations, matrix, flow
 from plates import PLATES
@@ -49,7 +50,13 @@ def render(raw,key,title):
         assert f.parts==set(range(1,len(steps)+1)),(key,f.parts,steps)
         assert guide is None or steps==guide,key
         guide=steps
-        art.append(f.draw(height,title))
+        svg=f.draw(height,title)
+        # Browsers silently repair unclosed groups, which can make clicks bubble
+        # through two unrelated steps and dim the selected illustration.
+        tree=ElementTree.fromstring(svg)
+        for group in tree.iterfind('.//*[@data-part]'):
+            assert group.find('.//*[@data-part]') is None,(key,'nested diagram step')
+        art.append(svg)
     return name,''.join(art),guide
 
 

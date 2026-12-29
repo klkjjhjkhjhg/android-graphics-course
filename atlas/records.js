@@ -61,8 +61,10 @@ const journal=(()=>{
  }
  function edit(id,anchor){
    const original=note(id)
+   const [route,article,depth]=location.hash.slice(1).split('/')
+   const minutes=pageIds.includes(id)&&route==='read'&&article===id?(depth==='30'?30:15):original.minutes
    const annotations=(original.annotations||[]).map(x=>({...x}))
-   if(anchor)annotations.unshift({...anchor,body:''})
+   if(anchor)annotations.unshift({...anchor,minutes,body:''})
    const d=document.createElement('dialog')
    d.className='notebook'
    d.innerHTML=`<h2>学习笔记 · ${escape(id.toUpperCase())}</h2><p>仅写笔记不会改变学习进度。保存到本机后可在「我的记录」手动同步。</p>
@@ -76,6 +78,14 @@ const journal=(()=>{
      const row=document.createElement('div')
      row.innerHTML='<blockquote></blockquote><textarea aria-label="批注" rows="2" maxlength="10000" placeholder="写下对这里的理解或问题"></textarea><button>移除此条批注</button>'
      row.querySelector('blockquote').textContent=a.ref?'图 '+a.ref:a.quote
+     if(pageIds.includes(id)&&a.ref){
+       const jump=document.createElement('a')
+       jump.href=reading.reopen(id,original,a)
+       jump.textContent=' 查看原图 ↗'
+       jump.target='_blank'
+       jump.rel='noopener'
+       row.querySelector('blockquote').append(jump)
+     }
      const area=row.querySelector('textarea')
      area.value=a.body
      area.oninput=()=>a.body=area.value
@@ -85,6 +95,7 @@ const journal=(()=>{
    d.querySelector('.keep').onclick=()=>{
      if(JSON.stringify(note(id))!==JSON.stringify(original)){alert('记录已在其他标签页更新。请先复制草稿，再重新打开笔记。');return}
      const value={annotations:annotations.filter(a=>a.body.trim())}
+     if([15,30].includes(minutes))value.minutes=minutes
      d.querySelectorAll('label textarea').forEach((el,i)=>value[i]=el.value)
      if(commit({[id+'@note']:value})){refresh();d.close();if(location.hash==='#records')render()}
    }
@@ -137,7 +148,7 @@ const journal=(()=>{
  }
  function center(root){
    const list=ids.map(id=>{
-     if(pageIds.includes(id))return {id,title:pages[id].title,url:reading.url(id)}
+     if(pageIds.includes(id))return {id,title:pages[id].title,url:reading.reopen(id,note(id))}
      const [m,i]=id.slice(1).split('.').map(Number)
      const title=id.startsWith('m')?label(id):i?units[m-1][4][i-1][0]:units[m-1][1]
      const url=id.startsWith('m')?chapter(id):theoryHref(m,readingTime(),i||0)

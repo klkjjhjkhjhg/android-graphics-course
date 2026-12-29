@@ -28,7 +28,7 @@
       "Android Developers · AGI 单帧分析",
       "https://developer.android.com/agi/frame-trace/frame-profiler"
     ],
-    "code": "抓帧阅读示例 · 序号与对象名为假设值\nDraw 17 → 颜色附件 T，出现卡片轮廓\nDraw 24 → 采样 T，写窗口图像 W\n沿 W 回查 T，保留两个命令编号",
+    "code": "教学抓帧 · 命令序号和对象名均为假设值\nDraw 17 → 写图像 A 的数组层 2、mip 0，保存颜色\n屏障 → 让这部分写入可供后续片元采样\nDraw 24 → 经视图 V 采样 A，写窗口图像 W\n本轮 W 是交换链图像 1，呈现等待 S1",
     "bridge": "将两次绘制放到框架、绘制库和驱动之间。抓帧能看到设备命令，通常需要调试标记或对照实验才能确认它来自哪个界面对象。"
   },
   {
@@ -196,13 +196,13 @@
   {
     "id": "D07",
     "title": "沿描述符找到真正的输入图像",
-    "lead": "卡片出现了上一帧的模糊背景。先查片元着色器预期从哪个资源槽读取，再从这次 draw 的有效绑定找到实际输入。传统描述符集模型中，管线布局规定各组资源的接口，描述符集填入实际资源。图像视图还会限定着色器能看到的层和 mip 范围。",
+    "lead": "卡片的背景看上去迟了一帧。先查片元着色器预期从哪个资源槽读取，再从这次 draw 的有效绑定找到实际输入。传统描述符集模型中，管线布局规定各组资源的接口，描述符集填入实际资源。图像视图还会限定着色器能看到的层和 mip 范围。",
     "figure": "从着色器的资源槽反查到图像子资源",
     "nodes": [
       "set 1, binding 3",
       "描述符集 S",
       "图像视图 V",
-      "图像 A 的第 2 层"
+      "图像 A 的层索引 2"
     ],
     "verbs": [
       "定位绑定集",
@@ -222,7 +222,7 @@
       "Khronos · 描述符集与资源绑定",
       "https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html"
     ],
-    "code": "抓帧状态示例 · 对象名和下标为假设值\nDraw 24 → set 1 = S\nS.binding[3], element 0 → view V, sampler K\nV → image A, baseArrayLayer 2, layerCount 1\nV → baseMipLevel 0, levelCount 1",
+    "code": "教学抓帧 · 从窗口图像 W 反查输入\nDraw 24 → set 1 = S\nS.binding[3], element 0 → view V, sampler K\nV → image A, baseArrayLayer 2, layerCount 1\nV → baseMipLevel 0, levelCount 1\n该层最近一次颜色写入 → Draw 17",
     "bridge": "若描述符指向外部输入，图像身份一致也不能保证内容帧相同。沿图查外部图最近一次更新与读取依赖。"
   },
   {
@@ -273,7 +273,7 @@
       "屏障与布局转换",
       "采样读取"
     ],
-    "caption": "同一队列、相同子资源、前次结果已保存。本例在两次动态渲染实例之间使用同步 2 的图像屏障。",
+    "caption": "同一队列，两次动态渲染。Draw 17 保存颜色，图像屏障覆盖 A 的数组层 2、mip 0，随后 Draw 24 在片元着色器中采样这一层。",
     "deep": "从抓帧核对屏障的 image、subresourceRange、旧新布局和两端的 stage、access。屏障需要覆盖实际读取的层和 mip。若另一队列负责消费，还需使用信号量等机制跨队列建立依赖。独占资源跨队列族转移时还要检查所有权。一个覆盖整批工作的提交 fence 只给出这批工作已完成的证据，无法告诉主机每次写入各自在何时完成。",
     "question": "把来源阶段写成 FRAGMENT_SHADER，来源访问却是 COLOR_ATTACHMENT_WRITE，哪里有问题？",
     "answer": "来源阶段没覆盖颜色附件输出写入。这里使用 COLOR_ATTACHMENT_OUTPUT 与颜色附件写访问配对，消费端选择实际采样阶段和采样读访问。",
@@ -286,7 +286,7 @@
       "Khronos · 同步示例与图像依赖",
       "https://docs.vulkan.org/guide/latest/synchronization_examples.html"
     ],
-    "code": "VkImageMemoryBarrier2 字段示意 · 省略枚举前缀、后缀和其他参数\nsrcStageMask  = COLOR_ATTACHMENT_OUTPUT\nsrcAccessMask = COLOR_ATTACHMENT_WRITE\ndstStageMask  = FRAGMENT_SHADER\ndstAccessMask = SHADER_SAMPLED_READ\noldLayout = COLOR_ATTACHMENT_OPTIMAL\nnewLayout = SHADER_READ_ONLY_OPTIMAL",
+    "code": "VkImageMemoryBarrier2 字段示意 · 省略枚举前缀、后缀和其他参数\nimage = A\nsubresourceRange = {COLOR, mip 0, 1 级, 层 2, 1 层}\nsrcStageMask  = COLOR_ATTACHMENT_OUTPUT\nsrcAccessMask = COLOR_ATTACHMENT_WRITE\ndstStageMask  = FRAGMENT_SHADER\ndstAccessMask = SHADER_SAMPLED_READ\noldLayout = COLOR_ATTACHMENT_OPTIMAL\nnewLayout = SHADER_READ_ONLY_OPTIMAL",
     "bridge": "对照图像进入窗口队列后的依赖。队列内屏障保护设备工作之间的访问，跨组件移交还要看具体缓冲附带的就绪和释放信号。"
   },
   {
@@ -318,7 +318,7 @@
       "Khronos · 交换链呈现信号量的复用",
       "https://docs.vulkan.org/guide/latest/swapchain_semaphore_reuse.html"
     ],
-    "code": "四轮提交示例 · 各列索引独立读取\n轮次       1   2   3   4\n帧槽       0   1   0   1\n图像       2   0   1   2\n呈现等待   S2  S0  S1  S2",
+    "code": "四轮提交示例 · 各列索引独立读取\n轮次       1   2   3   4\n帧槽       0   1   0   1\n图像       2   0   1   2\n呈现等待   S2  S0  S1  S2\n教学抓帧对应第 3 轮。Draw 24 写 W（图像 1），\n转成呈现布局，提交发出 S1，呈现等待 S1。",
     "bridge": "用同样的方法沿帧槽和图像索引读两行资源。帧槽允许复用后，检查仍然属于呈现侧的对象有没有被提前重用。"
   },
   {

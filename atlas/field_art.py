@@ -341,7 +341,7 @@ def bandwidth(f,key):
 def target(f,key):
     for i,(cx,w) in enumerate(paired(f)):
         f.part(i+1)
-        f.text(cx,24,['Draw 17 · 目标 T','Draw 24 · 窗口 W'][i],14,INK,True,fit=w)
+        f.text(cx,24,['Draw 17 · 图像 A','Draw 24 · 窗口 W'][i],14,INK,True,fit=w)
         f.rect(cx-59,42,118,154,WHITE if i else ASH,RULE,6)
         if i:
             f.rect(cx-51,50,102,95,ICE,BLUE)
@@ -352,11 +352,11 @@ def target(f,key):
         f.dot(cx-28,123,11,GREEN)
         f.line(cx-10,116,cx+35,116,c=GREEN,sw=4)
         f.line(cx-10,129,cx+21,129,c=GREEN,sw=4)
-        f.text(cx,179,['写 T','读 T，写 W'][i],14,INK,True)
+        f.text(cx,179,['写 A 的层 2','读 A，写 W'][i],14,INK,True)
     f.part(3)
     f.arrow(f.x+f.x/2-51,124,f.x/2+51,124,c=OCHRE,dash='4 3')
     f.note(8,212,'虚线从窗口变化反查输入，方向与写入相反','o')
-    return 253,['教学抓帧中，绘制 17 的输出先写到临时目标 T。','绘制 24 采样 T，窗口结果中出现卡片。',
+    return 253,['教学抓帧中，绘制 17 写入图像 A 的数组层 2、mip 0。','绘制 24 经视图 V 采样这一层，窗口图像 W 中出现卡片。',
         '从最终图像向前回溯。核对读取的描述符和最后一次相关写入，不能只靠外观相似。']
 
 
@@ -387,10 +387,12 @@ def descriptors(f,key):
     f.arrow(f.x+54,52,b,84)
     f.box(b-w/2,84,w,47,'采样器 K','指定过滤和寻址','s')
     f.part(3)
-    f.arrow(a,131,a,154,f.x,154,f.x,177)
+    step=(f.w-8)/3
+    target=6+2*step+(step-4)/2
+    f.arrow(a,131,a,154,target,154,target,177,c=GREEN)
     for i in range(3):
-        f.box(6+i*(f.w-8)/3,177,(f.w-8)/3-4,43,'层 '+str(i),tone='g' if i==2 else 's')
-    f.text(f.x,245,'图像 A · 此视图只暴露索引为 2 的层',14,INK,True)
+        f.box(6+i*step,177,step-4,43,'层 '+str(i),tone='g' if i==2 else 's')
+    f.text(f.x,245,'图像 A · 视图只暴露层 2 的 mip 0',14,INK,True)
     return 256,['在绘制发生时读出描述符集 S。核对绑定号和数组下标。',
                 '组合图像采样器同时提供视图和采样器信息。','从视图的子资源范围定位图像 A 的层索引 2，再查写入这一层的命令。']
 
@@ -420,7 +422,7 @@ def dependency(f,key):
           '访问 · COLOR_ATTACHMENT_WRITE','b',14)
     f.part(2)
     f.arrow(f.x,66,f.x,91)
-    f.box(9,91,f.w-18,67,'图像 A · 同一层与 mip',
+    f.box(9,91,f.w-18,67,'图像 A · 数组层 2，mip 0',
           '颜色附件布局 → 着色器只读布局','o')
     f.part(3)
     f.arrow(f.x,158,f.x,183,c=GREEN)
@@ -442,7 +444,7 @@ def frames(f,key):
             f.box(start+w*j+2,y,w-5,39,('S' if i==3 else '')+v,tone=['s','b','g','g'][i])
     f.part(1,2,3)
     f.rect(start+w*2,3,w-1,194,'none',OCHRE,3,1.8)
-    f.note(8,207,'第三轮 · 帧槽 0 → 图像 1 → S1','o')
+    f.note(8,207,'第三轮 · 槽 0 → 图像 1（W）→ S1','o')
     return 247,['每列是一轮，帧槽按 0 和 1 循环。','图像索引由获取操作给出，轮次三使用槽 0 时拿到图像 1。',
         '此方案按图像索引选择呈现等待信号量。第 4 轮重新获取图像 2，须遵守获取同步后再复用 S2。']
 

@@ -245,7 +245,7 @@
       "https://android.googlesource.com/platform/frameworks/native/+/refs/tags/android-16.0.0_r1/services/surfaceflinger/CompositionEngine/src/Output.cpp#1337"
     ],
     "code": "源码定位 · CompositionEngine/src/Output.cpp\ncomposeSurfaces → 准备客户端图层和目标\ndrawLayers → 绘制工作与完成依赖",
-    "bridge": "下图只展开客户端目标的生成。对照采样输入和输出目标，看看哪张图已经包含壁纸与面板，视频又留在哪一侧。"
+    "bridge": "下图把独立的视频换成状态栏。先在客户端目标 T 里找到壁纸 W 和面板 P，再看 HWC 何时加入状态栏。状态栏没有被画进 T。"
   },
   {
     "id": "A09",

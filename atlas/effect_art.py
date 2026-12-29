@@ -149,7 +149,7 @@ def noise(f,key):
     f.arrow(x+w*.35,97,x+w*.6,126,c=OCHRE,sw=2)
     f.note(8,211,'同一连续场 · 橙框标出两次读取的范围','s')
     return 252,['以一维纹理截面示意固定的连续场。','第二次读取的窗口发生移动，场本身没有重新生成。',
-                '重叠区域仍有相同的纹理细节。动画来自坐标变化。']
+                '重叠区域仍有相同的纹理细节。采样窗口向右，屏幕上看到的图案反而向左。']
 
 
 def spring(t,z):
@@ -212,6 +212,8 @@ def gray(f,key):
 
 def canvas(f,i,label,detail,height=145):
     """Keep both source and output large enough for side-by-side phone reading."""
+    if i:  # close the left column transform before opening the right step
+        f.add('</g>')
     cx=technique(f,i,label)
     scale=1 if f.narrow else 1.42
     f.text(cx,60+height*scale,detail,13.5,SUB,True,fit=f.x-10)
@@ -272,8 +274,6 @@ def glass(f,key):
                 f.line(-32,65,9,65,c=INK,sw=5)
                 f.line(-32,79,30,79,c=INK,sw=3)
                 f.line(-32,90,23,90,c=INK,sw=3)
-        if not i:
-            f.add('</g>')
     if refraction:
         return finish(f,scale,'图中只移取样位置，线条没有被整体模糊'),[
             '观察输入中的竖直线条，位置和间距原本固定。','圆内根据距中心的位置改变取样，圆外保持原状。',

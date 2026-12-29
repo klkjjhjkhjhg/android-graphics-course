@@ -5,6 +5,32 @@ const reading=(()=>{
  const tours=series('T')
  const url=(id,d=15,p=0)=>'#read/'+id+'/'+d+(p?'/'+p:'')
  const esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+ // Resolve existing references against the actual syllabus, including older notes.
+ function reopen(id,note,clip=note.annotations?.[0]){
+   const item=pages[id]
+   const ref=clip?.ref
+   const main=item.parts?item.parts.map(r=>fieldMap.chapterId(r[2]).toUpperCase()):[id]
+   const detail=item.parts?item.parts.map(r=>fieldMap.chapterId(r[4]).toUpperCase()):[fieldMap.chapterId(item.refs[0]).toUpperCase()]
+   const minutes=clip?.minutes||note.minutes
+   const depth=minutes===30||(!main.includes(ref)&&detail.includes(ref))?30:15
+   const fig=main.includes(ref)||detail.includes(ref)?'fig-'+ref:0
+   return url(id,depth,fig)
+ }
+ function readingTarget(root){
+   const dest=location.hash.split('/')[3]
+   if(dest==='review'){
+     const question=root.querySelector('.review details')
+     question.open=true
+     return question
+   }
+   if(dest==='detail')return root.querySelector('.extension p')
+   if(dest==='bridge')return root.querySelector('.extension h3 + p')
+   if(dest==='code')return root.querySelector('.capture')
+   if(/^more-[1-3]$/.test(dest))return root.querySelectorAll('.extension p')[+dest.at(-1)-1]
+   if(!dest?.startsWith('fig-'))return null
+   const source=[...root.querySelectorAll('[data-fig]')].find(b=>'fig-'+b.dataset.fig===dest)
+   return source?.closest('.fig-actions')?.previousElementSibling
+ }
  function current(){
    const [key,d,part]=String(journal.pointer('course')||'T01/15/0').split('/')
    return [keys.includes(key)?key:'T01',d==='30'?30:15,Number(part)||0]
@@ -36,11 +62,30 @@ const reading=(()=>{
  }
  function search(q){
    if(!q)return ''
-   const hits=keys.filter(id=>{
-     const item=pages[id]
-     return [id,item.title,item.figure,item.lead,item.deep,item.code,item.question,item.answer,item.parts?.flat().join(' '),domainTitle(id[0])].join(' ').toLowerCase().includes(q)
-   }).sort((a,b)=>Number(pages[b].title.toLowerCase().includes(q))-Number(pages[a].title.toLowerCase().includes(q)))
-   return hits.length?`<article><h2>全景与专题 · ${hits.length} 项</h2><div class="topic-links">${stepLinks(hits,current()[1])}</div></article>`:''
+   const hits=[],normal=current()[1]
+   const match=t=>typeof t==='string'&&t.toLowerCase().includes(q)
+   for(const id of keys){
+     const item=pages[id],parts=item.parts||[]
+     const title=match(item.title)||match(id)
+     const intro=parts.findIndex(p=>match(p[0])||match(p[1]))
+     const extra=parts.findIndex(p=>match(p[3]))
+     let d=normal,anchor='',hint=''
+     if(title||match(item.lead)||match(domainTitle(id[0]))){/* full lesson */}
+     else if(intro>=0)anchor=intro+1
+     else if(match(item.figure)||match(item.caption))anchor='fig-'+id
+     else if([item.deep,item.code,item.bridge].some(match)||extra>=0){
+       d=30
+       anchor=extra>=0?'more-'+(extra+1):match(item.deep)?'detail':match(item.code)?'code':'bridge'
+       hint=match(item.code)?'30 分钟版 · 示例':'30 分钟版 · 深入一层'
+     }else if(match(item.question)||match(item.answer)){
+       anchor='review'
+       hint='学后复核'
+     }else continue
+     hits.push({id,title,d,anchor,hint})
+   }
+   hits.sort((a,b)=>Number(b.title)-Number(a.title))
+   const links=hits.map(({id,d,anchor,hint})=>`<a href="${url(id,d,anchor)}"><span>${id}</span><div>${esc(pages[id].title)}${hint?'<small>'+hint+'</small>':''}</div>${journal.badge(id)}</a>`)
+   return hits.length?`<article><h2>全景与专题 · ${hits.length} 项</h2><div class="topic-links">${links.join('')}</div></article>`:''
  }
  function fetchArt(a){
    if(loaded[a])return loaded[a]
@@ -83,6 +128,8 @@ const reading=(()=>{
    </div></div>`
    root.querySelectorAll('.drawing').forEach(mount)
    estimate.connect(root,id)
+   const target=readingTarget(root)
+   if(target)requestAnimationFrame(()=>{if(target.isConnected)target.scrollIntoView({block:'center'})})
    journal.connect(root,()=>['course',id+'/'+d+'/0'])
    finish(root,id,next||id,d)
  }
@@ -160,12 +207,14 @@ const reading=(()=>{
    }
    links.forEach((a,i)=>a.onclick=()=>{if(a.hash===location.hash)sections[i]?.scrollIntoView()})
    const frame=requestAnimationFrame(()=>{
-     if(sections[part-1])sections[part-1].scrollIntoView()
+     const target=readingTarget(root)
+     if(target)target.scrollIntoView({block:'center'})
+     else if(sections[part-1])sections[part-1].scrollIntoView()
      else scrollTo(0,0)
      update()
      addEventListener('scroll',update,{passive:true})
    })
    stopReading=()=>{cancelAnimationFrame(frame);removeEventListener('scroll',update)}
  }
- return {entry,syllabus,lesson,url,series,outline,areaIndex,directoryList,search}
+ return {reopen,entry,syllabus,lesson,url,series,outline,areaIndex,directoryList,search}
 })()

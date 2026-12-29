@@ -34,6 +34,13 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
            main.querySelector('[data-move="1"]').click()
            if(!main.querySelector('.lit')||!main.querySelector('.walk').textContent.includes(s))throw Error(k+' broken step')
          }
+         main.querySelector('[data-focus]').click()
+         if(main.querySelector('[data-part] [data-part]'))throw Error(k+' nested steps')
+         const second=main.querySelector('[data-part="2"]')
+         if(second){
+           second.dispatchEvent(new MouseEvent('click',{bubbles:true}))
+           if(!second.classList.contains('lit')||!main.querySelector('.walk').textContent.startsWith('2 /'))throw Error(k+' wrong click target')
+         }
          if(!document.querySelector('.evidence a[href^="https://"]')||!document.querySelector('.review details'))throw Error(k+' missing reference or review')
        },k)
        if(width===320||width===1280){
@@ -76,6 +83,19 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
      await p.locator('.estimate summary').click()
      assert.equal((await metrics()).transfer,5184000)
    }
+   for(const [term,id,anchor] of [['srcStageMask','D09','code'],['baseArrayLayer','D07','code'],['vkGetDeviceQueue','D04','detail']]){
+     await change('#library')
+     await p.locator('input[type=search]').fill(term)
+     await p.locator('#results [href="#read/'+id+'/30/'+anchor+'"]').click()
+     await p.waitForSelector('[data-record="'+id+'"]')
+     const el=p.locator(anchor==='code'?'.capture':'.extension p:first-of-type').first()
+     assert.ok((await el.innerText()).includes(term))
+     await p.waitForFunction(selector=>{const rect=document.querySelector(selector).getBoundingClientRect();return rect.bottom>0&&rect.top<innerHeight},anchor==='code'?'.capture':'.extension p')
+   }
+   await change('#library')
+   await p.locator('input[type=search]').fill('不能只比较整张图像的句柄')
+   await p.locator('#results [href="#read/D07/15/review"]').click()
+   await p.waitForSelector('.review details[open]')
    await change('#library')
    await p.locator('input[type=search]').fill('vkCmdBeginRendering')
    await p.locator('#results [href^="#read/B08/"]').first().click()
@@ -84,7 +104,7 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
    await step('D09',30)
    await p.locator('[data-pin]').click()
    assert.deepEqual(await p.evaluate(()=>[journal.pointer('course'),journal.state('D09')]),['D09/30/0',0])
-   await p.locator('.annotate').first().click()
+   await p.locator('.annotate').last().click()
    await p.locator('.clips textarea').fill('写后读的依赖')
    await p.locator('.keep').click()
    await p.goto(home+'courses/index.html')
@@ -97,6 +117,12 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
    await change('#records')
    await p.locator('input[type=search]').fill('写后读的依赖')
    assert.equal(await p.locator('.bookrow').count(),1)
+   await p.click('.bookrow a')
+   await p.waitForSelector('[data-record="D09"]')
+   assert.equal(await p.locator('.drawing').count(),2)
+   assert.equal(new URL(p.url()).hash,'#read/D09/30/fig-M08-C07')
+   await p.waitForFunction(()=>{const box=document.querySelector('.extension .drawing').getBoundingClientRect();return box.top<innerHeight && box.bottom>0})
+   assert.equal(await p.evaluate(()=>journal.pointer('course')),'D10/30/0')
    if(errors.length)throw Error(errors.length+' issues\n'+errors.slice(0,25).join('\n'))
    console.log(list.length+' topics, narrow and wide views, 5 widths, calculator, search, diagrams, notes, manual resume OK')
  }finally{await b.close()}
