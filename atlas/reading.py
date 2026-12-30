@@ -72,6 +72,24 @@ def build_reading(records, shared, output):
     assert bundles.keys()==groups.keys()==counts.keys()
     assert len(pages)==10+118 and sum(map(len,groups.values()))==33
     lectures=[k for k in pages if k.startswith('T')]
+    # Each prerequisite chain ends in an overview. Follow-up questions
+    # may lead back to a known mechanism under a different assumption.
+    dependencies={}
+    for line in (here/'dependencies.txt').read_text('utf8').splitlines():
+        route,cause,question=line.split('|')
+        key,before,after=route.split()
+        assert key in pages and key not in lectures and key not in dependencies,key
+        assert before in pages and after in pages and len({key,before,after})==3,key
+        assert cause and question.endswith('？'),key
+        dependencies[key]=before
+        pages[key]['path']=dict(before=before,after=after,cause=cause,question=question)
+    assert set(dependencies)==pages.keys()-set(lectures)
+    for key in dependencies:
+        visited=set()
+        while key not in lectures:
+            assert key not in visited,(key,visited)
+            visited.add(key)
+            key=dependencies[key]
     blocks=(here/'connections.txt').read_text('utf8').strip().split('\n\n')
     assert len(blocks)==len(lectures)
     for lecture,block in zip(lectures,blocks):

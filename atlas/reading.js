@@ -18,6 +18,7 @@ const reading=(()=>{
  function readingTarget(root){
    const dest=lessonAnchor()
    if(dest==='compare'||dest==='fig-'+root.querySelector('[data-record]')?.dataset.record+'-AB')return root.querySelector('.path-comparison')
+   if(dest==='cause'||dest==='follow')return root.querySelector('.lesson-'+dest)
    if(dest==='review'){
      const question=root.querySelector('.review details')
      question.open=true
@@ -78,6 +79,8 @@ const reading=(()=>{
        anchor=4
        hint='讲末关系图'
      }
+     else if(match(item.path?.cause))anchor='cause'
+     else if(match(item.path?.question))anchor='follow'
      else if(match(item.figure)||match(item.caption))anchor='fig-'+id
      else if([item.deep,item.code,item.bridge].some(match)||extra>=0){
        anchor=extra>=0?'more-'+(extra+1):match(item.deep)?'detail':match(item.code)?'code':'bridge'
@@ -103,6 +106,20 @@ const reading=(()=>{
    })
    return loaded[a]
  }
+ // Reference links include the point of departure, never a private record.
+ function returnLink(){
+   const match=/^via-([A-IT]\d{2})-(cause|follow|[1-3])$/.exec(lessonAnchor()||'')
+   if(!match||!pages[match[1]])return ''
+   const [,src,anchor]=match
+   return `<a class="source-return" href="${url(src,anchor)}">← 回到刚才的问题　${src} · ${esc(pages[src].title)}</a>`
+ }
+ function connection(id,kind){
+   const {before,after,cause,question}=pages[id].path
+   const first=kind==='cause',ref=first?before:after
+   return `<div class="lesson-${kind}"><small>${first?'前置机制':'延伸问题'}</small>
+     <p>${esc(first?cause:question)}</p>
+     <a href="${url(ref,'via-'+id+'-'+kind)}">${first?'回看':'追到'} ${ref}　${esc(pages[ref].title)} ↗</a></div>`
+ }
  function subject(root,id){
    const item=pages[id],a=id[0]
    const seq=series(a),i=seq.indexOf(id),next=seq[i+1],prev=seq[i-1]
@@ -113,20 +130,20 @@ const reading=(()=>{
    const [src,href]=item.source
    const evidence=item.refs.map(k=>fieldMap.chapterId(k)).map(k=>`<a href="${chapter(k)}">${k.toUpperCase()}　${esc(label(k))} ↗</a>`).join('')
    root.innerHTML=`<div class="pathline"><a href="#sequence">学习路径</a> / <a href="${directory(a)}">${domainTitle(a)}</a>　·　${id}</div>
-   <h1>${esc(item.title)}</h1>${journal.picker(id)}
+   <h1>${esc(item.title)}</h1>${returnLink()}${journal.picker(id)}
    <div class="reading subject-read"><div class="outline"><b>${esc(name)}</b>
    <div class="topic-links">${stepLinks(peers,id)}</div>
 
    <a href="${directory(a)}">本领域全部专题</a>${tour?`<a href="${url(tour,item.connection?4:0)}">回到全景 · ${tour}</a>`:''}</div>
    <div class="prose">
    <div class="concept"><small>组内第 ${peers.indexOf(id)+1} / ${peers.length} 节　·　${esc(name)}</small>
-   <p>${esc(item.lead)}</p>${illustration(id,id)}
+   ${connection(id,'cause')}<p>${esc(item.lead)}</p>${illustration(id,id)}
    <div class="extension"><h2>实现与约束</h2><p>${esc(item.deep)}</p>
    ${item.code?`<pre class="capture"><code>${esc(item.code)}</code></pre>`:''}
    <h3>回到 Android 现场</h3>${item.bridge?`<p>${esc(item.bridge)}</p>`:''}${illustration(id,item.refs[0])}</div>
    <div class="evidence"><a target="_blank" rel="noopener" href="${esc(href)}">资料　${esc(src)} ↗</a>
    <details><summary>相关深度章节 · ${item.refs.length}</summary>${evidence}</details></div></div>
-   ${related(id)}
+   ${connection(id,'follow')}${related(id)}
    <div class="review"><small>学后复核 · 可选</small><details><summary>${esc(item.question)}</summary><p>${esc(item.answer)}</p></details></div>
    <div class="recap"><b>${next?(last?'下一组　':'下一节　')+esc(pages[next].title):'本领域组读结束 · 回到地图选读原章'}</b>
    <div class="actions"><a class="action finish-read" href="${destination}">标为已理解并继续 →</a>
@@ -196,6 +213,10 @@ const reading=(()=>{
    const ref=fieldMap.chapterId(k)
    return `<div class="drawing" data-art="${k}"></div><div class="fig-actions">${journal.annotate(id,ref.toUpperCase())}<a href="${chapter(ref)}" target="_blank" rel="noopener">查看原章及依据 ↗</a></div>`
  }
+ function frameworkBridge(id){
+   return systems.map(([tour,where,why],i)=>tour!==id?'':`<div class="system-anchor"><small>把卡片换成下拉面板</small>
+   <p>${why}</p><a href="${theoryHref(i+1,where)}">Android 第 ${i+1} 讲 · ${units[i][4][where-1][0]} ↗</a></div>`).join('')
+ }
  function lesson(root,key){
    const id=keys.includes(key)?key:'T01'
    const item=pages[id]
@@ -219,12 +240,13 @@ const reading=(()=>{
    const content=parts.map(([h,text,k,more,detail],i)=>`<div class="concept"><small>${id}.${i+1}　/　${parts.length}</small>
      <h2>${esc(h)}</h2><p>${esc(text)}</p>${illustration(id,k)}
      <div class="extension"><small>对照机制</small><p>${esc(more)}</p>${illustration(id,detail)}</div>
+     ${id==='T10'&&i===0?'<a class="refraction" href="#read/H02/via-T10-1">对照折射图 · 轮廓固定时，背景取样点怎样偏移？ ↗</a>':''}
      <button class="section-pin" data-part-pin="${i+1}">记到本节</button><span role="status"></span></div>`).join('')
    root.innerHTML=`<div class="pathline"><a href="#sequence">全景十讲</a> / ${id}　<a href="#atlas/stack/${area}">${fieldMap.areas[area][0]} ↗</a></div>
-    <h1>${esc(title)}</h1>${journal.picker(id)}
+    <h1>${esc(title)}</h1>${returnLink()}${journal.picker(id)}
     <div class="reading"><div class="outline"><b>本讲脉络</b><a href="${url(id,'compare')}">两种情形</a>${sectionList}<a href="${url(id,4)}">本讲关系图 ↗</a>
 <a href="#sequence">所有讲次</a></div>
-    <div class="prose"><p>${esc(lead)}</p>${compare(id,seq[index-1])}${content}${diagram(id)}
+    <div class="prose"><p>${esc(lead)}</p>${compare(id,seq[index-1])}${content}${diagram(id)}${frameworkBridge(id)}
     ${readingGroups[area]?`<div class="related-field">沿本讲继续　<a href="${directory(area)}">${domainTitle(area)} · ${readingGroups[area].length} 组图解 →</a></div>`:''}
     <div class="review"><small>学后复核 · 可选</small><details><summary>${esc(question)}</summary><p>${esc(answer)}</p></details></div>
     <div class="recap"><p>${esc(item.comparison.after)}</p><b>${next?'下一讲　'+esc(pages[next].title):'完成全景，回到技术地图选一个领域'}</b>

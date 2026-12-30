@@ -44,7 +44,19 @@ function frameOverview(n){
  return frameAtlas.board({mode:'theory',n,lens:[0,1,2,3,0,2,0,3][n-1]})
 }
 let stopReading=()=>{}
+// The same physical question viewed through a second Android scenario.
+const systems=[
+ ['T01',1,'从“画面由谁组成”回到“状态由谁传递”。把卡片换成面板，仍要分清命令、缓冲与图层。'],
+ ['T02',1,'把卡片的位置变化向前追一步。手指移动先产生输入，目标窗口收到事件后才可能更新内容。'],
+ ['T04',2,'面板的展开和卡片的平移都涉及节点变化。检查哪些指令可以保留，哪些必须重新记录。'],
+ ['T03',2,'同样有新内容待画。界面线程何时可以继续，要看交给渲染线程的状态何时可用。'],
+ ['T05',1,'把卡片的圆角换成面板背景，沿一次回放定位生成像素的工作。'],
+ ['T07',2,'面板也有一张要交给合成端的缓冲。用同一轮写入、交付与读取来检查依赖。'],
+ ['T08',2,'把独立视频换成状态栏，两者层序不同。沿验证结果区分设备和客户端各自拿到的输入。'],
+ ['T09',3,'一次下拉经过多条线程。用图层帧和显示帧的关联，检验哪一段真的推迟了显示。']
+]
 function theoryReader(root,n){
+ const [tour,where,why]=systems[n-1]
  const [name,title,intro,summary,topics]=units[n-1]
  const at=Number(lessonAnchor())||0
  const exam=[null,null,null,0,1,null,2,2][n-1]
@@ -67,6 +79,7 @@ function theoryReader(root,n){
  ${n>1?`<div class="recap"><small>承接第 ${num(n-1)} 讲</small><br>${units[n-2][3]}</div>`:''}
  <p>${intro}</p>
  ${topics.map(([heading,body,bridge,a,b],i)=>`<div class="concept"><small>${num(n)}.${i+1}　/　${name}</small><h2>${heading}</h2>${journal.picker("c"+n+"."+(i+1))}
+ ${i+1===where?`<div class="system-anchor"><small>接回全景 ${tour}</small><p>${why}</p><a href="${reading.url(tour,4)}">回看 ${pages[tour].diagram.title} ↗</a></div>`:''}
  <p>${body}</p>${figure(a)}
  <div class="extension"><small>机制对照　·　${concepts[b][0].toUpperCase()}</small><p>${bridge}</p>${figure(b)}</div></div>`).join('')}
  <div class="recap"><small>把这一段放回全图</small><h2>${summary}</h2>

@@ -66,6 +66,7 @@ for(let width of [360,1280]){
  console.log(width,'map ok')
  await p.goto(home+'#paths')
  await p.locator('article .action').nth(4).click()
+ await p.waitForFunction(()=>typeof routeIds!=='undefined')
  const ids=await p.evaluate(()=>routeIds)
  for(let id of ids){
  await p.waitForSelector('#'+id+':visible .turn[data-study]');await check()

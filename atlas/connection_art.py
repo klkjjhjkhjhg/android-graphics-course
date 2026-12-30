@@ -97,7 +97,7 @@ def blur(f,k):
             for y in (23,38,53):
                 f.dot(x,y,5,GREEN if x==y==40 else BLUE)
         f.arrow(68,38,100,38)
-    elif k=='B09':
+    elif k=='B10':
         for i in range(3):
             f.dot(8+10*i,38,3.7,BLUE)
             f.dot(88,26+i*12,3.7,GREEN)

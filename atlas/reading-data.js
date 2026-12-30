@@ -25,7 +25,7 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     ],
     [
      "P 与视频 V 第一次相遇",
-     "重新打开独立视频层 V。系统要把 P 与 V 按层序放上屏幕。图中用状态栏代表独立输入，用面板代表另一层。若设备能组合两者，可以到显示端才混合。若走客户端合成，SurfaceFlinger 会安排先画到一个合成目标。两条路都能透出视频。",
+     "重新打开独立视频层 V。系统要把 P 与 V 按层序放上屏幕。图中状态栏在面板上方，视频却在卡片下方。这里只对照“独立输入”，层序仍按各自场景决定。若设备能组合两者，可以到显示端才混合。若走客户端合成，SurfaceFlinger 会安排先画到一个合成目标。两条路都能透出视频。",
      "0904",
      "HWC 是系统与设备合成实现协作的接口。沿图从合成决策读到扫描输出。即使最后有一个单元读到了 V，也并未给上游绘制 P 的程序增加一张可读纹理。要做柔化，必须找到能读取背景邻域的阶段。",
      "1009"
@@ -192,7 +192,7 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "合成端也可以改变尺寸",
      "若卡片独立成层，能否只改显示矩形？图中的状态栏和客户端合成目标是两种输入。把独立层换成卡片，先核对格式、缩放比例和其余图层组合。设备能接手时，原图可直接参与缩放。代价可能是文字边缘发软。",
      "0905",
-     "设备接受这组图层和应用 GPU 是否画过原图是两个问题。图中区分已呈现与仍需处理验证结果两条出口。HWC 的 DEVICE 标记也不足以反推出哪个物理平面在做缩放。",
+     "设备接受这组图层和应用 GPU 是否画过原图是两个问题。图中区分已提交呈现请求与仅完成验证两条出口。实际显示时刻还要看呈现反馈。HWC 的 DEVICE 标记也不足以反推出哪个物理平面在做缩放。",
      "1003"
     ]
    ],
@@ -394,10 +394,10 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
       "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><circle cx=\"25\" cy=\"23\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"25\" cy=\"38\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"25\" cy=\"53\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"40\" cy=\"23\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"40\" cy=\"38\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"40\" cy=\"53\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"55\" cy=\"23\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"55\" cy=\"38\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"55\" cy=\"53\" r=\"5\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M68 38 100 38\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(100 38) rotate(0)\" fill=\"#355f8c\"/><rect x=\"104\" y=\"16\" width=\"36\" height=\"44\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"122\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">W</text></svg>"
      },
      {
-      "ref": "B09",
+      "ref": "B10",
       "name": "拆成两次绘制",
       "signal": "S → 横向写 T → 纵向写 W",
-      "detail": "横向和纵向各取三点。存下中间结果 T，确保后一次绘制能读到它。",
+      "detail": "横向和纵向各取三点。后一次读取横向结果 T。专题把核宽由 3 扩至 9，核项比较从 9 与 6 变为 81 与 18。",
       "svg": "<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 144 76\"><circle cx=\"8\" cy=\"38\" r=\"3.7\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"88\" cy=\"26\" r=\"3.7\" fill=\"#276754\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"18\" cy=\"38\" r=\"3.7\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"88\" cy=\"38\" r=\"3.7\" fill=\"#276754\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"28\" cy=\"38\" r=\"3.7\" fill=\"#355f8c\" stroke=\"none\" stroke-width=\"1\"/><circle cx=\"88\" cy=\"50\" r=\"3.7\" fill=\"#276754\" stroke=\"none\" stroke-width=\"1\"/><path d=\"M33 38 47 38\" stroke=\"#355f8c\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(47 38) rotate(0)\" fill=\"#355f8c\"/><rect x=\"48\" y=\"21\" width=\"26\" height=\"34\" rx=\"4\" fill=\"#fbecd9\" stroke=\"#904916\" stroke-width=\"1\"/><text x=\"61\" y=\"42.76\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"600\">T</text><path d=\"M75 38 83 38\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(83 38) rotate(0)\" fill=\"#276754\"/><path d=\"M93 38 103 38\" stroke=\"#276754\" stroke-width=\"1.5\" stroke-linejoin=\"round\" fill=\"none\"/><path d=\"M0 0L-7 -3.6V3.6Z\" transform=\"translate(103 38) rotate(0)\" fill=\"#276754\"/><rect x=\"104\" y=\"16\" width=\"36\" height=\"44\" rx=\"4\" fill=\"#e6eff9\" stroke=\"#355f8c\" stroke-width=\"1\"/><text x=\"122\" y=\"43.1\" fill=\"#1c2d40\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"600\">W</text></svg>"
      },
      {
@@ -462,7 +462,7 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "diagram": {
     "form": "flow",
     "title": "从窗口图像怎样查到上游写入？",
-    "intro": "这是一份教学抓帧，编号用于串联四节专题。箭头表示依赖方向。先顺着读一遍，再从窗口 W 逆向核对。",
+    "intro": "这是一份教学抓帧，本例独立编号，A 对应上讲的临时图 T。视图 V 选 A 的层与 mip，S 是描述符集，S1 是呈现等待信号量。先顺着读一遍，再从窗口 W 逆向核对。",
     "why": "只匹配图像句柄还不够。写入、屏障和读取必须对上同一层和 mip。呈现请求还需要另一套同步证据。",
     "nodes": [
      {
@@ -759,7 +759,7 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
      "柔化需要谁读到背景邻域",
      "让白线向周围扩散，要处理邻近的背景像素。沿第五讲的路径，若已有可读背景，可以在绘制时滤波，或先生成模糊底图再叠清晰文字。只模糊卡片自己的节点，处理不到另一个窗口里的视频。跨窗口要核实系统支持、开启状态和内容保护限制。",
      "0509",
-     "这里用面板与壁纸的合成目标 T 做反例。若视频像图中的状态栏一样在 T 完成后才由设备加入，那么滤波 T 就取不到视频。回到第一讲，能看见白线只证明最终组合里有它。要证明柔化或折射成立，还要指出哪一步能合法读取它。",
+     "这里用面板与壁纸的合成目标 T 做反例。若视频像图中的状态栏一样在 T 完成后才由设备加入，那么滤波 T 就取不到视频。状态栏在上，视频 V 在卡片 P 下。若晚合入下层 V，客户端目标还得保留正确的透明度与层序，并通过本次验证。回到第一讲，能看见白线只证明最终组合里有它。要证明柔化或折射成立，还要指出哪一步能合法读取它。",
      "0905"
     ]
    ],
@@ -832,6 +832,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "沿下图找到从绘制节点到窗口缓冲的边界。只有最后交给合成系统的图像和图层状态，才是下一阶段可直接安排的输入。",
    "area": "A",
+   "path": {
+    "before": "T01",
+    "after": "E07",
+    "cause": "卡片与视频可以在合成端才相遇。先沿前景 P 找到窗口和系统的交界。",
+    "question": "交出窗口缓冲时，谁把它和图层状态放进同一笔事务？"
+   },
    "connection": "T01"
   },
   "A02": {
@@ -853,7 +859,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/architecture/ipc/binder-threading"
    ],
    "bridge": "看下图的事务接收与主线程应用。同进程内也能隔着一个消息队列，进程边界和线程切换要分别标记。",
-   "area": "A"
+   "area": "A",
+   "path": {
+    "before": "A01",
+    "after": "E05",
+    "cause": "图像要跨过进程边界。调用另一端、唤醒线程与搬运像素是三件不同的事。",
+    "question": "为什么两边都有句柄，内存里仍可能只有一张图？"
+   }
   },
   "A03": {
    "id": "A03",
@@ -875,6 +887,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "沿两次修改、一次同步的例子找暂存与生效时刻。属性在调用方已可读，并不能证明渲染端已按它生产新图。",
    "area": "A",
+   "path": {
+    "before": "T04",
+    "after": "H13",
+    "cause": "卡片的位置比内容变化得更频繁。区分属性与画过的指令，才能解释复用。",
+    "question": "把节点换成独立窗口，移动还能省掉哪些工作？"
+   },
    "connection": "T04"
   },
   "A04": {
@@ -898,6 +916,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "code": "Android 16 · DrawFrameTask.cpp 阅读顺序\ndrawFrame → postAndWait → run\nrun → syncFrameState\n分别查 unblockUiThread 和 draw 的条件",
    "bridge": "下图把两个判断展开成分支。先追通知在哪个位置发出，再核对是否出现实际绘制。",
    "area": "A",
+   "path": {
+    "before": "A03",
+    "after": "C02",
+    "cause": "位置改在界面线程，回放却在渲染线程。两个版本需要有确定的交接点。",
+    "question": "渲染线程返回后，如何知道设备还在执行哪一帧？"
+   },
    "connection": "T04"
   },
   "A05": {
@@ -920,6 +944,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下面按返回时持有什么、何时可读来比较三种画布。先关心输出类型，再决定需要怎样等待。",
    "area": "A",
+   "path": {
+    "before": "A04",
+    "after": "B07",
+    "cause": "跨线程同步交给了回放端一棵树。画布的目标决定操作何时变成像素。",
+    "question": "一次画布操作最终对应多少条绘制命令？"
+   },
    "connection": "T04"
   },
   "A06": {
@@ -942,6 +972,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "看下图中同一图层连续两次更新。对照 buffer 标识与位置变化，判断是哪一条路径在起作用。",
    "area": "A",
+   "path": {
+    "before": "A01",
+    "after": "F01",
+    "cause": "窗口有图像，也有位置和层序。沿这两种变化分别找接口。",
+    "question": "父层的裁剪和变换如何改变子层的可见结果？"
+   },
    "connection": "T01"
   },
   "A07": {
@@ -963,7 +999,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/layers-displays"
    ],
    "bridge": "从下图分开事务收取、合成决策与设备执行。追问题时先写下哪一个观察点已经有证据。",
-   "area": "A"
+   "area": "A",
+   "path": {
+    "before": "A06",
+    "after": "E10",
+    "cause": "状态事务可以先送达，缓冲却还没写完。把接收、生效、读取三步分开。",
+    "question": "哪一份信号能证明新图可读，哪一份允许重写旧图？"
+   }
   },
   "A08": {
    "id": "A08",
@@ -985,7 +1027,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "源码定位 · CompositionEngine/src/Output.cpp\ncomposeSurfaces → 准备客户端图层和目标\ndrawLayers → 绘制工作与完成依赖",
    "bridge": "下图把独立的视频换成状态栏。先在客户端目标 T 里找到壁纸 W 和面板 P，再看 HWC 何时加入状态栏。状态栏没有被画进 T。",
-   "area": "A"
+   "area": "A",
+   "path": {
+    "before": "A07",
+    "after": "F03",
+    "cause": "图层生效后仍要决定谁把它们组合起来。沿客户端合成分支找渲染器。",
+    "question": "同一屏幕上为什么还可以有独立交给设备的图层？"
+   }
   },
   "A09": {
    "id": "A09",
@@ -1006,7 +1054,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/surfaceflinger-windowmanager"
    ],
    "bridge": "对照层级与排序。改变父层会改变继承的变换与裁剪，只改相对遮挡次序不一定影响坐标。",
-   "area": "A"
+   "area": "A",
+   "path": {
+    "before": "A06",
+    "after": "F02",
+    "cause": "窗口的逻辑层级要落实成可供合成的图层状态。先分清谁定策略、谁画内容。",
+    "question": "改变窗口层级后，设备原来的合成方案还成立吗？"
+   }
   },
   "A10": {
    "id": "A10",
@@ -1027,7 +1081,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/implement-vsync"
    ],
    "bridge": "看下图的唤醒与真正上 CPU 两个位置。若就绪后仍排队，先定位 CPU 调度，再分析回调内部逻辑。",
-   "area": "A"
+   "area": "A",
+   "path": {
+    "before": "T09",
+    "after": "E13",
+    "cause": "刷新时钟给出机会，界面、渲染和合成各有工作期限。",
+    "question": "多给生产者一块缓冲，输入到显示的延迟会怎样变化？"
+   }
   },
   "A11": {
    "id": "A11",
@@ -1048,7 +1108,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://android.googlesource.com/platform/frameworks/native/+/refs/tags/android-16.0.0_r1/libs/gui/BLASTBufferQueue.cpp#553"
    ],
    "bridge": "沿下图圈出进程内的排队和进程间的事务，再与最简生产消费图比较。这样换到不同版本也能按角色重建路径。",
-   "area": "A"
+   "area": "A",
+   "path": {
+    "before": "A07",
+    "after": "D13",
+    "cause": "不同版本把排队与交付安排在不同位置。先给架构图中的队列标上所属进程。",
+    "question": "怎样从一次窗口交付调用确认当前真正走的是哪条路径？"
+   }
   },
   "B01": {
    "id": "B01",
@@ -1068,7 +1134,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/spec/latest/chapters/pipelines.html"
    ],
    "bridge": "把卡片放回 HWUI 的一次绘制。框架决定哪些节点要更新，绘制库组织操作，API 再表达设备工作。顺着图找哪个位置刚刚开始涉及图像的实际写入。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "T05",
+    "after": "C01",
+    "cause": "从覆盖到着色只是逻辑顺序。要知道工作怎样落到硬件，先认清各阶段的输入输出。",
+    "question": "提交一批命令后，哪些工作仍待 GPU 调度？"
+   }
   },
   "B02": {
    "id": "B02",
@@ -1088,7 +1160,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/spec/latest/chapters/primsrast.html"
    ],
    "bridge": "下图跟踪一个矩形。沿路径分别找出记录几何、映射到设备坐标和写入目标的位置。留意同一矩形也能有不同的覆盖率算法。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "B01",
+    "after": "C04",
+    "cause": "顶点定义位置，光栅化决定覆盖。图元数和需要处理的片段数可能沿不同方向变化。",
+    "question": "卡片放大且被遮挡一半，哪部分工作随覆盖变化？"
+   }
   },
   "B03": {
    "id": "B03",
@@ -1110,6 +1188,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "code": "local_size = (8, 8, 1)\ndispatch(ceil(100/8), ceil(70/8), 1)\n无组内屏障时，可跳过 x ≥ 100 或 y ≥ 70 的写入",
    "bridge": "把这个调度放在窗口渲染之前。工作组数只能估算任务规模，还需看每次调用访问多少输入、需要额外写出几张图。",
    "area": "B",
+   "path": {
+    "before": "B02",
+    "after": "D09",
+    "cause": "滤波可以按输出坐标直接分配工作，不必先生成覆盖它的三角形。",
+    "question": "计算写完的图交给片段着色器时，需要哪种写后读依赖？"
+   },
    "connection": "T05"
   },
   "B04": {
@@ -1130,7 +1214,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/spec/latest/chapters/shaders.html"
    ],
    "bridge": "圆角矩形的外形既可用几何近似，也可在覆盖范围内计算距离。读图时区分改变顶点数据与改变着色逻辑的路径。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "B03",
+    "after": "C03",
+    "cause": "着色器阶段决定一次调用在处理什么，实际执行时还要组织并行调用。",
+    "question": "一组调用能共享哪些数据，又能在哪里同步？"
+   }
   },
   "B05": {
    "id": "B05",
@@ -1150,7 +1240,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/spec/latest/chapters/samplers.html"
    ],
    "bridge": "外部图像更新时，先确认新内容已经可见。过滤方式只决定如何取样，无法解决拿到了旧图或写入尚未结束的问题。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "T05",
+    "after": "D07",
+    "cause": "卡片需要采样背景，必须指定读哪张图的哪一部分、如何过滤。",
+    "question": "从抓帧里的描述符怎样追到实际使用的层和 mip？"
+   }
   },
   "B06": {
    "id": "B06",
@@ -1170,7 +1266,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/spec/latest/chapters/renderpass.html"
    ],
    "bridge": "图中三类中间图都可能作为目标，也可能随后变成输入。沿使用者和寿命区分临时结果与可跨帧重用的内容。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "B05",
+    "after": "C06",
+    "cause": "上一步的输出可能成为下一步的采样输入。先确定写入的目标与附件用途。",
+    "question": "目标在什么条件下可能留在片上，什么时候必须保存？"
+   }
   },
   "B07": {
    "id": "B07",
@@ -1190,7 +1292,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/spec/latest/chapters/pipelines.html"
    ],
    "bridge": "这里的两批绘制都可能使用同一种管线。即便资源一致，只要重叠区受先后次序影响，就要保留可见的顺序约束。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "B06",
+    "after": "D06",
+    "cause": "知道画到哪里后，还要确定这次绘制执行哪些状态及命令。",
+    "question": "裁剪范围改变后需要换管线，还是更新动态状态就够了？"
+   }
   },
   "B08": {
    "id": "B08",
@@ -1212,6 +1320,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "code": "vkCmdBeginRendering(... color = A ...)\n  vkCmdDraw(...)    // 底色\n  vkCmdDraw(...)    // 图标\nvkCmdEndRendering(...)\n示意省略管线绑定、资源转换和同步。",
    "bridge": "沿图对照三类中间图。发现离屏结果只能说明有中间目标，无法确定用的是传统子通道、动态渲染还是其他 API。还需查录制命令。",
    "area": "B",
+   "path": {
+    "before": "B07",
+    "after": "C05",
+    "cause": "多个 Draw 可以共享一组目标。把命令边界和附件的组织范围分开，才能讨论一次 pass。",
+    "question": "API 中划分的范围会如何影响分块 GPU 的读写机会？"
+   },
    "connection": "T05"
   },
   "B09": {
@@ -1233,7 +1347,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "把整组淡出放回下图。先找只在本次回放期间使用的临时层，再与能长期复用的图层缓存对照。",
    "area": "B",
-   "connection": "T05"
+   "path": {
+    "before": "B08",
+    "after": "H03",
+    "cause": "一组内容要作为整体继续处理时，可能需要先保存组合结果。",
+    "question": "对子元素分别改透明度，为什么和整组淡出得到不同颜色？"
+   }
   },
   "B10": {
    "id": "B10",
@@ -1253,7 +1372,14 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/samples/latest/samples/performance/subpasses/README.html"
    ],
    "bridge": "即使模糊核完全相同，处理自己的内容与处理窗口背后的内容也需要不同的输入权限。先找能读到目标像素的组件。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "B09",
+    "after": "I06",
+    "cause": "把中间图串起来后，每个处理阶段都会改变后续所需的输入和分辨率。",
+    "question": "拆成两步后，临时图增加了多少逻辑读写？"
+   },
+   "connection": "T05"
   },
   "B11": {
    "id": "B11",
@@ -1273,7 +1399,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.unity3d.com/6000.0/Documentation/Manual/urp/render-graph-introduction.html"
    ],
    "bridge": "用图中的录制、插入和提交检验依赖图的边界。任务被安排进一份记录时，GPU 还可能完全没开始执行。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "B10",
+    "after": "D09",
+    "cause": "只按提交顺序列出阶段，容易漏掉跨阶段的读写冲突。先把生产者与消费者连成图。",
+    "question": "依赖图上的一条边如何变成正确的同步操作？"
+   }
   },
   "B12": {
    "id": "B12",
@@ -1293,7 +1425,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/spec/latest/chapters/fragops.html"
    ],
    "bridge": "看下图的重叠区。若两层都通过了测试，先后顺序仍会影响颜色。要解释画面，需把测试和混合分别还原。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "B02",
+    "after": "H03",
+    "cause": "覆盖同一位置的片段不一定都能改写颜色，还要看测试和混合规则。",
+    "question": "保留相同层序时，先合并再淡出为什么会改变重叠区？"
+   }
   },
   "B13": {
    "id": "B13",
@@ -1313,7 +1451,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/samples/latest/samples/performance/msaa/README.html"
    ],
    "bridge": "以画一个有斜边的矩形为例。在覆盖测试一侧找几何锯齿，在片段读取纹理一侧找缩小闪烁。两者可以同时出现。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "B02",
+    "after": "G02",
+    "cause": "轮廓台阶来自覆盖离散化，图案闪烁还可能来自纹理频率过高。",
+    "question": "缩小纹理时，如何判断一个屏幕像素应覆盖多大范围？"
+   }
   },
   "B14": {
    "id": "B14",
@@ -1333,7 +1477,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/topic/performance/rendering/overdraw"
    ],
    "bridge": "管线相同只是合批的部分条件。再沿图看操作使用的资源、裁剪和最终目标是否兼容，合并后能否保留混合顺序。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "B12",
+    "after": "D06",
+    "cause": "合并绘制要保留测试、混合和顺序语义。换状态有时会迫使一批结束。",
+    "question": "哪些变化能作为动态状态记录，哪些需要切换管线？"
+   }
   },
   "B15": {
    "id": "B15",
@@ -1353,7 +1503,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/architecture"
    ],
    "bridge": "一张承载 3D 画面的窗口图像，和一张绘制 2D 内容的图像，可能在合成端再次相遇。看这一阶段还剩下哪些信息，哪些几何细节已被摊平。",
-   "area": "B"
+   "area": "B",
+   "path": {
+    "before": "B11",
+    "after": "F01",
+    "cause": "共享渲染目标的场景由命令依赖串联，独立窗口则可能直到系统合成时才相遇。",
+    "question": "当游戏画面和悬浮界面各自成层时，谁决定最终层序？"
+   }
   },
   "C01": {
    "id": "C01",
@@ -1373,7 +1529,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/the-mali-gpu-an-abstract-machine-part-2---tile-based-rendering"
    ],
    "bridge": "同样一帧设备工作，从上层看可能对应许多绘制操作。先定位提交来自哪个后端，再决定应查看哪些 GPU 数据。",
-   "area": "C"
+   "area": "C",
+   "path": {
+    "before": "T03",
+    "after": "D05",
+    "cause": "CPU 把工作交出去时，设备可能尚未开始执行。先沿队列找可调度的工作。",
+    "question": "命令缓冲什么时候才能安全地录入下一批命令？"
+   }
   },
   "C02": {
    "id": "C02",
@@ -1393,7 +1555,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/guide/latest/queues.html"
    ],
    "bridge": "图中的 UI 与 RenderThread 都在 CPU 侧。先圈出它们各自对应的帧，再把设备轨接到同一批工作的提交点，避免用 RenderThread 切片代替 GPU 时间。",
-   "area": "C"
+   "area": "C",
+   "path": {
+    "before": "C01",
+    "after": "I10",
+    "cause": "提交与执行分离，CPU 和 GPU 的忙碌区间可能属于不同帧。",
+    "question": "系统时间线和抓帧各能证明哪一部分关联？"
+   }
   },
   "C03": {
    "id": "C03",
@@ -1413,7 +1581,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/guide/latest/subgroups.html"
    ],
    "bridge": "把并行度和每次调用的工作量分开看。同样多的工作组，简单拷贝与多点滤波对内存和算术单元的压力可以差很多。",
-   "area": "C"
+   "area": "C",
+   "path": {
+    "before": "B03",
+    "after": "D09",
+    "cause": "计算着色器把图像划给大量调用，分组会限制一次同步能覆盖的范围。",
+    "question": "跨调度的依赖为什么不能只靠工作组内的等待解决？"
+   }
   },
   "C04": {
    "id": "C04",
@@ -1435,6 +1609,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "bridge": "从一个矩形的绘制操作开始，哪些变化会增减几何，哪些只改变像素工作？分别找顶点输入、覆盖范围和着色阶段。",
    "code": "教学对照 · 同设备、同场景、相近频率\n细分减半前后分别记录 100 万、80 万个周期\n等待占比由 10% 升到 12%\n等待周期约为 10 万 → 9.6 万\n只看占比会上升，绝对等待周期反而下降。",
    "area": "C",
+   "path": {
+    "before": "B02",
+    "after": "I05",
+    "cause": "相同的顶点可以覆盖完全不同的面积，遮挡又会改变真正着色的片段。",
+    "question": "重叠次数怎样影响估算，为什么不能拿最终像素总数直接替代？"
+   },
    "connection": "T03"
   },
   "C05": {
@@ -1455,7 +1635,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.arm.com/community/arm-community-blogs/b/mobile-graphics-and-gaming-blog/posts/the-mali-gpu-an-abstract-machine-part-2---tile-based-rendering"
    ],
    "bridge": "先看几何进入管线的路径。图元分块属于设备可能使用的执行策略，不能靠一条 draw 的名称或参数确认。",
-   "area": "C"
+   "area": "C",
+   "path": {
+    "before": "C04",
+    "after": "B08",
+    "cause": "重叠的绘制反复访问同一目标。把相邻像素集中处理，有机会缩短数据往返的距离。",
+    "question": "怎样组织附件和读取方式，才可能让相邻步骤复用片上数据？"
+   }
   },
   "C06": {
    "id": "C06",
@@ -1475,7 +1661,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/samples/latest/samples/performance/render_passes/README.html"
    ],
    "bridge": "比较短命的临时结果和跨帧缓存。后者若还要给未来帧读取，就不能套用图中深度附件可以丢弃的结论。",
-   "area": "C"
+   "area": "C",
+   "path": {
+    "before": "C05",
+    "after": "I06",
+    "cause": "分块把一小片目标留在近处，跨块邻域或后续读者却可能需要完整图像。",
+    "question": "中间图确实需要跨阶段保存时，怎样估算额外工作？"
+   }
   },
   "C07": {
    "id": "C07",
@@ -1495,7 +1687,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/agi/sys-trace/texture-memory-bw"
    ],
    "bridge": "下图讨论的是绘制库复用对象或内容。即便成功复用同一张图，设备访问其中的纹素时仍可能发生硬件缓存未命中。",
-   "area": "C"
+   "area": "C",
+   "path": {
+    "before": "C06",
+    "after": "B05",
+    "cause": "附件局部存储只解决部分访问。对输入纹理的重复读取还要看缓存与访问位置。",
+    "question": "视图和采样器怎样改变实际访问的范围？"
+   }
   },
   "C08": {
    "id": "C08",
@@ -1516,6 +1714,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "读图时把每像素采样次数与覆盖多少像素拆开。前者不变，仅缩小覆盖区域也可能让总纹理工作量下降。",
    "area": "C",
+   "path": {
+    "before": "B05",
+    "after": "G02",
+    "cause": "一次纹理指令可能组合多个纹素，取样位置相邻时也可能复用缓存。",
+    "question": "缩放后为何要改变过滤范围和 mip 选择？"
+   },
    "connection": "T03"
   },
   "C09": {
@@ -1536,7 +1740,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/agi/sys-trace/texture-memory-bw"
    ],
    "bridge": "这里换成真实的行跨度问题。多出来的行尾空间可能增加分配占用，不能直接把全部填充字节都计成每帧的实际传输。",
-   "area": "C"
+   "area": "C",
+   "path": {
+    "before": "C07",
+    "after": "I07",
+    "cause": "缓存失效会拉长单次等待，许多并行请求又可能把总传输速率推到上限。",
+    "question": "怎样设计一次对照，区分等待、计算和传输受限？"
+   }
   },
   "C10": {
    "id": "C10",
@@ -1556,7 +1766,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.kernel.org/gpu/afbc.html"
    ],
    "bridge": "对照下图的行跨度。线性布局可以用行距估算，分块压缩布局还可能另有头部与数据块，导出给其他组件时必须保留约定。",
-   "area": "C"
+   "area": "C",
+   "path": {
+    "before": "C09",
+    "after": "E03",
+    "cause": "减少外部传输的一种办法是压缩存储，但所有使用者都得理解选定的布局。",
+    "question": "分配器怎样根据生产、采样与显示用途选出可共享的存储？"
+   }
   },
   "C11": {
    "id": "C11",
@@ -1576,7 +1792,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/guide/latest/queues.html"
    ],
    "bridge": "在此例中，缓冲引用在截止前就已交付，写入完成信号却来得更晚。对齐依赖比只读提交时刻更有用。",
-   "area": "C"
+   "area": "C",
+   "path": {
+    "before": "C02",
+    "after": "D05",
+    "cause": "时间线上的空隙可能来自提交过晚、依赖未满足或设备调度。",
+    "question": "如何从提交批次与信号量找出设备最早能开始的时刻？"
+   }
   },
   "C12": {
    "id": "C12",
@@ -1596,7 +1818,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/games/optimize/adpf/thermal"
    ],
    "bridge": "改变刷新模式可能同时改变工作量、频率和用电。沿下图的实验顺序，先保证两轮测试处于可比较的条件。",
-   "area": "C"
+   "area": "C",
+   "path": {
+    "before": "C11",
+    "after": "I08",
+    "cause": "同样一批命令在热机与冷机上可能耗时不同。先对齐负载和频率变化。",
+    "question": "功率降低时，完成一帧所需的能量也会下降吗？"
+   }
   },
   "C13": {
    "id": "C13",
@@ -1618,6 +1846,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "code": "教学数据 · 仅适用于指定口径\n50 000 × 16 B × 8 = 6 400 000 B\n6 400 000 B ÷ 0.010 s = 640 000 000 B/s",
    "bridge": "回到一次纹理效果，先区分复杂度、覆盖和中间读写。外部纹理读取率只回答其中一部分，无法代表设备的全部内存流量。",
    "area": "C",
+   "path": {
+    "before": "C09",
+    "after": "I09",
+    "cause": "带宽和吞吐需要计量单位。不同厂商同名计数器可能在不同位置采集。",
+    "question": "换芯片后哪些趋势可以沿用，哪些结论必须重测？"
+   },
    "connection": "T09"
   },
   "C14": {
@@ -1638,7 +1872,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/agi/sys-trace/texture-memory-bw"
    ],
    "bridge": "先判断最早未满足的依赖在哪一侧。若当时关键任务连输入都没有拿到，先查输入链比调整着色器更直接。",
-   "area": "C"
+   "area": "C",
+   "path": {
+    "before": "C13",
+    "after": "I10",
+    "cause": "读数同时升高只能说明相关。让一个变量改变，才更容易排除竞争解释。",
+    "question": "如何把计数器变化对回具体绘制和实际显示帧？"
+   }
   },
   "D01": {
    "id": "D01",
@@ -1661,6 +1901,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "code": "教学抓帧 · 命令序号和对象名均为假设值\nDraw 17 → 写图像 A 的数组层 2、mip 0，保存颜色\n屏障 → 让这部分写入可供后续片元采样\nDraw 24 → 经视图 V 采样 A，写窗口图像 W\n本轮 W 是交换链图像 1，呈现等待 S1",
    "bridge": "将两次绘制放到框架、绘制库和驱动之间。抓帧能看到设备命令，通常需要调试标记或对照实验才能确认它来自哪个界面对象。",
    "area": "D",
+   "path": {
+    "before": "T06",
+    "after": "B11",
+    "cause": "从最终窗口倒推一次抓帧，需要认出每个命令的实际输入与写入目标。",
+    "question": "怎样把按时间排列的命令还原成一张依赖图？"
+   },
    "connection": "T06"
   },
   "D02": {
@@ -1682,7 +1928,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "调用示意 · 省略上下文创建、附件与绘制参数\nglBindFramebuffer(GL_FRAMEBUFFER, offscreen)\nglViewport(0, 0, 256, 256)\ndrawCard()\nglBindFramebuffer(GL_FRAMEBUFFER, 0)\nglViewport(0, 0, 1080, 2400)\ndrawWindow()",
    "bridge": "在图里找 EGL 窗口表面。绑定自建 FBO 期间的绘制不会自动出现在窗口表面，检查结果有没有被用于后续的窗口绘制。",
-   "area": "D"
+   "area": "D",
+   "path": {
+    "before": "D01",
+    "after": "B07",
+    "cause": "在 GLES 中，绘制调用会使用此前配置的上下文状态。只看这一行命令不够。",
+    "question": "怎样圈定一次绘制实际消费的状态和资源？"
+   }
   },
   "D03": {
    "id": "D03",
@@ -1704,7 +1956,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "同队列伪代码 · 省略资源绑定和各次绘制参数\nrender(target=A, store=STORE)\nmakeSampledAfterColorWrite(A)\nrender(target=B, sample=A)",
    "bridge": "回到 Skia 的路径，区分应用提供的绘制操作和底层后端组织的资源状态。调用方未写显式屏障，不能说明后端没有处理依赖。",
-   "area": "D"
+   "area": "D",
+   "path": {
+    "before": "D02",
+    "after": "C01",
+    "cause": "Vulkan 把更多状态、资源和同步责任交给调用方组织。",
+    "question": "显式提交之后，硬件是否立即执行这些工作？"
+   }
   },
   "D04": {
    "id": "D04",
@@ -1725,7 +1983,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "创建记录示例 · 省略其他字段\nqueueFamilyIndex = 2\nqueueCount = 1\nvkCreateDevice(physicalDevice, …)\nvkGetDeviceQueue(device, 2, 0, …)",
    "bridge": "再多看一层 Android 窗口约束。队列族能够呈现，只说明有这项能力。具体模式仍要针对当前表面查询。",
-   "area": "D"
+   "area": "D",
+   "path": {
+    "before": "D03",
+    "after": "F15",
+    "cause": "支持某种接口、启用相关特性、找到合适队列是不同的条件。",
+    "question": "即使能画出目标，如何确认显示端也能接住它？"
+   }
   },
   "D05": {
    "id": "D05",
@@ -1746,7 +2010,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "调用示意 · 省略参数，假设返回成功且仅一次提交\nvkBeginCommandBuffer(C, …)\nrecordDraws(C)\nvkEndCommandBuffer(C)\nvkQueueSubmit(Q, …, F)\nvkWaitForFences(device, …, F, …)\nvkResetCommandBuffer(C, 0)",
    "bridge": "图中的帧槽可以容纳本帧专用的命令缓冲。等它空闲所依据的完成信号，与取得哪一张交换链图像要分开读。",
-   "area": "D"
+   "area": "D",
+   "path": {
+    "before": "D04",
+    "after": "E09",
+    "cause": "队列接收已记录的命令。提交调用返回后，设备可能仍在使用相关资源。",
+    "question": "怎样只约束依赖工作，让 CPU 继续准备下一帧？"
+   }
   },
   "D06": {
    "id": "D06",
@@ -1767,7 +2037,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "调用示意 · 省略其他已设置的绘制状态与参数\nvkCmdBindPipeline(C, GRAPHICS, P)\nvkCmdSetScissor(C, 0, 1, &left)\nvkCmdDraw(C, …)\nvkCmdSetScissor(C, 0, 1, &right)\nvkCmdDraw(C, …)",
    "bridge": "下图从矩形操作追到管线。遇到两次绘制共用同一管线时，再找中间是否更新了动态状态或描述符。",
-   "area": "D"
+   "area": "D",
+   "path": {
+    "before": "D05",
+    "after": "B14",
+    "cause": "录制命令时要区分固化在管线里的选择和允许动态更新的状态。",
+    "question": "为什么两次看起来很相似的绘制仍可能无法合批？"
+   }
   },
   "D07": {
    "id": "D07",
@@ -1790,6 +2066,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "code": "教学抓帧 · 从窗口图像 W 反查输入\nDraw 24 → set 1 = S\nS.binding[3], element 0 → view V, sampler K\nV → image A, baseArrayLayer 2, layerCount 1\nV → baseMipLevel 0, levelCount 1\n该层最近一次颜色写入 → Draw 17",
    "bridge": "若描述符指向外部输入，图像身份一致也不能保证内容帧相同。沿图查外部图最近一次更新与读取依赖。",
    "area": "D",
+   "path": {
+    "before": "B05",
+    "after": "E01",
+    "cause": "看到一张纹理的名字还不够，视图可能只包含其中一层或一个 mip。",
+    "question": "怎样给每轮读写编号，避免混淆同一图像的多次使用？"
+   },
    "connection": "T06"
   },
   "D08": {
@@ -1812,7 +2094,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "分配示例 · 单位 MiB，区间左闭右开\nVkDeviceMemory M = 8\nA → M [0, 3)\nB → M [3, 6)\n可用 → M [6, 8)",
    "bridge": "把本例和资源池放在一起看。分配器允许复用一段空闲存储，并不代表画面内容也符合下一次读者的要求。",
-   "area": "D"
+   "area": "D",
+   "path": {
+    "before": "D07",
+    "after": "E03",
+    "cause": "视图指出访问范围，实际存储还要追到内存绑定。",
+    "question": "跨进程使用的图像怎样在分配时兼顾不同用途？"
+   }
   },
   "D09": {
    "id": "D09",
@@ -1835,6 +2123,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "code": "VkImageMemoryBarrier2 字段示意 · 省略枚举前缀、后缀和其他参数\nimage = A\nsubresourceRange = {COLOR, mip 0, 1 级, 层 2, 1 层}\nsrcStageMask  = COLOR_ATTACHMENT_OUTPUT\nsrcAccessMask = COLOR_ATTACHMENT_WRITE\ndstStageMask  = FRAGMENT_SHADER\ndstAccessMask = SHADER_SAMPLED_READ\noldLayout = COLOR_ATTACHMENT_OPTIMAL\nnewLayout = SHADER_READ_ONLY_OPTIMAL",
    "bridge": "对照图像进入窗口队列后的依赖。队列内屏障保护设备工作之间的访问，跨组件移交还要看具体缓冲附带的就绪和释放信号。",
    "area": "D",
+   "path": {
+    "before": "D08",
+    "after": "E10",
+    "cause": "同一片存储上的写后读既需要执行顺序，也要让结果对下一次访问可见。",
+    "question": "交到系统合成端以后，哪些完成信号接手这条依赖？"
+   },
    "connection": "T06"
   },
   "D10": {
@@ -1858,6 +2152,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "code": "四轮提交示例 · 各列索引独立读取\n轮次       1   2   3   4\n帧槽       0   1   0   1\n图像       2   0   1   2\n呈现等待   S2  S0  S1  S2\n教学抓帧对应第 3 轮。Draw 24 写 W（图像 1），\n转成呈现布局，提交发出 S1，呈现等待 S1。",
    "bridge": "用同样的方法沿帧槽和图像索引读两行资源。帧槽允许复用后，检查仍然属于呈现侧的对象有没有被提前重用。",
    "area": "D",
+   "path": {
+    "before": "D09",
+    "after": "E06",
+    "cause": "应用帧槽可复用与交换链图像可复用是两类条件。",
+    "question": "把视角移到 Android 队列，槽位何时才重新交回生产者？"
+   },
    "connection": "T06"
   },
   "D11": {
@@ -1880,7 +2180,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "Android 16 源码阅读 · swapchain.cpp，普通非共享路径节选位置\n2220  AcquireNextImageKHR\n2262  window → dequeueBuffer\n2358  driver → AcquireImageANDROID\n2508  dispatch → QueueSignalReleaseImageANDROID\n2551  window → queueBuffer",
    "bridge": "沿图中通往窗口的两条调用路径确认入口。即使最终都向原生窗口排队，管理图像和处理同步的实现仍可能不同。",
-   "area": "D"
+   "area": "D",
+   "path": {
+    "before": "D04",
+    "after": "A11",
+    "cause": "应用找到设备接口后，实际调用还要经过平台加载与驱动分派。",
+    "question": "怎样核对架构图中的入口是否符合当前版本？"
+   }
   },
   "D12": {
    "id": "D12",
@@ -1902,7 +2208,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "两份记录的比较示例 · 非实测\n正常运行 → GLES 入口，底层实现待核实\n抓帧设置 → OpenGL on ANGLE\n单帧记录 → vkCmdDraw，注明经翻译",
    "bridge": "下图给出从 GLES 经转换层到后端的可能路径。检查采集前后的层配置是否一致，再判断这份抓帧能代表什么。",
-   "area": "D"
+   "area": "D",
+   "path": {
+    "before": "D02",
+    "after": "D01",
+    "cause": "GLES 当前状态可以被翻译成另一套命令。抓到的底层接口未必等于调用入口。",
+    "question": "从哪条调用栈和哪组资源能辨认真正的工作来源？"
+   }
   },
   "D13": {
    "id": "D13",
@@ -1925,6 +2237,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "code": "源码阅读示例 · 只列关键调用与值的去向\nfinishFrame → flush → submit\nmGetSemaphoreFdKHR → drawResult.presentFence\nswapBuffers → presentCurrentBuffer\nqueueBuffer → 消费端取得写入依赖",
    "bridge": "对照源码中的提交、导出同步和窗口入队。注意变量名中带 present，仍要按该信号实际保护的读写解释它。",
    "area": "D",
+   "path": {
+    "before": "A05",
+    "after": "E07",
+    "cause": "画布完成回放后，结果仍需通过窗口交付。沿后端找缓冲和完成依赖。",
+    "question": "交付以后怎样把图像更新与图层状态关联起来？"
+   },
    "connection": "T04"
   },
   "D14": {
@@ -1947,7 +2265,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "code": "角色对照示例 · 省略创建、资源与同步参数\nVulkan   vkEndCommandBuffer → vkQueueSubmit\nMetal    endEncoding → 可继续编码 → commit\nD3D12    Close → ExecuteCommandLists",
    "bridge": "把三个 API 的提交边界同 Skia 的工作组织对齐。录制结束和真正提交之间，仍然可能有一层资源准备与调度。",
-   "area": "D"
+   "area": "D",
+   "path": {
+    "before": "D05",
+    "after": "B11",
+    "cause": "不同 API 给命令、编码和提交划分的边界不同，但都要表达资源依赖。",
+    "question": "跨平台比较时，如何用读写关系替代按名称逐一类比？"
+   }
   },
   "E01": {
    "id": "E01",
@@ -1968,7 +2292,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/arch-bq-gralloc"
    ],
    "bridge": "看下图同一项使用怎样在队列、图层事务和设备接口中换名字。先认清每个编号的作用域，再连跨进程的边。",
-   "area": "E"
+   "area": "E",
+   "path": {
+    "before": "T02",
+    "after": "D07",
+    "cause": "缓冲 B 可以反复交付，一轮工作里又可能出现多个句柄。先给使用轮次和分配分别编号。",
+    "question": "抓帧中如何进一步缩小到同一图像的同一层？"
+   }
   },
   "E02": {
    "id": "E02",
@@ -1989,7 +2319,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/spec/latest/chapters/resources.html"
    ],
    "bridge": "下图的两个本地对象共享同一分配。再给其中一侧加上图像视图，想想会新增多少对象、是否真的增加同样大小的像素存储。",
-   "area": "E"
+   "area": "E",
+   "path": {
+    "before": "E01",
+    "after": "B05",
+    "cause": "确认了哪一次使用后，还要区分存储、图形对象与着色器访问入口。",
+    "question": "同一张图能否让两个读取者看见不同范围？"
+   }
   },
   "E03": {
    "id": "E03",
@@ -2010,7 +2346,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/arch-bq-gralloc"
    ],
    "bridge": "对照下面的行跨度图，用第一行起点加字节跨度找到第二行起点。不要拿可见宽度替代真实内存步长。",
-   "area": "E"
+   "area": "E",
+   "path": {
+    "before": "E02",
+    "after": "C10",
+    "cause": "生产者要写、合成端要读。格式和用途会共同限制分配方式。",
+    "question": "为什么一方支持压缩，整条路径仍可能按未压缩布局工作？"
+   }
   },
   "E04": {
    "id": "E04",
@@ -2031,7 +2373,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/ndk/reference/group/a-hardware-buffer"
    ],
    "bridge": "下图只追对象寿命。另画一条“最后一次设备访问”的线，两条线相交的位置通常需要检查销毁时机。",
-   "area": "E"
+   "area": "E",
+   "path": {
+    "before": "E03",
+    "after": "D08",
+    "cause": "共享句柄带来对分配的引用，导入图形接口还要核对用途与格式。",
+    "question": "图形对象与实际设备内存怎样建立绑定？"
+   }
   },
   "E05": {
    "id": "E05",
@@ -2053,6 +2401,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图追的是同一同步依赖的多份描述符。用相同的“本地编号与内核对象”思路观察它，然后区分传递的是依赖还是存储。",
    "area": "E",
+   "path": {
+    "before": "E04",
+    "after": "A02",
+    "cause": "不同进程不能直接共用普通对象地址。共享的底层缓冲需要能跨进程传递的引用。",
+    "question": "跨进程传递句柄时，Binder 到底搬运了什么？"
+   },
    "connection": "T07"
   },
   "E06": {
@@ -2075,6 +2429,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图把取消分支放回真实操作名。再想一次，若卡在取槽，是没有可选槽，还是拿到槽后等待旧内容释放？",
    "area": "E",
+   "path": {
+    "before": "T02",
+    "after": "A07",
+    "cause": "速度不同的生产者与消费者要轮流取得槽位。入队只完成一次交接。",
+    "question": "投递到窗口的缓冲何时被系统选来显示？"
+   },
    "connection": "T02"
   },
   "E07": {
@@ -2098,6 +2458,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "code": "Android 16 · BLASTBufferQueue.cpp\n198   createBufferQueue\n553   acquireNextBufferLocked\n653   setBuffer 关联图层、缓冲、fence 与帧号\n460   由回调回到 releaseBufferCallback",
    "bridge": "沿下图找回调方向。如果本地队列已被取空，缓冲仍可能在 SurfaceFlinger 一侧等待事务或呈现。",
    "area": "E",
+   "path": {
+    "before": "E06",
+    "after": "A06",
+    "cause": "队列能交出新图，位置和裁剪却来自图层状态。两者需要在正确时刻相遇。",
+    "question": "分别更新内容和位置时，Surface 与 SurfaceControl 如何分工？"
+   },
    "connection": "T02"
   },
   "E08": {
@@ -2120,6 +2486,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图把取消、释放与分配销毁拆开。试着指出哪些事件只改变引用数量，哪些事件才决定新写入的最早时刻。",
    "area": "E",
+   "path": {
+    "before": "E06",
+    "after": "D10",
+    "cause": "槽位已经归还，旧的设备读取仍可能在途。要分清对象寿命与访问许可。",
+    "question": "同样的分离在交换链和呈现信号量复用中如何体现？"
+   },
    "connection": "T02"
   },
   "E09": {
@@ -2141,7 +2513,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/sync"
    ],
    "bridge": "对照下图中交出缓冲和真正访问的时刻。将等待点从 CPU 移到设备可以改变并行度，无法让旧的写入更早完成。",
-   "area": "E"
+   "area": "E",
+   "path": {
+    "before": "E08",
+    "after": "C11",
+    "cause": "访问要等依赖满足，但未必需要阻塞组织命令的 CPU。",
+    "question": "设备等待和提交过晚分别会在时间线上留下什么迹象？"
+   }
   },
   "E10": {
    "id": "E10",
@@ -2163,6 +2541,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "沿图核对 acquire 的持有者、release 保护的旧图和 present 对应的屏幕。看到名为 fence 的字段，还应查返回接口及其使用方式。",
    "area": "E",
+   "path": {
+    "before": "E09",
+    "after": "F13",
+    "cause": "同一帧既有写完成也有读完成和呈现反馈。先问被保护的是哪一次访问。",
+    "question": "拿到呈现信号后，为什么还不能逐行推算物理发光时刻？"
+   },
    "connection": "T02"
   },
   "E11": {
@@ -2184,7 +2568,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.kernel.org/driver-api/dma-buf.html"
    ],
    "bridge": "在下图的等待点之后补一个 CPU 访问区间。再核对下一位写者是在什么时候被允许开始，避免把缓存维护误当作全部同步。",
-   "area": "E"
+   "area": "E",
+   "path": {
+    "before": "E10",
+    "after": "D09",
+    "cause": "设备完成写入后，CPU 还需要合适的映射、用途和可见性条件。",
+    "question": "图形接口如何把执行顺序和内存可见性分开描述？"
+   }
   },
   "E12": {
    "id": "E12",
@@ -2206,6 +2596,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图显示不同进程如何引用同一分配。把读者后续生成的新目标单独画出来，就能说清楚共享覆盖了哪一段。",
    "area": "E",
+   "path": {
+    "before": "E05",
+    "after": "C09",
+    "cause": "共享引用可以免掉一次显式复制，但生产端仍会写，消费端仍会读。",
+    "question": "读写总量没变时，为什么单次等待和吞吐仍可能改变？"
+   },
    "connection": "T07"
   },
   "E13": {
@@ -2227,7 +2623,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/frame-pacing"
    ],
    "bridge": "对照下图更长的时间轴，观察何时开始背压。问清生产者被阻塞的位置，才能判断增加槽位能否改善当前情况。",
-   "area": "E"
+   "area": "E",
+   "path": {
+    "before": "E06",
+    "after": "I01",
+    "cause": "缓冲用尽会让生产者停下，增加容量又可能允许更多旧工作排队。",
+    "question": "画面保持稳定帧率时，怎样发现排队拉长了内容年龄？"
+   }
   },
   "E14": {
    "id": "E14",
@@ -2248,7 +2650,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/arch-bq-gralloc"
    ],
    "bridge": "下图把缓存回收与下一次重建连起来。对照连续多轮开启与关闭，看稳态是否持续增长，以及下一轮是否出现新的上传或分配。",
-   "area": "E"
+   "area": "E",
+   "path": {
+    "before": "E13",
+    "after": "I02",
+    "cause": "多一块在途缓冲会延长存储同时存活的区间。还要分清缓存与真正泄漏。",
+    "question": "估算峰值时怎样对齐行跨度，并避免把共享图像重复相加？"
+   }
   },
   "F01": {
    "id": "F01",
@@ -2269,7 +2677,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/layers-displays"
    ],
    "bridge": "下面让同一子层投向两块屏幕。先比较每个输出中它的范围，再问这两套输入是否适合相同的合成方案。",
-   "area": "F"
+   "area": "F",
+   "path": {
+    "before": "T08",
+    "after": "A09",
+    "cause": "图层树表达父子关系，一个输出只看到其中满足可见条件的部分。",
+    "question": "最初是谁依据窗口策略设置层级和裁剪？"
+   }
   },
   "F02": {
    "id": "F02",
@@ -2290,7 +2704,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/surfaceflinger-windowmanager"
    ],
    "bridge": "读下图时先圈出状态应用，再寻找本轮是否要合成的条件。把未采用、不可见和复用旧结果分别记录。",
-   "area": "F"
+   "area": "F",
+   "path": {
+    "before": "F01",
+    "after": "A08",
+    "cause": "确定哪些层可见之后，还要为这一帧选择组合方式。",
+    "question": "由客户端合成的那部分图像是谁画出来的？"
+   }
   },
   "F03": {
    "id": "F03",
@@ -2312,6 +2732,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图用状态栏举例。沿着两条线走到 HWC，一条是单独交给设备的状态栏，另一条是面板与背景合成的客户端目标。把状态栏换回视频，还得重新验证层级、格式和区域限制。",
    "area": "F",
+   "path": {
+    "before": "F02",
+    "after": "C09",
+    "cause": "同一屏可以同时使用客户端目标和独立图层，两条路径的数据访问不同。",
+    "question": "怎样判断减少一次合成绘制是否真的缓解了带宽限制？"
+   },
    "connection": "T01"
   },
   "F04": {
@@ -2333,7 +2759,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/implement-hwc"
    ],
    "bridge": "下图展示 presentOrValidate 的两个出口。区分“呈现请求已成功提交”和“只完成验证”。前者仍需核对显示反馈，避免把少一次显式调用理解为没有协商。",
-   "area": "F"
+   "area": "F",
+   "path": {
+    "before": "F03",
+    "after": "E10",
+    "cause": "多种组合方案需要系统和设备就本次可接受的分工达成一致。",
+    "question": "呈现之后各个旧图层什么时候能把缓冲交回？"
+   }
   },
   "F05": {
    "id": "F05",
@@ -2354,7 +2786,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.kernel.org/gpu/drm-kms.html"
    ],
    "bridge": "沿下图从 Composer 接口找到具体设备，再找能证明输入如何进入扫描的资料。保留厂商实现尚不确定的那一段。",
-   "area": "F"
+   "area": "F",
+   "path": {
+    "before": "F04",
+    "after": "T03",
+    "cause": "设备接受一层后，内部仍可能采用不同的处理单元。沿取图到扫描区分各环节。",
+    "question": "同样一次放大，怎样区分上游重画和显示端缩放？"
+   }
   },
   "F06": {
    "id": "F06",
@@ -2375,7 +2813,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/hwc"
    ],
    "bridge": "下面把接口已知信息和厂商未知约束列开。选一个能单独改变的输入，观察验证前后哪些图层的类型发生变化。",
-   "area": "F"
+   "area": "F",
+   "path": {
+    "before": "F05",
+    "after": "E03",
+    "cause": "物理平面有空位，也可能受格式、缩放器和共享通道限制。",
+    "question": "分配阶段的哪种用途选择会影响后续的硬件组合？"
+   }
   },
   "F07": {
    "id": "F07",
@@ -2397,6 +2841,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图把缓冲、窗口和显示坐标分开。对照图里的方向变化，核实是否有一项旋转被重复应用。",
    "area": "F",
+   "path": {
+    "before": "F06",
+    "after": "A06",
+    "cause": "缩放可行性取决于取图范围和目标矩形，两者分别描述看哪一块和铺到哪里。",
+    "question": "只改变显示矩形时为什么可能不必重画窗口内容？"
+   },
    "connection": "T03"
   },
   "F08": {
@@ -2418,7 +2868,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/hwc"
    ],
    "bridge": "读下图时分开驻留量、绘制耗时和呈现等待。外部内存带宽是另一种观测量，必须注明是显示端、GPU 还是整机口径。",
-   "area": "F"
+   "area": "F",
+   "path": {
+    "before": "F07",
+    "after": "I03",
+    "cause": "即使没有上游重画，扫描输出仍然要及时取得源数据。",
+    "question": "给定有效读取范围和刷新频率，怎样得到逻辑带宽基准？"
+   }
   },
   "F09": {
    "id": "F09",
@@ -2440,6 +2896,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图把“只换标签”和“转换像素再更新标签”并列。先判断手头的问题是源标记错误，还是正确标记后仍缺少必要转换。",
    "area": "F",
+   "path": {
+    "before": "T08",
+    "after": "G09",
+    "cause": "格式告诉你数字如何储存，光的含义还取决于色域和传递函数。",
+    "question": "相同的混合权重为什么会得到不同的灰？"
+   },
    "connection": "T08"
   },
   "F10": {
@@ -2462,6 +2924,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "在下图分开核查源标签、SDR 相对白与终端亮度。排查变暗时记录亮度设置、画面面积、内容元数据和合成分工，避免把所有变化归到解码端。",
    "area": "F",
+   "path": {
+    "before": "F09",
+    "after": "H15",
+    "cause": "HDR 与 SDR 共存时，要把各自的编码值放回亮度基准才能比较。",
+    "question": "普通白色、高亮素材与面板实际提亮分别需要哪些条件？"
+   },
    "connection": "T08"
   },
   "F11": {
@@ -2483,7 +2951,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/reference/android/graphics/PixelFormat"
    ],
    "bridge": "沿图中的窗口颜色请求追到实际分配，继续核对中间合成与输出。某个阶段采用 FP16 不能单独证明整条链具有相同的精度。",
-   "area": "F"
+   "area": "F",
+   "path": {
+    "before": "F09",
+    "after": "G09",
+    "cause": "颜色解释正确，较低精度的中间步骤也会让连续渐变变成台阶。",
+    "question": "在哪个颜色空间混合会改变中间色的位置？"
+   }
   },
   "F12": {
    "id": "F12",
@@ -2504,7 +2978,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/arr"
    ],
    "bridge": "下图采用高刷新面板重复展示 60 fps 内容的例子。先看新内容间距，再比较固定刷新与按需选择刷新机会的差别。",
-   "area": "F"
+   "area": "F",
+   "path": {
+    "before": "T09",
+    "after": "A10",
+    "cause": "显示可以变换节奏，上游应用也有自己的内容更新周期。先区分面板、显示模式和调度。",
+    "question": "系统如何把可用的刷新机会传到界面线程？"
+   }
   },
   "F13": {
    "id": "F13",
@@ -2525,7 +3005,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.kernel.org/gpu/drm-kms.html"
    ],
    "bridge": "沿下图找到接口与设备扫描的边界。系统时间戳适合定位软件链上的延误，不能直接当成任意像素发光的时间。",
-   "area": "F"
+   "area": "F",
+   "path": {
+    "before": "F12",
+    "after": "E10",
+    "cause": "一轮刷新占据时间，不同扫描位置可以在不同时刻更新。",
+    "question": "怎样区分整屏反馈和某块图像的释放时刻？"
+   }
   },
   "F14": {
    "id": "F14",
@@ -2547,6 +3033,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图沿同一份 HDR 内容分出两条路线。比较的是每条输出链的实际能力和配置，不能只看视频元数据。",
    "area": "F",
+   "path": {
+    "before": "F01",
+    "after": "T08",
+    "cause": "同一图层树投到两块屏，每块屏的可见区域、合成能力和模式都可以不同。",
+    "question": "一块屏更暗时应先对齐哪些输入和输出条件？"
+   },
    "connection": "T08"
   },
   "F15": {
@@ -2568,7 +3060,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/implement-hwc"
    ],
    "bridge": "下图把公开接口可见条件与内部约束分开。若证据只到 HWC 的分工，就应把具体计算单元保留为待确认项。",
-   "area": "F"
+   "area": "F",
+   "path": {
+    "before": "F06",
+    "after": "H01",
+    "cause": "单项硬件能力无法证明整组图层和目标效果都受支持。",
+    "question": "跨窗口柔化真正缺的是可读背景，还是输出端的一项能力？"
+   }
   },
   "G01": {
    "id": "G01",
@@ -2589,7 +3087,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/reference/android/graphics/Matrix"
    ],
    "bridge": "对照矩形回放时的目标变换。若圆角跟随卡片一起放大，圆角半径也可能变化。若希望屏幕半径固定，应再核对它在哪个空间定义。",
-   "area": "G"
+   "area": "G",
+   "path": {
+    "before": "T04",
+    "after": "H13",
+    "cause": "位置可以在局部坐标、父节点或图层上改变。先追同一个点经过哪些变换。",
+    "question": "窗口移动时，哪一层可以保持原有内容？"
+   }
   },
   "G02": {
    "id": "G02",
@@ -2610,7 +3114,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://vulkan-tutorial.com/Generating_Mipmaps"
    ],
    "bridge": "从下图区分几何边界与像素中心。一次看似只有半像素的坐标偏移，对高频细线的采样相位也可能产生明显影响。",
-   "area": "G"
+   "area": "G",
+   "path": {
+    "before": "G01",
+    "after": "B13",
+    "cause": "变换改变一个输出像素在源图上的覆盖范围，固定只取一点可能丢掉细节。",
+    "question": "边缘台阶和纹理闪烁为何要采用不同的抗锯齿方法？"
+   }
   },
   "G03": {
    "id": "G03",
@@ -2631,7 +3141,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.opencv.org/4.x/d4/d86/group__imgproc__filter.html"
    ],
    "bridge": "下图区分模糊自己的内容和模糊身后的图像。两种需求连“边界以外是什么”都可能有不同答案。",
-   "area": "G"
+   "area": "G",
+   "path": {
+    "before": "G02",
+    "after": "H05",
+    "cause": "单点取样扩大为邻域加权后，输出边缘需要图形外部的输入。",
+    "question": "软阴影被裁掉时，应扩大哪一块处理范围？"
+   }
   },
   "G04": {
    "id": "G04",
@@ -2652,7 +3168,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://google.github.io/filament/main/filament.html"
    ],
    "bridge": "下图将矩形转成设备工作。若外形和覆盖区域不变，高光的移动仍可通过改变片段计算中的方向参数实现。",
-   "area": "G"
+   "area": "G",
+   "path": {
+    "before": "T10",
+    "after": "H04",
+    "cause": "卡片位置不动时亮带仍会随观察方向移动。先把法线、光向和视向放在同一空间。",
+    "question": "怎样让亮带沿圆角移动而不取样视频？"
+   }
   },
   "G05": {
    "id": "G05",
@@ -2673,7 +3195,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://pbr-book.org/4ed/Reflection_Models/Specular_Reflection_and_Transmission"
    ],
    "bridge": "在下图找出哪一端能提供实时背景。没有这个输入时，改用环境纹理或预制高光只能模拟部分变化。",
-   "area": "G"
+   "area": "G",
+   "path": {
+    "before": "G04",
+    "after": "H02",
+    "cause": "局部法线也能改变取色方向。屏幕空间近似只能读到已有图像提供的信息。",
+    "question": "背景线条穿过曲面时应该在哪些位置弯折？"
+   }
   },
   "G06": {
    "id": "G06",
@@ -2694,7 +3222,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://www.ronja-tutorials.com/post/034-2d-sdf-basics/"
    ],
    "bridge": "下图把几何覆盖与像素着色分开。即使外层几何仍是矩形，片段内部也能算出圆形的可见范围。",
-   "area": "G"
+   "area": "G",
+   "path": {
+    "before": "G01",
+    "after": "H07",
+    "cause": "把离边缘的距离带上内外符号，便能用同一轮廓定义多个覆盖范围。",
+    "question": "如何从同一距离场得到描边、内光和外光？"
+   }
   },
   "G07": {
    "id": "G07",
@@ -2715,7 +3249,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://thebookofshaders.com/11/"
    ],
    "bridge": "下图展示局部坐标到目标变换。让噪声取样沿用局部坐标，再改为屏幕坐标，预测卡片平移后纹理会留在哪里。",
-   "area": "G"
+   "area": "G",
+   "path": {
+    "before": "G02",
+    "after": "H09",
+    "cause": "空间连续的图案逐帧换种子仍会闪烁。要区分沿时间取样与保存历史结果。",
+    "question": "哪一类水波需要把上一帧的状态交给下一帧？"
+   }
   },
   "G08": {
    "id": "G08",
@@ -2736,7 +3276,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/develop/ui/views/animations/spring-animation"
    ],
    "bridge": "下图把更新者与更新对象分开。先找到时间由谁提供，再判断哪些帧的状态真正进入了显示。",
-   "area": "G"
+   "area": "G",
+   "path": {
+    "before": "T09",
+    "after": "H14",
+    "cause": "离散的显示机会决定能观察到哪些运动状态。曲线和弹簧对中途接管的处理不同。",
+    "question": "手指再次按下时，怎样避免回弹轨迹突然跳变？"
+   }
   },
   "G09": {
    "id": "G09",
@@ -2757,7 +3303,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/reference/android/graphics/ColorSpace"
    ],
    "bridge": "下图沿同一组 RGB 数值追踪它们的颜色解释。不要把“颜色空间相同”和“正在同一个运算域里做平均”混成一件事。",
-   "area": "G"
+   "area": "G",
+   "path": {
+    "before": "F09",
+    "after": "H03",
+    "cause": "同样的数值插值在编码空间和线性光空间里对应不同的亮度。",
+    "question": "即使颜色空间一致，调整组透明度为什么还会改变重叠区？"
+   }
   },
   "H01": {
    "id": "H01",
@@ -2765,7 +3317,7 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    "lead": "同一张卡片可以把自己的图案变模糊，也可以让后方视频的细节变柔和，前景文字仍清晰。前者只需卡片内容，后者要在合适的时刻取得可处理的下层内容。先沿着一条背景边缘看它进入卡片后有没有扩散。",
    "figure": "卡片玻璃下的背景与清晰的前景",
    "caption": "图示卡片内部的背景被模糊，前景没有参加这次滤波。固定磨砂素材只能近似某些背景。",
-   "deep": "同一绘制目标内可先生成低分辨率背景，再滤波并按轮廓合回。跨窗口时要查系统窗口模糊支持与开关。Android 12 引入了相关公开接口，设备和当前状态可能不允许使用。给自身节点设置 RenderEffect 并不会自动获得其他窗口的实时像素。",
+   "deep": "同一绘制目标内可先生成低分辨率背景，再滤波并按轮廓合回。跨窗口时要查系统窗口模糊支持与开关。Android 12 引入了相关公开接口，省电模式或某些视频播放路径可能临时关闭它。先查 WindowManager.isCrossWindowBlurEnabled() 以及窗口背景是否留出透明度，再查背景来源。给自身节点设置 RenderEffect 并不会自动获得其他窗口的实时像素。",
    "question": "看到一张离屏纹理，就能断定在做背景模糊吗？",
    "answer": "还要确认它的内容来自下层，后续存在相应的邻域处理，并且结果用于卡片范围。离屏图也可以只服务于整组透明度。",
    "refs": [
@@ -2779,6 +3331,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "从下图比较处理自身和跨窗口的入口。若滤波输入已经包含前景文字，就得改变先后顺序或把文字另行合成。",
    "area": "H",
+   "path": {
+    "before": "G03",
+    "after": "F03",
+    "cause": "毛玻璃要把背景边缘扩散到邻域。前景卡片自己的纹理里可能根本没有这条边缘。",
+    "question": "如果视频直到显示端才与卡片合成，哪一步还能读到背景？"
+   },
    "connection": "T10"
   },
   "H02": {
@@ -2801,6 +3359,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图追踪外部纹理的更新。移动视频中的直线若总落后一帧，先确认偏移场读取的是哪一帧背景，再检查折射公式。",
    "area": "H",
+   "path": {
+    "before": "G05",
+    "after": "B05",
+    "cause": "屏幕空间折射可以用偏移后的坐标读取已有背景。偏移范围可能越过纹理边缘。",
+    "question": "图像视图和采样边界怎样影响轮廓附近的结果？"
+   },
    "connection": "T10"
   },
   "H03": {
@@ -2822,7 +3386,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://www.w3.org/TR/compositing-1/"
    ],
    "bridge": "对照下面两次混合，分别记录颜色和 alpha。再回现代渲染篇 B09 看整组输出的 0.5 与逐层输出的 0.75。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "B12",
+    "after": "B09",
+    "cause": "逐个子元素混合时，后画的元素会再次影响重叠区域。整组只混合一次则要先得到组颜色。",
+    "question": "为什么有时值得多画一张离屏图？"
+   }
   },
   "H04": {
    "id": "H04",
@@ -2844,6 +3414,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "在下图的管线准备中区分几何和材质参数。固定覆盖区域只改变光向时，比较输入纹理、着色状态和目标是否变化。",
    "area": "H",
+   "path": {
+    "before": "G04",
+    "after": "B04",
+    "cause": "高光取决于表面朝向和光照。变化快的窄亮带对计算位置尤其敏感。",
+    "question": "在顶点计算并插值与逐片段计算，能保留同样的高光形状吗？"
+   },
    "connection": "T10"
   },
   "H05": {
@@ -2865,7 +3441,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/reference/android/graphics/RenderNode"
    ],
    "bridge": "看下面的两块损伤区域。把每一块扩大到能容纳阴影，再确认外层是否另外建立了裁剪。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "G03",
+    "after": "B06",
+    "cause": "柔软边缘会越过原轮廓，目标太小就会丢失阴影尾部。",
+    "question": "放宽几何裁剪后，哪张附件的实际尺寸仍可能截断效果？"
+   }
   },
   "H06": {
    "id": "H06",
@@ -2886,7 +3468,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://learnopengl.com/Advanced-Lighting/Bloom"
    ],
    "bridge": "下图说明亮度如何映射到目标输出。对照映射前后的输入数值，思考在哪一步还能识别超过普通白的高光。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "H05",
+    "after": "I06",
+    "cause": "让高亮扩散到物体外部也需要留出余量，但光晕还要把亮部提取结果合回原图。",
+    "question": "多级缩小和合回会增加哪些读写？"
+   }
   },
   "H07": {
    "id": "H07",
@@ -2907,7 +3495,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://www.ronja-tutorials.com/post/034-2d-sdf-basics/"
    ],
    "bridge": "下图中外层几何决定片段能否产生。在没有片段覆盖、也没有其他绘制的区域，着色器没有机会写出发光。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "G06",
+    "after": "B13",
+    "cause": "描边和内外发光可以从同一距离值分出不同带宽。缩小时窄边可能闪烁。",
+    "question": "这里应该修正覆盖估算还是纹理过滤？"
+   }
   },
   "H08": {
    "id": "H08",
@@ -2928,7 +3522,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/develop/ui/views/graphics/agsl/using-agsl"
    ],
    "bridge": "看下图局部坐标与目标坐标如何组合。若只有内容扭曲而点击区域不动，还要把视觉变换与外部几何分开判断。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "G01",
+    "after": "C04",
+    "cause": "偏移纹理坐标只能改变已有覆盖里的取色。要改变外轮廓，还要提供足够的几何覆盖。",
+    "question": "增加网格密度与扩大覆盖面积分别改变哪一段开销？"
+   }
   },
   "H09": {
    "id": "H09",
@@ -2949,7 +3549,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://thebookofshaders.com/11/"
    ],
    "bridge": "下图说明外部纹理如何更新。若把上一轮图作为本轮输入，确认消费端拿到的是正确版本，还要避免在不受支持的条件下同时读写同一区域。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "G07",
+    "after": "B11",
+    "cause": "预制噪声可以直接按时间取样。要保留上一帧对水面的扰动，就多了一条跨帧依赖。",
+    "question": "怎样安排历史输入和下一轮输出，避免覆盖还没读取的状态？"
+   }
   },
   "H10": {
    "id": "H10",
@@ -2970,7 +3576,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://docs.vulkan.org/tutorial/latest/11_Compute_Shader.html"
    ],
    "bridge": "在下面的复杂度对照中，把状态更新、透明叠加和离屏光晕分开列出。三者并不随同一个变量等比例变化。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "B03",
+    "after": "C14",
+    "cause": "更新粒子状态和画出半透明粒子是两类工作。相同粒子数也可能覆盖完全不同的面积。",
+    "question": "固定模拟工作量后，如何用覆盖变化验证片段瓶颈？"
+   }
   },
   "H11": {
    "id": "H11",
@@ -2991,7 +3603,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://shihmengli.github.io/3D-Photo-Inpainting/"
    ],
    "bridge": "看同一图层投影到不同区域的例子。把前景和远景分别投影后，哪些位置已经没有有效输入？",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "G01",
+    "after": "F01",
+    "cause": "前后景采用不同位移会露出原来被遮挡的区域。先检查素材是否提供了缺失内容。",
+    "question": "把前景独立成层后，父层裁剪如何影响可见区域？"
+   }
   },
   "H12": {
    "id": "H12",
@@ -3012,7 +3630,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://skia.org/docs/user/sksl/"
    ],
    "bridge": "下图用字形缓存说明一个类似的问题。第一次生成与多次复用的成本结构不同，别让单次冷启动的数据代表稳定运行。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "C08",
+    "after": "I07",
+    "cause": "程序化生成增加计算，预制素材增加采样。缓存命中与像素覆盖会改变两者的相对代价。",
+    "question": "怎样在保持视觉输出相近的条件下验证瓶颈？"
+   }
   },
   "H13": {
    "id": "H13",
@@ -3033,7 +3657,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/reference/android/view/SurfaceControl.Transaction"
    ],
    "bridge": "下图对照换图与改位置。把动画过程和收尾分开，有助于识别最后一下跳变来自图层状态还是内容切换。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "A06",
+    "after": "E07",
+    "cause": "独立窗口可以只改层状态，窗口内部内容变化则可能需要新缓冲。",
+    "question": "既改位置又换图时，如何避免看到中间态？"
+   }
   },
   "H14": {
    "id": "H14",
@@ -3054,7 +3684,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/develop/ui/views/animations/spring-animation"
    ],
    "bridge": "对照图中的动画时间与截止时间。一次回调迟到时，动画仍可按当前时间求值，但新状态未必能及时被下一轮显示采用。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "G08",
+    "after": "A10",
+    "cause": "回弹有连续的位置与速度，但屏幕只能展示实际提交并采用的样本。",
+    "question": "输入更新怎样赶上合适的显示机会？"
+   }
   },
   "H15": {
    "id": "H15",
@@ -3075,7 +3711,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/display/mixed-sdr-hdr"
    ],
    "bridge": "在下图沿 HDR 和 SDR 两个输入找各自的映射。核对亮度时还要考虑同屏其他区域是否被相对调暗。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "F10",
+    "after": "F15",
+    "cause": "亮度上限、白点和当前模式共同限制局部高亮。把像素写成白色未必足够。",
+    "question": "怎样核对这组图层和当前显示设备的真实支持范围？"
+   }
   },
   "H16": {
    "id": "H16",
@@ -3096,7 +3738,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developers.google.com/ml-kit/vision/selfie-segmentation/android"
    ],
    "bridge": "下图追踪一张缓冲在不同组件里的身份。为掩码分支也保留源帧时间和变换信息，才能把合流时用的两份输入对回去。",
-   "area": "H"
+   "area": "H",
+   "path": {
+    "before": "H01",
+    "after": "E01",
+    "cause": "人像虚化多了一张分割掩码。边缘穿帮既可能来自空间误差，也可能是掩码落后一帧。",
+    "question": "怎样给视频、掩码和输出分别编号以排除错帧？"
+   }
   },
   "I01": {
    "id": "I01",
@@ -3117,7 +3765,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://source.android.com/docs/core/graphics/implement-vsync"
    ],
    "bridge": "下图分开目标、计划和实际运行。找出截止前最晚满足的必要条件，再看是它本身过慢，还是它拿到输入就晚了。",
-   "area": "I"
+   "area": "I",
+   "path": {
+    "before": "T09",
+    "after": "A10",
+    "cause": "先有预期的显示时刻，才能从剩余依赖推算某段工作真正可用的时间。",
+    "question": "处理一次回调时，怎样确认它针对哪次刷新？"
+   }
   },
   "I02": {
    "id": "I02",
@@ -3139,6 +3793,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图展示行跨度如何改变结果。只有当实际布局允许这样计算时，才把可见宽度替换成分配跨度。",
    "area": "I",
+   "path": {
+    "before": "E01",
+    "after": "E03",
+    "cause": "同一分配的不同引用应先去重，再从宽高和格式算逻辑容量。",
+    "question": "哪些分配约束会让实际占用偏离理论值？"
+   },
    "connection": "T07"
   },
   "I03": {
@@ -3160,7 +3820,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/agi/sys-trace/texture-memory-bw"
    ],
    "bridge": "用下图核对单图估计的前提，再看读写发生的次数。紧密图像的理论字节量不能直接替代总线实测。",
-   "area": "I"
+   "area": "I",
+   "path": {
+    "before": "I02",
+    "after": "C09",
+    "cause": "一张图占多少字节和每秒被访问多少次是两件事。读写次数和频率把容量换成流量。",
+    "question": "如何区分总吞吐不足与单次访问等待过长？"
+   }
   },
   "I04": {
    "id": "I04",
@@ -3181,7 +3847,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/agi/sys-trace/texture-memory-bw"
    ],
    "bridge": "沿下图分别标出覆盖范围、每像素复杂度和中间结果三项变量。缩小其中一项未必降低所有阶段的时间。",
-   "area": "I"
+   "area": "I",
+   "path": {
+    "before": "B05",
+    "after": "C08",
+    "cause": "一条着色器采样指令与实际读取的纹素数量未必相同。",
+    "question": "硬件过滤与缓存怎样改变九点估算？"
+   }
   },
   "I05": {
    "id": "I05",
@@ -3202,7 +3874,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/topic/performance/rendering/overdraw"
    ],
    "bridge": "看重叠区域的绘制顺序。先指出哪些下层颜色参与最终结果，再判断有没有真正可省的重复工作。",
-   "area": "I"
+   "area": "I",
+   "path": {
+    "before": "C04",
+    "after": "H10",
+    "cause": "最终像素只反映最后的组合，同一位置此前可能处理了多个片段。",
+    "question": "粒子数量相同，覆盖重叠变大时如何隔离绘制代价？"
+   }
   },
   "I06": {
    "id": "I06",
@@ -3224,6 +3902,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图区分临时结果和可复用的缓存。给每张图标注生成频率和读取频率，才能决定该把哪些项加到同一帧。",
    "area": "I",
+   "path": {
+    "before": "B09",
+    "after": "C06",
+    "cause": "离屏结果形成新的写入与读取关系。逻辑上存在一张中间图，不一定就发生完整外存往返。",
+    "question": "哪些附件内容有机会留在片上？"
+   },
    "connection": "T09"
   },
   "I07": {
@@ -3245,7 +3929,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://perfetto.dev/docs/data-sources/frametimeline"
    ],
    "bridge": "用下图找到最早未满足的依赖。保留另一种解释，例如 GPU 空闲期间可能是 CPU 还没提交，也可能已提交但输入依赖未解除。",
-   "area": "I"
+   "area": "I",
+   "path": {
+    "before": "C09",
+    "after": "C14",
+    "cause": "同样的帧时增加可以来自计算、访存或排队等待。单个指标难以排除其他原因。",
+    "question": "如何一次只改变一个因素，设计有效的对照？"
+   }
   },
   "I08": {
    "id": "I08",
@@ -3266,7 +3956,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/studio/profile/power-profiler"
    ],
    "bridge": "下图用相同内容切换刷新模式。把冷启动阶段和热稳定阶段分开统计，再对照掉帧尾部和实际显示模式。",
-   "area": "I"
+   "area": "I",
+   "path": {
+    "before": "C12",
+    "after": "F12",
+    "cause": "热状态会改变频率，刷新策略也会改变每秒实际完成的工作量。",
+    "question": "对照每帧能量前，怎样确认两次测试显示节奏一致？"
+   }
   },
   "I09": {
    "id": "I09",
@@ -3287,7 +3983,13 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
     "https://developer.android.com/games/optimize/adpf/thermal"
    ],
    "bridge": "下图把应用、HWUI 和系统合成的后端拆开核对。一条应用 API 日志不能代表所有进程都走相同实现。",
-   "area": "I"
+   "area": "I",
+   "path": {
+    "before": "C13",
+    "after": "F15",
+    "cause": "跨设备的计数器和可用能力常有差异。先保留原始定义、负载与配置。",
+    "question": "换目标设备后，怎样重新验证整条显示路径？"
+   }
   },
   "I10": {
    "id": "I10",
@@ -3309,6 +4011,12 @@ const [pages,extraArt,readingGroups,fieldVersions] = [
    ],
    "bridge": "下图直接来自课程实验室的公开记录。对照 212540 和 212562 两次显示，先把目标层对准，再区分内容迟到与显示提交迟到。",
    "area": "I",
+   "path": {
+    "before": "T09",
+    "after": "D01",
+    "cause": "系统轨迹回答何时完成，抓帧解释内部画了什么。先明确缺的是时间证据还是资源证据。",
+    "question": "怎样从最终一张图追回可能影响关键路径的上游命令？"
+   },
    "connection": "T09"
   }
  },

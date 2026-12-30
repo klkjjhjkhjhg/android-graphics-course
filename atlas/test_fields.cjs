@@ -25,6 +25,10 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
        await step(k,30)
        const r=await p.evaluate(inspect)
        assert.equal(r.count,2)
+       assert.ok(await p.evaluate(()=>['cause','follow'].every(part=>{
+         const row=document.querySelector('.lesson-'+part)
+         return row.querySelector('p').offsetHeight>0 && row.querySelector('a').offsetHeight>0
+       })),k+' missing explanation')
        errors.push(...r.warnings.map(s=>k+' '+s))
        if(width===360)await p.evaluate(k=>{
          const main=document.querySelector('.drawing').shadowRoot.querySelector('figure')
