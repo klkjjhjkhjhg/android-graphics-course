@@ -160,7 +160,7 @@
 .compare-route>*{display:flex;align-items:center;justify-content:center;text-align:center;position:relative;background:var(--paper);padding:10px 4px;overflow-wrap:anywhere}
 .compare-route strong{justify-content:flex-start;background:none;border-left:3px solid;padding-left:9px}
 .compare-route span+span::before{content:'→';position:absolute;left:-20px;width:20px}
-.path-comparison figcaption{color:#415872;font-size:15px;line-height:1.8;margin-top:14px}
+.path-comparison figcaption{font-weight:400;font-family:inherit;letter-spacing:normal;color:#415872;font-size:15px;line-height:1.8;margin-top:14px}
 .path-comparison .annotate{margin-bottom:0}
 @media(max-width:670px){
  .path-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}

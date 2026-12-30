@@ -60,6 +60,14 @@
 
 [架构地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#map) 可切换职责、通信、数据、同步，点击节点查阅模块。首页可选 [SystemUI 等待](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/0)、[Vulkan 同步](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/1) 或 [双图层会诊](https://klkjjhjkhjhg.github.io/android-graphics-course/#session/2)。前两项为示意，第三项引用实验室公开记录。每项先预测、播放或单步查看证据、复述。接着比较变式并交接证据。进度与笔记存储在当前浏览器，不上传。
 
+## 可操作的原理图
+
+- [缓冲依赖](https://klkjjhjkhjhg.github.io/android-graphics-course/#read/T02/model) 固定显示读者，只移动录屏结束时刻。
+- [分块读取](https://klkjjhjkhjhg.github.io/android-graphics-course/#read/T05/model) 保持输出点不动，对比同位置读取与跨块的邻域采样。
+- [玻璃卡片](https://klkjjhjkhjhg.github.io/android-graphics-course/#read/T10/model) 拖动背景白线，分辨混合、模糊和坐标偏移。
+
+示意由 `atlas/experiments.js` 在浏览器中绘制。控件不改变进度，图号可用于笔记回跳。运行 `node atlas/test_experiments.cjs` 检查这三个例子。
+
 ## 读图与复查
 
 图题上方标明机制示意、示例数据、公式计算或公开样本。点击图中元素或“分步看”可沿说明核对，点“放大”可展开细节。图中数值仅在标明的前提下有效。

@@ -12,11 +12,13 @@ const reading=(()=>{
    const ref=clip?.ref
    const main=item.parts?[id,id+'-AB',...item.parts.map(r=>fieldMap.chapterId(r[2]).toUpperCase())]:[id]
    const detail=item.parts?item.parts.map(r=>fieldMap.chapterId(r[4]).toUpperCase()):[fieldMap.chapterId(item.refs[0]).toUpperCase()]
+   if(ref===id+'-EXP'&&experiments.has(id))return url(id,'fig-'+ref)
    const fig=main.includes(ref)||detail.includes(ref)?'fig-'+ref:0
    return url(id,fig)
  }
  function readingTarget(root){
    const dest=lessonAnchor()
+   if(dest==='model'||dest==='fig-'+root.querySelector('[data-record]')?.dataset.record+'-EXP')return root.querySelector('.mechanism')
    if(dest==='compare'||dest==='fig-'+root.querySelector('[data-record]')?.dataset.record+'-AB')return root.querySelector('.path-comparison')
    if(dest==='cause'||dest==='follow')return root.querySelector('.lesson-'+dest)
    if(dest==='review'){
@@ -137,7 +139,7 @@ const reading=(()=>{
    <a href="${directory(a)}">本领域全部专题</a>${tour?`<a href="${url(tour,item.connection?4:0)}">回到全景 · ${tour}</a>`:''}</div>
    <div class="prose">
    <div class="concept"><small>组内第 ${peers.indexOf(id)+1} / ${peers.length} 节　·　${esc(name)}</small>
-   ${connection(id,'cause')}<p>${esc(item.lead)}</p>${illustration(id,id)}
+   ${connection(id,'cause')}<p>${esc(item.lead)}</p>${experiments.slot(id)}${illustration(id,id)}
    <div class="extension"><h2>实现与约束</h2><p>${esc(item.deep)}</p>
    ${item.code?`<pre class="capture"><code>${esc(item.code)}</code></pre>`:''}
    <h3>回到 Android 现场</h3>${item.bridge?`<p>${esc(item.bridge)}</p>`:''}${illustration(id,item.refs[0])}</div>
@@ -149,6 +151,7 @@ const reading=(()=>{
    <div class="actions"><a class="action finish-read" href="${destination}">标为已理解并继续 →</a>
    <a href="${destination}">${next?'只浏览下一节':'返回本领域'}</a>${prev?`<a href="${url(prev)}">← 上一节</a>`:''}</div></div>
    </div></div>`
+   experiments.mount(root)
    root.querySelectorAll('.drawing').forEach(mount)
    estimate.connect(root,id)
    const target=readingTarget(root)
@@ -205,7 +208,7 @@ const reading=(()=>{
    return `<div class="backlinks"><a href="${url(tour,4)}">${tour} 关系图　${esc(title)} ↗</a><div>${links.join(form==='flow'?' <span>→</span> ':' <span>·</span> ')}</div></div>`
  }
  function syllabus(root){
-   root.innerHTML=`<div class="atlas-top"><h1>全景十讲</h1><a href="#paths">短导读与精读 →</a></div><p>先跟随一张叠在视频上方的卡片，看清从绘制到显示的每次交接。沿同一个问题对照不同实现和限制。每讲用一张关系图串起实例和可选专题。复习时可从关系图直接进入。</p>${entry()}${outline()}<h2>按领域组读 · 33 组，118 节</h2><p>每组用一条线串起几个问题。每个知识点均可单独标记。</p>${directoryList()}<h2>继续深入</h2>
+   root.innerHTML=`<div class="atlas-top"><h1>全景十讲</h1><a href="#paths">短导读与精读 →</a></div><p>先跟随一张叠在视频上方的卡片，看清从绘制到显示的每次交接。沿同一个问题对照不同实现和限制。每讲用一张关系图串起实例和可选专题。复习时可从关系图直接进入。</p>${entry()}<div class="actions"><b>原理演示</b><a href="#read/T02/model">缓冲何时可重写</a><a href="#read/T05/model">采样如何跨块</a><a href="#read/T10/model">透明、柔化与折射</a></div>${outline()}<h2>按领域组读 · 33 组，118 节</h2><p>每组用一条线串起几个问题。每个知识点均可单独标记。</p>${directoryList()}<h2>继续深入</h2>
    <div class="actions"><a href="#atlas">按领域查阅</a><a href="${resumeTheory()}">Android 框架八讲</a><a href="#paths">短导读与精读</a></div>`
  }
  function illustration(id,k){
@@ -238,7 +241,7 @@ const reading=(()=>{
    const {area,title,lead,parts,question,answer}=item
    const sectionList=parts.map(([h],i)=>`<a href="${url(id,i+1)}">${i+1}　${esc(h)}</a>`).join('')
    const content=parts.map(([h,text,k,more,detail],i)=>`<div class="concept"><small>${id}.${i+1}　/　${parts.length}</small>
-     <h2>${esc(h)}</h2><p>${esc(text)}</p>${illustration(id,k)}
+     <h2>${esc(h)}</h2><p>${esc(text)}</p>${experiments.slot(id,i+1)}${illustration(id,k)}
      <div class="extension"><small>对照机制</small><p>${esc(more)}</p>${illustration(id,detail)}</div>
      ${id==='T10'&&i===0?'<a class="refraction" href="#read/H02/via-T10-1">对照折射图 · 轮廓固定时，背景取样点怎样偏移？ ↗</a>':''}
      <button class="section-pin" data-part-pin="${i+1}">记到本节</button><span role="status"></span></div>`).join('')
@@ -252,6 +255,7 @@ const reading=(()=>{
     <div class="recap"><p>${esc(item.comparison.after)}</p><b>${next?'下一讲　'+esc(pages[next].title):'完成全景，回到技术地图选一个领域'}</b>
     <div class="actions"><a class="action finish-read" href="${next?url(next):'#atlas'}">标为已理解并继续 →</a>
     <a href="${next?url(next):'#sequence'}">${next?'只浏览下一讲':'回到目录'}</a></div></div></div></div>`
+   experiments.mount(root)
    root.querySelectorAll('.drawing').forEach(mount)
    const sections=[...root.querySelectorAll('.concept')]
    const anchor=pos=>['course',id+'/30/'+pos]
