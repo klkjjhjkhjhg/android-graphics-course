@@ -34,6 +34,9 @@ const dir=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
    for(const k of ids)for(const d of [15,30]){
      await read(k,d)
      assert.equal(await p.locator('.drawing').count(),6)
+     assert.equal(await p.locator('.compare-route span').count(),6)
+     assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.compare-route>*')].every(e=>e.scrollWidth<=e.clientWidth+1)))
+     assert.equal(await p.locator('.compare-meta a').count(),k==='T01'?0:1)
    }
   }
   assert.equal(await p.evaluate(()=>localStorage.length),0)
@@ -87,6 +90,15 @@ const dir=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
     await p.waitForSelector(selector+'[open]')
   }
   assert.equal(await p.evaluate(()=>localStorage.length),0)
+  await read('T10',15,'/compare')
+  await p.click('.path-comparison .annotate')
+  await p.fill('.clips textarea','折射依赖')
+  await p.click('.keep')
+  await p.goto(dir+'index.html#records')
+  await p.fill('.filterbar input','折射依赖')
+  await p.click('.bookrow a')
+  await p.waitForURL(u=>u.hash==='#read/T10/fig-T10-AB')
+  await p.waitForFunction(()=>document.querySelector('.path-comparison')?.getBoundingClientRect().top<innerHeight/2)
   await read('T06',30,'/4')
   await p.locator('[data-part-pin="4"]').click()
   await p.click('.overview-graph .annotate')

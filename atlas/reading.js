@@ -10,13 +10,14 @@ const reading=(()=>{
  function reopen(id,note,clip=note.annotations?.[0]){
    const item=pages[id]
    const ref=clip?.ref
-   const main=item.parts?[id,...item.parts.map(r=>fieldMap.chapterId(r[2]).toUpperCase())]:[id]
+   const main=item.parts?[id,id+'-AB',...item.parts.map(r=>fieldMap.chapterId(r[2]).toUpperCase())]:[id]
    const detail=item.parts?item.parts.map(r=>fieldMap.chapterId(r[4]).toUpperCase()):[fieldMap.chapterId(item.refs[0]).toUpperCase()]
    const fig=main.includes(ref)||detail.includes(ref)?'fig-'+ref:0
    return url(id,fig)
  }
  function readingTarget(root){
    const dest=lessonAnchor()
+   if(dest==='compare'||dest==='fig-'+root.querySelector('[data-record]')?.dataset.record+'-AB')return root.querySelector('.path-comparison')
    if(dest==='review'){
      const question=root.querySelector('.review details')
      question.open=true
@@ -71,6 +72,7 @@ const reading=(()=>{
      const extra=parts.findIndex(p=>match(p[3]))
      let anchor='',hint=''
      if(title||match(item.lead)||match(domainTitle(id[0]))){/* full lesson */}
+     else if(item.comparison&&[item.comparison.question,...item.comparison.paths.flat(),item.comparison.evidence].some(match)){anchor='compare';hint='两条路径'}
      else if(intro>=0)anchor=intro+1
      else if(item.diagram&&[item.diagram.title,item.diagram.intro,item.diagram.why,...item.diagram.nodes.flatMap(n=>[n.name,n.signal,n.detail])].some(match)){
        anchor=4
@@ -151,6 +153,16 @@ const reading=(()=>{
    return `<div class="tour-index">${tours.map(k=>`<div class="tour-row"><a href="${url(k)}"><small>${k}</small><div><b>${esc(pages[k].title)}</b><span>${pages[k].parts.map(part=>esc(part[0])).join(' · ')}</span></div>${journal.badge(k)}</a>
    <a class="diagram-link" href="${url(k,4)}">关系图　${esc(pages[k].diagram.title)} ↗</a></div>`).join('')}</div>`
  }
+ function compare(id,prev){
+   const {question,paths,evidence}=pages[id].comparison
+   return `<figure class="path-comparison">
+     <div class="compare-meta"><small>${id}　·　两种情形</small>${prev?`<a href="${url(prev,4)}">回看 ${prev} 的结论 ↗</a>`:''}</div>
+     <h2>${esc(question)}</h2>
+     ${paths.map(([name,...nodes],i)=>`<div class="compare-route"><strong>${i?'B':'A'}　${esc(name)}</strong>${nodes.map(n=>'<span>'+esc(n)+'</span>').join('')}</div>`).join('')}
+     <figcaption>${esc(evidence)}</figcaption>
+     ${journal.annotate(id,id+'-AB')}
+   </figure>`
+ }
  function diagram(id){
    const {title,intro,nodes,form,why}=pages[id].diagram
    const node=({ref,name,signal,detail,svg})=>`<a class="diagram-node" href="${url(ref)}" title="${esc(pages[ref].title)}">
@@ -210,12 +222,12 @@ const reading=(()=>{
      <button class="section-pin" data-part-pin="${i+1}">记到本节</button><span role="status"></span></div>`).join('')
    root.innerHTML=`<div class="pathline"><a href="#sequence">全景十讲</a> / ${id}　<a href="#atlas/stack/${area}">${fieldMap.areas[area][0]} ↗</a></div>
     <h1>${esc(title)}</h1>${journal.picker(id)}
-    <div class="reading"><div class="outline"><b>本讲脉络</b>${sectionList}<a href="${url(id,4)}">本讲关系图 ↗</a>
+    <div class="reading"><div class="outline"><b>本讲脉络</b><a href="${url(id,'compare')}">两种情形</a>${sectionList}<a href="${url(id,4)}">本讲关系图 ↗</a>
 <a href="#sequence">所有讲次</a></div>
-    <div class="prose"><p>${esc(lead)}</p>${content}${diagram(id)}
+    <div class="prose"><p>${esc(lead)}</p>${compare(id,seq[index-1])}${content}${diagram(id)}
     ${readingGroups[area]?`<div class="related-field">沿本讲继续　<a href="${directory(area)}">${domainTitle(area)} · ${readingGroups[area].length} 组图解 →</a></div>`:''}
     <div class="review"><small>学后复核 · 可选</small><details><summary>${esc(question)}</summary><p>${esc(answer)}</p></details></div>
-    <div class="recap"><b>${next?'下一讲　'+esc(pages[next].title):'完成全景，回到技术地图选一个领域'}</b>
+    <div class="recap"><p>${esc(item.comparison.after)}</p><b>${next?'下一讲　'+esc(pages[next].title):'完成全景，回到技术地图选一个领域'}</b>
     <div class="actions"><a class="action finish-read" href="${next?url(next):'#atlas'}">标为已理解并继续 →</a>
     <a href="${next?url(next):'#sequence'}">${next?'只浏览下一讲':'回到目录'}</a></div></div></div></div>`
    root.querySelectorAll('.drawing').forEach(mount)
@@ -227,9 +239,11 @@ const reading=(()=>{
      if(journal.pin(...anchor(+btn.dataset.partPin)))btn.nextElementSibling.textContent='已设为续学位置'
    })
    finish(root,id,next||id)
-   const links=[...root.querySelectorAll('.outline a[href^="#read/"]')]
+   const [comparison,...links]=root.querySelectorAll('.outline a[href^="#read/"]')
+   comparison.onclick=()=>{if(comparison.hash===location.hash)root.querySelector('.path-comparison').scrollIntoView()}
    function update(){
      const i=at()
+     comparison.setAttribute('aria-current',String(i===0))
      links.forEach((a,j)=>a.setAttribute('aria-current',String(i===j+1)))
    }
    links.forEach((a,i)=>a.onclick=()=>{if(a.hash===location.hash)sections[i]?.scrollIntoView()})

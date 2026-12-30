@@ -29,6 +29,11 @@ def build_reading(records, shared, output):
             parts.append([subtitle,body,main,deeper,detail])
         pages[key]=dict(id=key,area=area,title=title,lead=lead,question=q,answer=a,parts=parts)
     assert len(pages)==10
+    for index,line in enumerate((here/'comparisons.txt').read_text('utf8').splitlines(),1):
+        key,question,*steps,evidence,after=line.split('|')
+        assert key==f'T{index:02}' and len(steps)==8 and all(steps)
+        pages[key]['comparison']=dict(question=question,paths=[steps[:4],steps[4:]],evidence=evidence,after=after)
+    assert all('comparison' in p for p in pages.values())
     counts=dict(zip('ABCDEFGHI',(11,15,14,14,14,15,9,16,10)))
     bundles={}
     groups={}

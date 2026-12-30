@@ -52,7 +52,7 @@
 
 从[一次下拉](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1)开始。全景 → 输入 → 界面 → 线程 → 渲染 → 缓冲 → 显示 → 串联。每讲三个概念，每个概念通过两张图比较机制。主页按手动设置的书签或状态续学，历史双时长链接与旧记录可继续使用。每讲末尾可选做复核。
 
-在 `atlas/overview.txt` 维护十讲内容与图号对，构建时生成 `atlas/reading-data.js`。在 `atlas/theory.txt` 维护讲次衔接、概念和引用章号。构建脚本从章节提取图、机制说明和复核答案到 `atlas/theory-data.js`。更新章节或图示样式后重新构建。
+在 `atlas/overview.txt` 维护十讲内容与图号对，`atlas/comparisons.txt` 维护讲首双路径、证据与讲间衔接，`atlas/connections.txt` 维护讲末关系图，构建时生成 `atlas/reading-data.js`。在 `atlas/theory.txt` 维护讲次衔接、概念和引用章号。构建脚本从章节提取图、机制说明和复核答案到 `atlas/theory-data.js`。更新章节或图示样式后重新构建。
 
 ## 学后复核
 
