@@ -20,6 +20,9 @@ args=cli.parse_args()
 meta=json.loads((here/'modules.json').read_text('utf8'))
 proof=json.loads((here/'source-map.json').read_text('utf8'))
 records={}
+paths={}
+subjects={row['id']:row['title'] for file in sorted(here.glob('fields/*.json'))
+          for row in json.loads(file.read_text('utf8'))}
 titles={}
 seen=set()
 artwork={}
@@ -73,6 +76,14 @@ def load():
             records[key]=rows
     assert len(titles)==173 and len(meta)==17
     assert len(records)==len(seen)
+    for line in (here/'chapter_paths.txt').read_text('utf8').splitlines():
+        route,guide,question=line.split('|')
+        key,topic,target=route.split()
+        assert key in titles and key not in paths and topic in subjects,key
+        assert target in titles and key!=target and guide and question.endswith('？'),key
+        paths[key]=(topic,target,guide,question)
+    assert paths.keys()==titles.keys()
+    assert len({v[2] for v in paths.values()})==len(paths)
 
 
 @lru_cache(None)
@@ -115,13 +126,14 @@ def chapter(key,order,j):
     assert observation.strip()!=a.strip(), f'{key} 练习需要独立反馈'
     work=(f'<details class="quiz"><summary><b>自测</b>{e(q)}</summary><p>{e(a)}</p></details>'
           f'<details class="lab"><summary><b>练习</b>{e(activity)}</summary><p>{e(observation)}</p></details>')
+    topic,target,guide,question=paths[key]
     extras=''
     for s in links.split():
         if s.startswith('lab-'):
             extras+=f'<a class="to-lab" href="../../labs/index.html#{s}">打开配套实验与数据 ↗</a>'
         else:
             assert s!=key
-            extras+=cross(s)
+            if s!=target: extras+=cross(s)
     if j+1<len(order):
         following=order[j+1]
         dest=chapterlink(following)
@@ -136,6 +148,8 @@ def chapter(key,order,j):
 <div class="eyebrow"><span>{ident(key).upper()}　/　图解与练习</span></div>
 <h2 id="title-{key}" tabindex="-1">{e(titles[key])}</h2>
 <p class="answer">{e(answer)}</p>
+<div class="read-cue"><b>沿图看</b> {e(guide)}
+<a class="read-source" target="_blank" rel="noopener" href="../index.html#read/{topic}/chapter-{ident(key)}">回查 {topic} · {e(subjects[topic])} ↗</a></div>
 {draw(diagram,caption,key)}
 <div class="study">
 <h3>原理与边界</h3><p>{e(deep)}</p><p>{e(more)}</p>
@@ -143,6 +157,8 @@ def chapter(key,order,j):
 <details class="proof"><summary><b>选读</b>源码依据与行号</summary>
 <p>基线 {tag}。按问题列出定位点，行号链接到对应文件。相邻位置不一定互相调用。</p>
 {evidence(src)}</details>
+<div class="follow-chain"><b>换一个条件</b> {e(question)}
+<a href="{chapterlink(target)}">沿这个问题看 {ident(target).upper()} · {e(titles[target])} →</a></div>
 <div class="related"><a href="../index.html#map/{key[:2]}">架构地图 · 定位本章</a>{extras}</div>
 </div>
 <div class="turn">{previous}<a class="next" data-next href="{dest}"><small>{action} →</small>{e(label)}</a></div>
@@ -161,7 +177,7 @@ def build_module(m,module):
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)} · Android 通信与图形架构</title>
-<link rel="stylesheet" href="../../atlas/reader.css">
+<link rel="stylesheet" href="../../atlas/reader.css?v=deep5">
 <script defer src="../../atlas/index.js"></script>
 <script defer src="../../atlas/routes.js"></script>
 <link rel="stylesheet" href="../../atlas/records.css">

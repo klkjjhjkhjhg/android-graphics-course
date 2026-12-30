@@ -110,6 +110,8 @@ const reading=(()=>{
  }
  // Reference links include the point of departure, never a private record.
  function returnLink(){
+   const origin=/^chapter-(m\d{2}-c\d{2})$/.exec(lessonAnchor()||'')?.[1]
+   if(origin&&label(origin))return `<a class="source-return" href="${chapter(origin)}">← 回到 ${origin.toUpperCase()}　${esc(label(origin))}</a>`
    const match=/^via-([A-IT]\d{2})-(cause|follow|[1-3])$/.exec(lessonAnchor()||'')
    if(!match||!pages[match[1]])return ''
    const [,src,anchor]=match

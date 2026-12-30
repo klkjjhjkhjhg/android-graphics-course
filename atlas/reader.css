@@ -141,3 +141,8 @@ footer{justify-content:center;border-top:1px solid var(--line);padding:22px 0;al
  .canvas{overflow:visible}
  .proof section{break-inside:avoid}
 }
+.read-cue,.follow-chain{padding:10px 16px 12px;color:#294667;border-inline-start:3px solid #6784a4;background:#edf3fa;margin:12px 0 18px;font-size:16px;line-height:1.75}
+.read-cue b,.follow-chain b{display:inline-block;margin-right:8px;font-size:14px}
+.read-cue a,.follow-chain a{display:block;width:fit-content;margin-top:5px;font-size:14px}
+.follow-chain{background:#e8f2ef;border-color:#629282;color:#254941;margin-top:26px}
+@media(max-width:600px){.read-cue,.follow-chain{font-size:15px;padding:10px 12px}}
