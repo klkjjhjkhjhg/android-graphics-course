@@ -186,7 +186,7 @@ def build_module(m,module):
 <script defer src="../../atlas/reader.js"></script>
 </head>
 <body>
-<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="{guide}">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#paths">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
+<header><nav><a class="home" href="../index.html">图形架构</a><a href="../index.html#records">我的记录</a><a href="{guide}">模块导读</a><a href="../index.html#library">检索</a><a href="../index.html#sequence">路径</a><button id="menu" type="button" aria-controls="side" aria-expanded="false" hidden>目录</button></nav></header>
 <main>
 <aside id="side">
 <small>模块 {m:02}　·　{len(order)} 章</small>
@@ -198,7 +198,7 @@ def build_module(m,module):
 </aside>
 <article>{chapters}</article>
 </main>
-<footer><a href="../catalog.html#glossary">术语表</a><a href="../../labs/index.html">Perfetto 实验室</a><a href="../index.html#paths">学习路径</a><button type="button" id="print" hidden>打印本模块</button></footer>
+<footer><a href="../catalog.html#glossary">术语表</a><a href="../../labs/index.html">Perfetto 实验室</a><a href="../index.html#sequence">学习路径</a><button type="button" id="print" hidden>打印本模块</button></footer>
 </body></html>
 ''')
 

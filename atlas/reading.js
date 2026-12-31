@@ -77,7 +77,7 @@ const reading=(()=>{
      const extra=parts.findIndex(p=>match(p[3]))
      let anchor='',hint=''
      if(title||match(item.lead)||match(domainTitle(id[0]))){/* full lesson */}
-     else if(item.comparison&&[item.comparison.question,...item.comparison.paths.flat(),item.comparison.evidence].some(match)){anchor='compare';hint='两条路径'}
+     else if(item.comparison&&[item.comparison.question,...item.comparison.paths.flat(),item.comparison.guide,item.comparison.evidence].some(match)){anchor='compare';hint='两条路径'}
      else if(intro>=0)anchor=intro+1
      else if(item.diagram&&[item.diagram.title,item.diagram.intro,item.diagram.why,...item.diagram.nodes.flatMap(n=>[n.name,n.signal,n.detail])].some(match)){
        anchor=4
@@ -177,16 +177,24 @@ const reading=(()=>{
    }
  }
  function outline(){
-   return `<div class="tour-index">${tours.map(k=>`<div class="tour-row"><a href="${url(k)}"><small>${k}</small><div><b>${esc(pages[k].title)}</b><span>${pages[k].parts.map(part=>esc(part[0])).join(' · ')}</span></div>${journal.badge(k)}</a>
-   <a class="diagram-link" href="${url(k,4)}">关系图　${esc(pages[k].diagram.title)} ↗</a></div>`).join('')}</div>`
+   return `<div class="tour-index">${tours.map(k=>{
+     const {title,parts,comparison,diagram}=pages[k]
+     return `<div class="tour-row">
+       <a class="tour-name" href="${url(k)}"><small>${k}</small><b>${esc(title)}</b>${journal.badge(k)}</a>
+       <p>${parts.map(part=>esc(part[0])).join(' · ')}</p>
+       <a class="compare-link" href="${url(k,'compare')}"><span>实现对照</span>${esc(comparison.question)}</a>
+       <a class="diagram-link" href="${url(k,4)}"><span>关系图</span>${esc(diagram.title)}</a>
+       <a class="tour-preview" href="${url(k,'compare')}" aria-label="${k}　看对照图　${esc(comparison.question)}" tabindex="-1">${comparison.art[1]}</a>
+     </div>`
+   }).join('')}</div>`
  }
  function compare(id,prev){
-   const {question,paths,evidence}=pages[id].comparison
+   const {question,paths,guide,art,evidence}=pages[id].comparison
    return `<figure class="path-comparison">
-     <div class="compare-meta"><small>${id}　·　两种情形</small>${prev?`<a href="${url(prev,4)}">回看 ${prev} 的结论 ↗</a>`:''}</div>
+     <div class="compare-meta"><small>${id}　·　两种情形　/　原理示意</small>${prev?`<a href="${url(prev,4)}">回看 ${prev} 的结论 ↗</a>`:''}</div>
      <h2>${esc(question)}</h2>
-     ${paths.map(([name,...nodes],i)=>`<div class="compare-route"><strong>${i?'B':'A'}　${esc(name)}</strong>${nodes.map(n=>'<span>'+esc(n)+'</span>').join('')}</div>`).join('')}
-     <figcaption>${esc(evidence)}</figcaption>
+     ${paths.map(([name,...nodes],i)=>`<div class="compare-route"><strong>${i?'②':'①'}　${esc(name)}</strong>${art[i]}${nodes.map(n=>'<span>'+esc(n)+'</span>').join('')}</div>`).join('')}
+     <figcaption><span class="compare-guide">${esc(guide)}</span>${esc(evidence)}</figcaption>
      ${journal.annotate(id,id+'-AB')}
    </figure>`
  }
@@ -215,7 +223,7 @@ const reading=(()=>{
    return `<div class="backlinks"><a href="${url(tour,4)}">${tour} 关系图　${esc(title)} ↗</a><div>${links.join(form==='flow'?' <span>→</span> ':' <span>·</span> ')}</div></div>`
  }
  function syllabus(root){
-   root.innerHTML=`<div class="atlas-top"><h1>全景十讲</h1><a href="#paths">短导读与精读 →</a></div><p>先跟随一张叠在视频上方的卡片，看清从绘制到显示的每次交接。沿同一个问题对照不同实现和限制。每讲用一张关系图串起实例和可选专题。复习时可从关系图直接进入。</p>${entry()}<div class="actions"><b>原理演示</b><a href="#read/T02/model">缓冲何时可重写</a><a href="#read/T05/model">采样如何跨块</a><a href="#read/T10/model">透明、柔化与折射</a><a href="#read/T09/trace">从公开轨迹核对迟到</a></div>${outline()}<h2>按领域组读 · 33 组，118 节</h2><p>每组用一条线串起几个问题。每个知识点均可单独标记。</p>${directoryList()}<h2>继续深入</h2>
+   root.innerHTML=`<div class="atlas-top"><h1>全景十讲</h1><a href="#paths">短导读与精读 →</a></div><p>先跟随一张叠在视频上方的卡片，看清从绘制到显示的每次交接。沿同一个问题对照不同实现和限制。点讲名顺读正文，点实现对照看两条路径。讲末关系图串起实例和可选专题。</p>${entry()}<div class="actions"><b>原理演示</b><a href="#read/T02/model">缓冲何时可重写</a><a href="#read/T05/model">采样如何跨块</a><a href="#read/T10/model">透明、柔化与折射</a><a href="#read/T09/trace">从公开轨迹核对迟到</a></div>${outline()}<h2>按领域组读 · 33 组，118 节</h2><p>每组用一条线串起几个问题。每个知识点均可单独标记。</p>${directoryList()}<h2>继续深入</h2>
    <div class="actions"><a href="#atlas">按领域查阅</a><a href="${resumeTheory()}">Android 框架八讲</a><a href="#paths">短导读与精读</a></div>`
  }
  function illustration(id,k){

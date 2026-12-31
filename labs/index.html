@@ -15,7 +15,7 @@ figcaption{font:15px/1.8 "Microsoft YaHei","PingFang SC",sans-serif;color:#33485
 @media(max-width:610px){figure{padding-inline:6px}figure img{max-width:410px}th,td{font-size:14px;padding:8px 4px}header nav{gap:9px;font-size:14px}.brand{font-size:16px}h2{font-size:20px}details{padding:10px}}
 @media print{details{display:none}article,figure,table{break-inside:avoid}}
 </style>
-<header><nav><a class="brand" href="../"><i></i> Android 图形架构</a><a href="../courses/#library">检索</a><a href="../courses/#paths">路径</a></nav></header>
+<header><nav><a class="brand" href="../"><i></i> Android 图形架构</a><a href="../courses/#library">检索</a><a href="../courses/#sequence">学习路径</a></nav></header>
 <section class="wide"><small>PERFETTO　/　实战</small><h1>同一次更新，哪一层迟到了？</h1>
 <p>先读图和对照表。需要复查时，下载 <a href="https://storage.googleapis.com/perfetto/test_data/sysui_qsmedia_microbenchmark.pb-c0bf9515c2d411d57ceb3124c57a946efe0d72b3ac04baaef3d79b0a1d53e6d9">Perfetto 公开样本 A · SystemUI</a>，在 <a target="_blank" rel="noopener" href="https://ui.perfetto.dev/">Perfetto UI</a> 用 Open trace file 打开。在 Query (SQL) 中逐段执行。若下载器添加了长后缀，可改名为 sample.pb。</p>
 <p><a href="#lab-frames">帧关联</a>　<a href="#lab-threads">调度</a>　<a href="#lab-case">独立复判</a>　<a href="#lab-stats">回归</a>　<a href="#lab-capture">自己采集</a>　<a href="queries.sql" download>下载 SQL</a></p>

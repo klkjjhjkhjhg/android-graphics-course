@@ -25,6 +25,12 @@
 
 专题按 A→E→F 追踪图像交接，B→D→C 追踪渲染命令，H→G→I 从效果回查数学与性能。允许沿实际因果交叉引用。Render Pass 放在资源和命令组织中，与着色器、计算、合成等概念分清抽象层次。
 
+## 主线图示复查
+
+复读时发现，第一讲从视频白线开始，讲末图却用了另一幅风景。现在[第一讲](https://klkjjhjkhjhg.github.io/android-graphics-course/#read/T01/compare)与[第十讲](https://klkjjhjkhjhg.github.io/android-graphics-course/#read/T10/4)都保留白线、背景网格与卡片。全景十讲各有两幅可直接对照的 SVG，图下标出改变的条件和判断依据。比较采样、内存、亮度等问题时保留同一组输入和尺度。沿用原有对照图号和批注。
+
+[学习路径](https://klkjjhjkhjhg.github.io/android-graphics-course/#sequence)可以直接打开各讲的实现对照和关系图。17 个模块的页首页尾从这里回到主线。单独的精读路线保留原链接。
+
 ## 每次改课的检查清单
 
 1. 写出读者已有的事实和仍然解释不了的现象。新术语首次出现时给出作用和前置知识入口。

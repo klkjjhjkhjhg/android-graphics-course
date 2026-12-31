@@ -35,6 +35,21 @@ const dir=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
      await read(k,d)
      assert.equal(await p.locator('.drawing').count(),6)
      assert.equal(await p.locator('.compare-route span').count(),6)
+     assert.equal(await p.locator('.case-art[role=img]').count(),2)
+     assert.ok(await p.locator('.path-comparison').evaluate(figure=>{
+       const illustrations=[...figure.querySelectorAll('.case-art')]
+       const guide=figure.querySelector('.compare-guide')
+       if(!guide.innerText||getComputedStyle(guide.parentNode).display!=='block')return false
+       return illustrations.every((svg,i)=>{
+         const r=svg.getBoundingClientRect()
+         if(!svg.getAttribute('aria-label')||r.width<120||r.height<60)return false
+         if(i===1&&r.left<illustrations[0].getBoundingClientRect().right)return false
+         return [...svg.querySelectorAll('text')].every(el=>{
+           const t=el.getBoundingClientRect()
+           return t.left>=r.left-1&&t.right<=r.right+1&&t.top>=r.top-1&&t.bottom<=r.bottom+1
+         })
+       })
+     }),k+' comparison at '+width)
      assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.compare-route>*')].every(e=>e.scrollWidth<=e.clientWidth+1)))
      assert.equal(await p.locator('.compare-meta a').count(),k==='T01'?0:1)
    }
@@ -46,6 +61,12 @@ const dir=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
    await p.goto(dir+'index.html#sequence')
    await p.waitForSelector('.tour-row')
    assert.equal(await p.locator('.diagram-link').count(),10)
+   assert.equal(await p.locator('.compare-link').count(),10)
+   assert.deepEqual(await p.locator('.compare-link').evaluateAll(as=>as.map(a=>a.hash)),ids.map(id=>'#read/'+id+'/compare'))
+   assert.equal(await p.locator('.tour-preview:visible').count(),width>680?10:0)
+   await p.locator('.compare-link').first().click()
+   await p.waitForFunction(()=>document.querySelector('.path-comparison')?.getBoundingClientRect().top<innerHeight/2)
+   assert.equal(await p.locator('.case-art [filter]').count(),1)
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
    for(const k of ids){
      const d=width===320?15:30
@@ -74,6 +95,10 @@ const dir=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
      for(const href of links)assert.match(href,new RegExp('^#read/[A-I][0-9]{2}$'))
    }
   }
+  await p.goto(dir+'index.html#library')
+  await p.fill('input[type=search]','沿甲、乙两个进程')
+  await p.click('#results [href="#read/T07/compare"]')
+  await p.waitForFunction(()=>document.querySelector('.compare-guide')?.innerText.includes('沿甲、乙两个进程'))
   const bridges=await p.evaluate(()=>Object.values(pages).filter(e=>e.connection).map(e=>[e.connection,e.id]))
   assert.equal(bridges.length,33)
   for(const [lecture,id] of bridges){
@@ -132,6 +157,6 @@ const dir=require('node:url').pathToFileURL(require('node:path').resolve(__dirna
   await p.locator('.bookrow a').click()
   await p.waitForSelector('[data-record="T02"]')
   assert.deepEqual(warnings,[])
-  console.log('10 overview lectures, both historical URLs, 5 widths, 10 summary diagrams, 33 round trips, notes and manual resume OK')
+  console.log('10 overview lectures, both historical URLs, 5 widths, 20 comparison illustrations, 10 summary diagrams, 33 round trips, notes and manual resume OK')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

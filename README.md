@@ -1,6 +1,6 @@
 # Android 图形架构与渲染技术
 
-**[开始或继续学习](https://klkjjhjkhjhg.github.io/android-graphics-course/)** · [选择路径](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/#paths) · [检索 173 章](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/#library)
+**[开始或继续学习](https://klkjjhjkhjhg.github.io/android-graphics-course/)** · [学习路径](https://klkjjhjkhjhg.github.io/android-graphics-course/#sequence) · [检索 173 章](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/#library)
 
 [三种知识地图](https://klkjjhjkhjhg.github.io/android-graphics-course/#atlas) · [课程设计与学习深度](CURRICULUM.md) · Android 框架、现代渲染、移动 GPU、图形 API、资源同步与显示。重点训练读调用链、识别硬件边界和解释抓帧证据的能力。
 
@@ -52,7 +52,7 @@
 
 从[一次下拉](https://klkjjhjkhjhg.github.io/android-graphics-course/#theory/1)开始。全景 → 输入 → 界面 → 线程 → 渲染 → 缓冲 → 显示 → 串联。每讲三个概念，每个概念通过两张图比较机制。主页按手动设置的书签或状态续学，历史双时长链接与旧记录可继续使用。每讲末尾可选做复核。
 
-在 `atlas/overview.txt` 维护十讲内容与图号对，`atlas/comparisons.txt` 维护讲首双路径、证据与讲间衔接，`atlas/connections.txt` 维护讲末关系图，构建时生成 `atlas/reading-data.js`。`atlas/dependencies.txt` 为每个专题指定一个前置知识和一个延伸问题，构建时检查所有前置链能回到全景。跨课查阅可从标题下返回原问题。
+在 `atlas/overview.txt` 维护十讲内容与图号对，`atlas/comparisons.txt` 维护讲首双路径、读图提示、证据与讲间衔接，`atlas/comparison_art.py` 生成每讲的两幅对照图，`atlas/connections.txt` 维护讲末关系图，构建时生成 `atlas/reading-data.js`。`atlas/dependencies.txt` 为每个专题指定一个前置知识和一个延伸问题，构建时检查所有前置链能回到全景。跨课查阅可从标题下返回原问题。
 
 在 `atlas/theory.txt` 维护讲次衔接、概念和引用章号。构建脚本从章节提取图、机制说明和复核答案到 `atlas/theory-data.js`。更新章节或图示样式后重新构建。
 

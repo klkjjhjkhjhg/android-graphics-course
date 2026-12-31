@@ -1,19 +1,21 @@
 """Small linked diagrams in the end-of-lecture summaries. All geometry is local."""
 from xml.etree import ElementTree
+from comparison_art import video, pane
 from ink import Ink, BLUE, ICE, GREEN, FOAM, OCHRE, SAND, ASH, RULE, WHITE, SUB, INK
 
 
 def scene(f,k):
-    # Images V and P stay in the same coordinate space in all three panels.
-    f.rect(19,5,106,66,ASH,SUB,5,1.2,'4 3' if k=='A06' else '')
+    # Use the same moving white stripe as the opening and the final exercise.
     if k!='A06':
-        f.dot(94,23,10,'#dbac68')
-        f.path('M20 55 L44 29 L66 51 L84 38 L124 60 V67 H20 Z',GREEN,1,fill='#99c2b1')
-    if k!='A01':
-        f.rect(30,32,84,27,'#deeafa' if k=='A06' else '#deeafabe',BLUE,5,1.4)
-        f.dot(44,45,6,BLUE)
-        f.line(57,42,99,42,c=BLUE,sw=3)
-        f.line(57,49,86,49,c=BLUE,sw=2)
+        video(f,14,6,116,64,66)
+    else:
+        f.rect(14,6,116,64,ASH,SUB,3,1.2,'4 3')
+    if k=='A06':
+        f.rect(29,20,86,36,ICE,BLUE,8,1.3)
+        f.rect(37,31,34,18,'#163552',r=4)
+        f.text(54,45,'P',15,WHITE,True)
+    elif k=='F03':
+        pane(f,29,20,86,36)
 
 
 def handoff(f,k):
@@ -199,23 +201,18 @@ def cost(f,k):
 
 
 def glass(f,k):
-    # Same vertical lines behind the same pane. Change just one operation.
-    f.rect(4,4,136,68,ASH,RULE,4)
-    for x in [25,48,72,96,119]:
-        f.line(x,5,x,71,c=BLUE,sw=2.5)
-    f.rect(32,14,80,48,FOAM,GREEN,12)
+    # Read the same white stripe in T01, T10 and the glass model.
+    video(f,14,6,116,64,66,bend=(18,40) if k=='H02' else None)
     if k=='H01':
-        for x in [48,72,96]:
-            for w,c in [(15,'#d4e5e5'),(11,'#cadddf'),(7,'#b7d0d9'),(3,'#afcad6')]:
-                f.line(x,15,x,61,c=c,sw=w)
-    elif k=='H02':
-        for x,delta in [(48,-11),(72,0),(96,11)]:
-            f.path(f'M{x} 14 C{x+delta} 20 {x+delta} 56 {x} 62',BLUE,2.5)
-    elif k=='H04':
-        for x in [48,72,96]:
-            f.line(x,14,x,62,c=BLUE,sw=2.5)
-        f.path('M33 28 Q33 15 47 15 H84',OCHRE,5)
-        f.path('M34 28 Q34 16 47 16 H84',WHITE,2.5)
+        f.add('<defs><clipPath id="mask-h01"><rect x="24" y="18" width="96" height="40" rx="8"/></clipPath>'
+              '<filter id="blur-h01" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="3"/></filter></defs>')
+        f.add('<g clip-path="url(#mask-h01)"><g filter="url(#blur-h01)">')
+        video(f,14,6,116,64,66)
+        f.add('</g></g>')
+    pane(f,24,18,96,40,True)
+    if k=='H04':
+        f.path('M24 30 v-4 q0 -8 8 -8 h49',OCHRE,5.5)
+        f.path('M24 30 v-4 q0 -8 8 -8 h49',WHITE,3)
 
 
 def thumbnail(lecture,topic):

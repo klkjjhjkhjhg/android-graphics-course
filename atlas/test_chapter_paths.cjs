@@ -11,6 +11,7 @@ const home=require('node:url').pathToFileURL(require('node:path').resolve(__dirn
   p.on('pageerror',e=>errors.push(e.message))
   for(const m of modules){
     await p.goto(home+'courses/'+m.folder+'/index.html')
+    assert.deepEqual(await p.locator('header a:last-of-type,footer a:last-of-type').evaluateAll(links=>links.map(a=>a.hash)),['#sequence','#sequence'])
     paths.push(...await p.evaluate(()=>[...document.querySelectorAll('.chapter')].map(c=>({
       origin:location.href.split('#')[0]+'#'+c.id,
       topic:c.querySelector('.read-cue a').href,
