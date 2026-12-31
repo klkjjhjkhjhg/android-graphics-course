@@ -72,6 +72,8 @@
 
 图题上方标明机制示意、示例数据、公式计算或公开样本。点击图中元素或“分步看”可沿说明核对，点“放大”可展开细节。图中数值仅在标明的前提下有效。
 
+[公开样本如何解释一帧](https://klkjjhjkhjhg.github.io/android-graphics-course/#read/T09/trace)从同一个应用帧编号追到两次显示。比较工作完成和实际呈现的时间，再沿线程图核对重叠区间。[I10](https://klkjjhjkhjhg.github.io/android-graphics-course/#read/I10/trace) 可从性能分析角度返回同一例子。检索批注正文或图号可以打开对应图示。
+
 [正向追踪](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/m14-performance-attribution/#m14-c08)从同一个 surface token 出发，[反查显示](https://klkjjhjkhjhg.github.io/android-graphics-course/courses/m15-practice/#m15-c07)按 display token 并列保留每个输入。[实验室的三条线程轨迹](https://klkjjhjkhjhg.github.io/android-graphics-course/labs/#lab-threads)按相同观察窗口裁剪。样本来自 Perfetto 公开测试数据，无法代表某台手机的性能。
 
 ## 维护课程
@@ -84,7 +86,7 @@
 - `atlas/modules.json` 指定模块内学习顺序。保留原章号供旧书签定位。图题在 `atlas/figure_titles.txt`，图示由 `atlas/diagrams.py` 选择通用布局或 `atlas/plates.py` 中的专用绘图函数。
 - 使用 Python 3.10+ 运行 `python -X utf8 atlas/build.py` 生成模块页面和索引，再用 `python -X utf8 atlas/build.py --check` 检查一致性。如有本地 Android 16 源码树，可追加 `--aosp 路径` 校验引文。
 - 站点直接发布仓库根目录。提交修改时包含生成的 `courses/m*/index.html` 和 `atlas/index.js`。还须提交受影响的 `atlas/lessons.js`、`atlas/theory-data.js` 与 `labs/threads*.svg`。
-- 运行 `python -X utf8 atlas/check_links.py` 与 `node atlas/test_figures.cjs` 检查导航、分步阅读和五种屏宽下的图文边界。
+- 运行 `python -X utf8 atlas/check_links.py` 与 `node atlas/test_figures.cjs` 检查导航、分步阅读和五种屏宽下的图文边界。`node atlas/test_trace.cjs` 验证轨迹图、搜索、多个图号的批注回跳与浏览状态。
 - 构建直接读取 `atlas/sample-a.json`，无需联网。核验时用实验室链接中的原始文件和 Trace Processor v49.0，运行 `python -X utf8 atlas/trace_data.py <处理器路径> <样本A> <样本B>`。脚本复跑 `labs/queries.sql`，只接受指定公开样本。换版本时行号可能改变。
 
 ## 源码与适用范围

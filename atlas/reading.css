@@ -175,3 +175,19 @@
 .reading .lesson-follow,.reading .system-anchor{background:#edf5f1;color:#264940;border-color:#629082}
 .reading :is(.lesson-cause,.lesson-follow,.system-anchor) p{font-size:16px;line-height:1.7;margin:5px 0}
 .source-return,.refraction{display:block;font-size:15px;margin-block:12px}
+.reading .trace-window{margin:24px 0;padding:16px;background:white;border-block:1px solid #aac1d8;font-size:16px;color:#213e59}
+.trace-window table{width:100%;border-collapse:collapse;line-height:1.55;font-size:15px;text-align:left;font-variant-numeric:tabular-nums}
+.trace-window h3,.trace-window h4{margin:8px 0;font-size:20px;line-height:1.6;text-wrap:balance}
+.trace-window td,.trace-window th{padding:10px;border-bottom:1px solid #d5e0eb}
+.trace-window thead th{background:#e8eff7;font-weight:500}
+.trace-window td small{display:block;color:#2d6c61}
+.trace-window tr:last-child td:nth-child(2) small{color:#995129}
+.trace-window img{display:block;width:100%;height:auto;margin:auto;max-width:640px}
+.trace-window .scope-note{background:#edf4f2;padding:12px;border-left:3px solid #59877c}
+.trace-window .actions{font-size:14px}
+@media(max-width:600px){
+ .reading .trace-window{padding:12px 6px;font-size:15px}
+ .trace-window table{font-size:13px}
+ .trace-window td,.trace-window th{padding:7px 3px}
+ .trace-window img{max-width:400px}
+}

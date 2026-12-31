@@ -33,11 +33,11 @@ WHERE severity IN ('data_loss','error') AND value>0;</code></pre></details>
 <tr><th scope="row">状态栏 #1704</th><td>10082<br><span class="match">准时</span></td><td>212540</td><td>11446<br><span class="match">准时</span></td></tr>
 <tr><th scope="row">面板 #1710</th><td>10083<br><span class="miss">迟到</span></td><td>212562</td><td>12629<br><span class="match">准时</span></td></tr>
 </tbody></table>
-<p>面板的更新相对自己的目标晚了，标有 Buffer Stuffing。两次显示则都达到各自目标。标签还不能定位到某个效果、GPU 或合成硬件。</p>
-<p class="guide"><a href="../courses/m14-performance-attribution/index.html#m14-c08">看正向关联图</a><a href="../courses/m15-practice/index.html#m15-c07">看反向关联图</a><a href="../index.html#theory/8/15/2">回到第八讲</a></p>
+<p>表里的准时与迟到都按 present_type 判断。两行应用记录的 on_time_finish 都为 1，说明它们按时做完了工作。通知面板的更新仍然晚于原先预测的呈现时刻，记录标有 Buffer Stuffing。若前面的缓冲还在等候显示，新缓冲即使按时完成也要排队。检验这一解释需要继续看前几次入队和消费。</p>
+<p class="guide"><a href="../courses/m14-performance-attribution/index.html#m14-c08">看正向关联图</a><a href="../courses/m15-practice/index.html#m15-c07">看反向关联图</a><a href="../index.html#theory/8/2">回到第八讲</a><a href="../index.html#read/T09/trace">全景第九讲</a><a href="https://perfetto.dev/docs/data-sources/frametimeline">FrameTimeline 字段说明</a></p>
 <details><summary>按 surface token 查两侧记录 · SQL</summary><p>本例选择样本 A 的 212512。换设备时先查实际名称与 upid。多次重启后还要按进程实例和时间段约束。保留缺失和多行结果，核对 flow、图层和时间窗。不同版本的内部行号可能变化。</p><pre><code>WITH target AS (
  SELECT a.id,a.upid,a.surface_frame_token AS s,
- a.display_frame_token AS d,a.layer_name,a.present_type,a.jank_type,a.ts
+ a.display_frame_token AS d,a.layer_name,a.present_type,a.on_time_finish,a.jank_type,a.ts
  FROM actual_frame_timeline_slice a JOIN process p USING(upid)
  WHERE p.name='com.android.systemui' AND a.surface_frame_token=212512
 )
@@ -93,11 +93,11 @@ ORDER BY t.tid,start_ns;</code></pre>
 <article id="lab-case"><small>04　盲判</small><h2>换一个样本，再独立判断</h2>
 <p>打开 <a href="https://storage.googleapis.com/perfetto/test_data/wattson_jank_cuj.pb-dc1a17d76931b24cf4e07a2f13f6072145e783215321457d31c7e74474b51d1a">样本 B · 另一场景</a>。先找 SystemUI 的异常层，记录两类 token 和异常标签。复用第 2 步替换筛选值后再判断。不要用它和 A 做修复前后对比。</p>
 <details><summary>提示 · 查看筛选查询</summary><pre><code>SELECT a.id,a.layer_name,a.surface_frame_token,a.display_frame_token,
- a.jank_type,a.present_type
+ a.jank_type,a.present_type,a.on_time_finish
 FROM actual_frame_timeline_slice a JOIN process p USING(upid)
 WHERE p.name='com.android.systemui' AND a.jank_type!='None'
 ORDER BY a.ts;</code></pre></details>
-<details><summary>完成后核对</summary>NotificationShade#1284 的 289233 对应显示 289269，标记 App Deadline Missed 和 Late Present。要区分主线程计算、RT 等待或 GPU 工作，还需相应轨道。仅有标签无法复原业务根因。</details>
+<details><summary>完成后核对</summary>NotificationShade#1284 的 289233 对应显示 289269，标记 App Deadline Missed 和 Late Present。它的 on_time_finish 为 0，应用工作未按时完成。与 A 的通知面板相比，虽然两者的呈现都迟到，本例应优先追查应用侧的截止时间。要区分主线程计算、RT 等待或 GPU 工作，还需相应轨道。</details>
 <p>启动练习另有 <a href="https://storage.googleapis.com/perfetto/test_data/api34_startup_cold.perfetto-trace-1958521dc5128cd4eadd1df281e19987aded718750e6883f82ffd3b5eb529bd6">API 34 冷启动记录</a>。用第一条查询盘点实例，再区分系统启动层和应用真实内容。</p></article>
 <article id="lab-stats"><small>05　回归</small><h2>按轮计算面板实际切片时长 P95</h2><pre><code>WITH ranked AS (
  SELECT a.id,a.dur,

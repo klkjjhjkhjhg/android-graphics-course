@@ -8,7 +8,7 @@ WHERE severity IN ('data_loss','error') AND value>0;
 
 WITH target AS (
  SELECT a.id,a.upid,a.surface_frame_token AS s,
- a.display_frame_token AS d,a.layer_name,a.present_type,a.jank_type,a.ts
+ a.display_frame_token AS d,a.layer_name,a.present_type,a.on_time_finish,a.jank_type,a.ts
  FROM actual_frame_timeline_slice a JOIN process p USING(upid)
  WHERE p.name='com.android.systemui' AND a.surface_frame_token=212512
 )
@@ -43,7 +43,7 @@ WHERE (t.is_main_thread OR t.name='RenderThread')
 GROUP BY t.utid,s.state ORDER BY t.tid,ms DESC;
 
 SELECT a.id,a.layer_name,a.surface_frame_token,a.display_frame_token,
- a.jank_type,a.present_type
+ a.jank_type,a.present_type,a.on_time_finish
 FROM actual_frame_timeline_slice a JOIN process p USING(upid)
 WHERE p.name='com.android.systemui' AND a.jank_type!='None'
 ORDER BY a.ts;

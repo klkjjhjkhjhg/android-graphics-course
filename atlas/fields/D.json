@@ -274,7 +274,7 @@
       "采样读取"
     ],
     "caption": "同一队列，两次动态渲染。Draw 17 保存颜色，图像屏障覆盖 A 的数组层 2、mip 0，随后 Draw 24 在片元着色器中采样这一层。",
-    "deep": "从抓帧核对屏障的 image、subresourceRange、旧新布局和两端的 stage、access。屏障需要覆盖实际读取的层和 mip。若另一队列负责消费，还需使用信号量等机制跨队列建立依赖。独占资源跨队列族转移时还要检查所有权。一个覆盖整批工作的提交 fence 只给出这批工作已完成的证据，无法告诉主机每次写入各自在何时完成。",
+    "deep": "从抓帧核对屏障的 image、subresourceRange、旧新布局和两端的 stage、access。屏障需要覆盖实际读取的层和 mip。对照 B03 的计算路径。若在同一队列由计算着色器写存储图像，写入时布局为 GENERAL，随后用片段着色器取样，则下例的源应改成 COMPUTE_SHADER / SHADER_WRITE，旧布局改成 GENERAL。目标仍可用 FRAGMENT_SHADER / SHADER_SAMPLED_READ。颜色附件输出阶段没有覆盖这次计算写入。若另一队列负责消费，还需使用信号量等机制跨队列建立依赖。独占资源跨队列族转移时还要检查所有权。一个覆盖整批工作的提交 fence 只给出这批工作已完成的证据，无法告诉主机每次写入各自在何时完成。",
     "question": "把来源阶段写成 FRAGMENT_SHADER，来源访问却是 COLOR_ATTACHMENT_WRITE，哪里有问题？",
     "answer": "来源阶段没覆盖颜色附件输出写入。这里使用 COLOR_ATTACHMENT_OUTPUT 与颜色附件写访问配对，消费端选择实际采样阶段和采样读访问。",
     "refs": [

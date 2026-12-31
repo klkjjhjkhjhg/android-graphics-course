@@ -56,7 +56,8 @@ def main():
     links = run(queries[2])
     assert len(links)==2 and all(r['expected_candidates']=='1' for r in links)
     assert int(links[1]['ts'])-int(links[0]['ts'])==40
-    assert all(r['display_result']=='On-time Present' for r in links)
+    assert all(r['display_result']=='On-time Present' and r['on_time_finish']=='1' for r in links)
+    assert [r['jank_type'] for r in links]==['None','Buffer Stuffing']
     rows = run(queries[3])
     assert len(rows)==7
     selected = []
@@ -75,7 +76,7 @@ def main():
         check, = run(queries[5], args.sample_b)
         assert (check['surface_frame_token'],check['display_frame_token'],check['jank_type'],
                 check['present_type'])==('289233','289269','App Deadline Missed','Late Present')
-        assert check['layer_name'].endswith('NotificationShade#1284')
+        assert check['layer_name'].endswith('NotificationShade#1284') and check['on_time_finish']=='0'
     p95, = run(queries[6])
     assert int(p95['sample_count'])==320 and float(p95['p95_ms'])==12.796
     data = {}

@@ -164,10 +164,14 @@ const journal=(()=>{
     <div class="filterbar"><select aria-label="筛选记录"><option value="">全部记录</option><option value="notes">有笔记</option><option value="issues">有遗留问题</option>${states.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select><input type="search" aria-label="查找笔记" placeholder="查找课程、笔记、批注"></div><div id="bookList"></div>`
    const query=root.querySelector('input[type=search]'),filter=root.querySelector('select')
    function display(){
-     const val=filter.value
+     const val=filter.value,term=query.value.trim().toLowerCase()
      const result=list.filter(({id,title})=>(!val||(val==='notes'?hasNote(id):val==='issues'?note(id)[3]?.trim():state(id)===+val))&&
-       (id+title+JSON.stringify(note(id))).toLowerCase().includes(query.value.trim().toLowerCase()))
+       (id+title+JSON.stringify(note(id))).toLowerCase().includes(term))
      root.querySelector('#bookList').innerHTML=result.map(({id,title,url})=>{
+       if(term&&pageIds.includes(id)){
+         const annotation=note(id).annotations?.find(a=>a.ref&&((a.body+' '+a.ref).toLowerCase().includes(term)))
+         if(annotation)url=reading.reopen(id,note(id),annotation)
+       }
        const time=Math.max(entry(id,'note')?.time||0,entry(id,'status')?.time||0)
        return `<div class="bookrow"><a href="${url}">${id.toUpperCase()}　${escape(title)}</a>${badge(id)}<button data-open="${id}">${hasNote(id)?'查看笔记':'写笔记'}</button>${time?`<small>${new Date(time).toLocaleDateString()}</small>`:''}</div>`
      }).join('')||'<p>没有匹配记录</p>'
